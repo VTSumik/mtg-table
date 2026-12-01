@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .table{position:fixed;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 48%,#2b4036 0%,#1c2c25 55%,#101814 100%)}
 .table::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .table::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 0 9px #3a2415,inset 0 0 0 11px #6b4528,inset 0 0 0 13px #2a190e,inset 0 0 90px 30px rgba(0,0,0,.55)}
-.board{position:absolute;left:0;right:0;top:calc(var(--cw)*1.05);bottom:calc(var(--hw)*1.08);display:grid;padding:0 18px;
+.board{position:absolute;left:0;right:0;top:calc(var(--cw)*1.05);bottom:calc(var(--hw)*1.18);display:grid;padding:0 18px;
  grid-template-columns:calc(var(--cw)*1.5) minmax(0,1fr) calc(var(--cw)*2.7);grid-template-rows:1fr 1fr auto 1fr 1fr;
  transform:perspective(1700px) rotateX(13deg);transform-origin:50% 56%;z-index:2}
 .row{display:flex;align-items:center;justify-content:center;gap:calc(var(--w)*.16);grid-column:2;--w:var(--cw)}
@@ -126,6 +126,27 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mana{position:fixed;z-index:57;pointer-events:none;display:flex;gap:4px;transform:translate(-50%,-50%)}
 .mana .p{width:24px;height:24px;font-size:12px}
 @media (max-width:700px){.log{display:none}.med .who{display:none}}
+.ovl{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(20,30,26,.78),rgba(4,7,6,.94));backdrop-filter:blur(4px);padding:20px}
+.ovl.show{display:flex;animation:in .3s}
+.ibox{max-width:520px;text-align:center}.ibox h1{font:700 clamp(40px,6vw,64px)/1.05 Cinzel,serif;margin:0 0 12px;color:var(--amber)}
+.ibox p{font-size:17px;margin:0 0 10px}.ibox .sm{font-size:14px;color:var(--mute);margin-bottom:24px}
+.coinw{text-align:center;perspective:900px}.coin{width:150px;height:150px;margin:0 auto;position:relative;transform-style:preserve-3d}
+.cf{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font:700 26px Cinzel,serif;backface-visibility:hidden;box-shadow:inset 0 0 0 6px rgba(0,0,0,.35),0 10px 30px rgba(0,0,0,.6)}
+.cf.a{background:radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 60%,#1b1220)}.cf.b{background:radial-gradient(circle at 35% 30%,#7fd0a0,#1f6a6f 60%,#0d2a35);transform:rotateY(180deg)}
+.coinT{font:700 clamp(30px,4vw,46px) Cinzel,serif;margin-top:28px;min-height:1.2em;color:var(--amber)}
+.mbox{text-align:center;width:min(1200px,100%)}.mbox h2{font:700 clamp(30px,4vw,46px)/1.05 Cinzel,serif;margin:0 0 6px;color:var(--amber)}.mbox p{color:var(--mute);margin:0 0 22px}
+.mrow{display:flex;justify-content:center;margin-bottom:26px;--w:min(170px,12.5vw)}
+.mc2{position:relative;width:var(--w);height:calc(var(--w)*1.4);flex:none;margin:0 calc(var(--w)*-.06);transition:transform .25s;cursor:pointer}
+.mc2:nth-child(odd){transform:rotate(-2deg)}.mc2:nth-child(even){transform:rotate(2deg) translateY(6px)}
+.mc2:hover{transform:translateY(-14px) scale(1.06);z-index:2}
+.mc2.pick{transform:translateY(34px) scale(.92);opacity:.55}
+.mc2 .face{transform:none;left:0;top:0}
+.mbox .btns{justify-content:center}.mbox .btn{min-width:150px;font-size:17px}
+.tban{position:fixed;left:0;right:0;top:50%;z-index:45;pointer-events:none;transform:translateY(-50%);display:flex;justify-content:center;opacity:0}
+.tban b{font:700 clamp(36px,6vw,78px)/1 Cinzel,serif;color:#fff3d6;padding:18px 12vw;background:linear-gradient(90deg,transparent,rgba(216,145,47,.55) 25%,rgba(216,145,47,.55) 75%,transparent);text-shadow:0 4px 18px rgba(0,0,0,.8)}
+.tban.opp b{background:linear-gradient(90deg,transparent,rgba(60,140,200,.55) 25%,rgba(60,140,200,.55) 75%,transparent)}
+.tban.go{animation:ban 1.25s cubic-bezier(.2,.8,.2,1)}
+@keyframes ban{0%{opacity:0;transform:translateY(-50%) translateX(-30%)}20%{opacity:1;transform:translateY(-50%) translateX(0)}75%{opacity:1;transform:translateY(-50%) translateX(2%)}100%{opacity:0;transform:translateY(-50%) translateX(30%)}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
 </head>
@@ -152,6 +173,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div class="bar"><div class="status" id="status"></div><div class="btns"><button class="btn" id="b2"></button><button class="btn go" id="b1"></button></div></div>
 <div id="peek"></div>
 <div class="insp" id="insp"><div class="big" id="inspCard"></div><div class="acts" id="inspActs"></div></div>
+<div class="ovl show" id="intro"><div class="ibox"><h1>Tabletop</h1><p>Teysa aristocrats vs a scripted Edric. Commander, 40 life.</p><p class="sm">Click a card to play it. Lands and Sol Ring tap for mana, or auto-tap when you cast. Right-click or long-press any card to inspect it and sacrifice creatures.</p><button class="btn go" id="startB">Flip for first turn</button></div></div>
+<div class="ovl" id="coin"><div class="coinw"><div class="coin" id="coinC"><div class="cf a">You</div><div class="cf b">Edric</div></div><div class="coinT" id="coinT"></div></div></div>
+<div class="ovl" id="mull"><div class="mbox"><h2 id="mullT"></h2><p id="mullS"></p><div class="mrow" id="mullCards"></div><div class="btns" id="mullBtns"></div></div></div>
+<div class="tban" id="tban"><b></b></div>
+<div class="ovl" id="end"><div class="ibox"><h1 id="endT"></h1><p id="endS"></p><button class="btn go" id="again">Play again</button></div></div>
 <svg id="fx"><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5a4a"/></marker><filter id="gl"><feGaussianBlur stdDeviation="3"/></filter></defs></svg>
 <script>
 {
@@ -174,6 +200,11 @@ const DB={
 'Scrubland':{t:'Land — Plains Swamp',x:'({T}: Add {W} or {B}.)',col:'WB',k:'land'},
 'Command Tower':{t:'Land',x:"{T}: Add one mana of any color in your commander's color identity.",col:'WB',k:'land'},
 'Marsh Flats':{t:'Land',x:'{T}, Pay 1 life, Sacrifice Marsh Flats: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.',col:'WB',k:'land'},
+'Cruel Celebrant':{c:'WB',t:'Creature — Vampire',x:'Whenever Cruel Celebrant or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.',pt:[1,2],col:'WB',k:'creature'},
+'Bastion of Remembrance':{c:'2B',t:'Enchantment',x:'When Bastion of Remembrance enters the battlefield, create a 1/1 white Human Soldier creature token.\nWhenever a creature you control dies, each opponent loses 1 life and you gain 1 life.',col:'B',k:'enchantment'},
+'Human Soldier':{c:'',t:'Token Creature — Human Soldier',x:'',pt:[1,1],col:'W',k:'creature',tok:1},
+'Llanowar Elves':{c:'G',t:'Creature — Elf Druid',x:'{T}: Add {G}.',pt:[1,1],col:'G',k:'creature'},
+'Spectral Sailor':{c:'U',t:'Creature — Spirit Pirate',x:'Flash\nFlying\n{3}{U}: Draw a card.',pt:[1,1],col:'U',k:'creature'},
 'Spirit':{c:'',t:'Token Creature — Spirit',x:'Flying',pt:[1,1],col:'W',k:'creature',tok:1},
 'Edric, Spymaster of Trest':{c:'1GU',t:'Legendary Creature — Elf Rogue',x:'Whenever a creature deals combat damage to one of your opponents, its controller may draw a card.',pt:[2,2],col:'GU',k:'creature'},
 'Birds of Paradise':{c:'G',t:'Creature — Bird',x:'Flying\n{T}: Add one mana of any color.',pt:[0,1],col:'G',k:'creature'},
@@ -188,32 +219,30 @@ const DB={
 'Island':{t:'Basic Land — Island',x:'({T}: Add {U}.)',col:'U',k:'land'}};
 const PH=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
 let uid=0,imgOK=false,muted=false,busy=false;
-const S={cards:[],life:{me:40,opp:40},turn:4,active:'me',phase:3,mode:'',sel:[],landPlayed:false,pend:null};
-const mk=(name,owner,zone,o={})=>{const c={id:'c'+(++uid),name,owner,zone,tapped:false,sick:false,atk:false,...o};S.cards.push(c);return c};
-// opening board: mid-game, turn 4
-['Swamp','Swamp','Plains','Godless Shrine','Command Tower'].forEach(n=>mk(n,'me','bf'));
-mk('Blood Artist','me','bf');mk('Viscera Seer','me','bf');
+const S={cards:[],life:{me:40,opp:40},turn:0,active:'me',phase:0,mode:'',landPlayed:false,pend:null,pool:0,first:'me',over:false};
+const mk=(name,owner,zone,o={})=>{const c={id:'c'+(++uid),name,owner,zone,tapped:false,sick:false,atk:false,ord:Math.random(),casts:0,...o};S.cards.push(c);return c};
+const rep=(n,k)=>Array(k).fill(n);
+// your Teysa list (trimmed to 30) and Edric's list (trimmed)
+[...rep('Swamp',7),...rep('Plains',6),'Godless Shrine','Scrubland','Marsh Flats','Command Tower','Blood Artist','Zulaport Cutthroat','Viscera Seer','Priest of Gix','Cruel Celebrant','Bastion of Remembrance','Darkest Hour','Smothering Tithe','Sol Ring','Dark Ritual','Demonic Tutor','Swords to Plowshares'].forEach(n=>mk(n,'me','lib'));
 mk('Teysa, Orzhov Scion','me','cmd',{cmdr:1});
-['Zulaport Cutthroat','Priest of Gix','Darkest Hour','Swords to Plowshares','Marsh Flats','Sol Ring','Dark Ritual'].forEach(n=>mk(n,'me','hand'));
-['Scrubland','Demonic Tutor','Plains','Smothering Tithe','Swamp','Plains','Swamp','Plains','Swamp'].forEach(n=>mk(n,'me','lib'));
-['Tropical Island','Forest','Island'].forEach(n=>mk(n,'opp','bf'));
-mk('Birds of Paradise','opp','bf');mk('Slither Blade','opp','bf');
+[...rep('Island',7),...rep('Forest',5),'Tropical Island','Breeding Pool','Birds of Paradise','Llanowar Elves','Slither Blade','Mist-Cloaked Herald','Delver of Secrets','Spectral Sailor',"Thassa's Oracle",'Rhystic Study'].forEach(n=>mk(n,'opp','lib'));
 mk('Edric, Spymaster of Trest','opp','cmd',{cmdr:1});
-['Mist-Cloaked Herald','Breeding Pool','Rhystic Study','Forest','Island'].forEach(n=>mk(n,'opp','hand'));
-['Island','Delver of Secrets','Forest',"Thassa's Oracle",'Island','Forest','Island','Forest'].forEach(n=>mk(n,'opp','lib'));
-S.life={me:37,opp:38};
 const D=c=>DB[c.name];
 const cre=c=>D(c).k==='creature';
 const cmc=s=>[...(s||'')].reduce((n,ch)=>n+(/\d/.test(ch)?+ch:1),0);
 const inZ=(o,z)=>S.cards.filter(c=>c.owner===o&&c.zone===z);
 const black=c=>D(c).col.includes('B')||S.cards.some(x=>x.zone==='bf'&&x.name==='Darkest Hour');
 const sleep=ms=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion:reduce)').matches?Math.min(ms,60):ms));
+const lib=o=>inZ(o,'lib').sort((a,b)=>a.ord-b.ord);
+const shuffle=o=>inZ(o,'lib').forEach(c=>c.ord=Math.random());
+const cost=c=>cmc(D(c).c)+(c.cmdr?2*c.casts:0);
+const myMana=()=>S.pool+inZ('me','bf').reduce((n,c)=>n+(!c.tapped&&(D(c).k==='land')?1:0)+(!c.tapped&&c.name==='Sol Ring'?2:0),0);
 // ---------- card faces ----------
 const FR={W:'linear-gradient(#efe6c8,#c9bd96)',B:'linear-gradient(#4a4150,#221c27)',U:'linear-gradient(#3b7fbe,#1b4774)',G:'linear-gradient(#3f8a52,#1f5530)',M:'linear-gradient(#d9b558,#8a6a22)',C:'linear-gradient(#aab3bb,#636c74)',L:'linear-gradient(#93785a,#55412e)'};
 const ART={W:['#fbefc4','#b89e5f'],B:['#6d4c80','#140c1a'],U:['#6fb6e4','#123a62'],G:['#8bc977','#1d4824'],M:['#f0d58a','#5f3d6a'],C:['#d5dbe0','#4b535a']};
 const GL={creature:'<path d="M50 30a11 11 0 1 1 0 22a11 11 0 1 1 0-22zM26 92c2-20 12-32 24-32s22 12 24 32z"/>',land:'<path d="M0 100L28 52l14 20 20-34 38 62z"/>',artifact:'<circle cx="50" cy="56" r="22" fill="none" stroke="#fff" stroke-width="8"/>',enchantment:'<path d="M50 24l8 22h22l-18 13 7 22-19-13-19 13 7-22-18-13h22z"/>',instant:'<path d="M58 18L30 62h18l-8 36 30-48H52z"/>'};
-const pips=s=>[...(s||'')].map(ch=>`<i class="p p-${ch}">${/\d/.test(ch)?ch:''}</i>`).join('');
-const sym=t=>t.replace(/\{(\w)\}/g,(m,a)=>`<i class="p p-${a}">${a==='T'?'⟳':(a==='C'?'◇':'')}</i>`).replace(/\n/g,'<br>');
+const pips=s=>[...(s||'')].map(ch=>`<i class="p p-${ch}">${ch}</i>`).join('');
+const sym=t=>t.replace(/\{(\w)\}/g,(m,a)=>`<i class="p p-${a}">${a==='T'?'⟳':(a==='C'?'◇':a)}</i>`).replace(/\n/g,'<br>');
 const url=n=>'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n)+'&format=image&version=normal';
 function faceHTML(name){
  const d=DB[name],cl=d.col.length>1?'M':(d.col||'C'),fr=d.k==='land'?'L':cl,a=ART[cl];
@@ -255,8 +284,8 @@ function render(){
 }
 function hud(){
  const b1=$('b1'),b2=$('b2'),mine=S.active==='me';
- $('status').innerHTML=mine?`Your turn<small>Turn ${S.turn} · ${PH[S.phase]}</small>`:`Edric's turn<small>Turn ${S.turn} · ${PH[S.phase]}</small>`;
- b1.disabled=b2.disabled=!mine||busy;b2.style.display='';b1.className='btn go';
+ $('status').innerHTML=mine?`Your turn<small>Turn ${S.turn} · ${PH[S.phase]} · ${myMana()} mana available${S.pool?` (${S.pool} floating)`:''}</small>`:`Edric's turn<small>Turn ${S.turn} · ${PH[S.phase]}</small>`;
+ b1.disabled=b2.disabled=!mine||busy||S.over;b2.style.display='';b1.className='btn go';
  if(!mine){b1.textContent='Opponent acting…';b2.style.display='none';return}
  if(S.mode==='atk'){const n=S.cards.filter(c=>c.atk).length;b1.className='btn atkb';b1.textContent=n?`Attack with ${n}`:'Pick attackers';b1.disabled=!n||busy;b2.textContent='Cancel';return}
  if(S.mode==='tgt'){b1.textContent='Choose a target';b1.disabled=true;b2.textContent='Cancel';return}
@@ -270,7 +299,7 @@ function sfx(t){if(muted)return;try{actx=actx||new (window.AudioContext||window.
  const P={slam:['sine',150,45,.5,.22],land:['sine',110,60,.3,.15],tap:['triangle',900,700,.08,.05],orb:['sine',520,980,.12,.18],hit:['sawtooth',120,40,.18,.25],draw:['triangle',300,520,.06,.12]}[t];
  o.type=P[0];o.frequency.setValueAtTime(P[1],n);o.frequency.exponentialRampToValueAtTime(P[2],n+P[4]);g.gain.setValueAtTime(P[3],n);g.gain.exponentialRampToValueAtTime(.001,n+P[4]);o.start(n);o.stop(n+P[4]+.02)}catch(e){}}
 function log(t){const L=$('log'),d=document.createElement('div');d.textContent=t;L.prepend(d);while(L.children.length>5)L.lastChild.remove();L.append(note)}
-const note=Object.assign(document.createElement('div'),{className:'note',textContent:'Sample game vs a scripted opponent · costs not enforced'});
+const note=Object.assign(document.createElement('div'),{className:'note',textContent:'Sample game vs a scripted opponent · mana colors not checked'});
 function banner(t){const b=$('banner');b.textContent=t||'';b.classList.toggle('show',!!t)}
 function shock(r,big){const[x,y]=ctr(r);const g=document.createElement('div');g.className='ring2';g.style.left=x+'px';g.style.top=y+'px';document.body.append(g);
  g.animate([{width:'10px',height:'10px',opacity:1},{width:r.width*2.4+'px',height:r.width*2.4+'px',opacity:0}],{duration:500,easing:'ease-out'}).onfinish=()=>g.remove();
@@ -308,14 +337,24 @@ async function fly(c,fromR,{flip=false,dest=null,slam=true}={}){
 }
 const fromOf=c=>EL[c.id]&&EL[c.id].isConnected?rect(EL[c.id].querySelector('.face')):null;
 // ---------- rules-lite actions ----------
+function noMana(n){banner(`Not enough mana — needs ${n}, you have ${myMana()}`);sfx('tap');setTimeout(()=>banner(''),1600)}
+function pay(n){if(myMana()<n)return false;let need=n;const u=Math.min(S.pool,need);S.pool-=u;need-=u;
+ const bf=inZ('me','bf');const sol=bf.find(c=>c.name==='Sol Ring'&&!c.tapped);
+ if(need>=2&&sol){sol.tapped=true;need-=2}
+ for(const c of bf){if(need<=0)break;if(D(c).k==='land'&&!c.tapped){c.tapped=true;need--}}
+ if(need>0&&sol&&!sol.tapped){sol.tapped=true;S.pool+=2-need;need=0}
+ if(n)sfx('tap');return true}
 async function play(c){
  const d=D(c),r=fromOf(c);
  if(d.k==='land'){if(S.landPlayed){banner("You've already played a land this turn");setTimeout(()=>banner(''),1600);return}S.landPlayed=true}
+ else{const n=cost(c);if(myMana()<n)return noMana(n)}
  if(d.k==='instant'){
-  if(c.name==='Swords to Plowshares'){if(!S.cards.some(x=>x.zone==='bf'&&cre(x)))return;S.mode='tgt';S.pend=c.id;banner('Choose a creature to exile');render();return}
-  busy=true;await resolveSpell(c,r);busy=false;render();return}
- busy=true;c.zone='bf';c.sick=cre(c);log(`You cast ${c.name}`);await fly(c,r);
- if(c.name==='Priest of Gix')manaBurst(rect(EL[c.id]),'BBB');
+  if(c.name==='Swords to Plowshares'){if(!S.cards.some(x=>x.zone==='bf'&&cre(x))){banner('No creatures to target');setTimeout(()=>banner(''),1400);return}S.mode='tgt';S.pend=c.id;banner('Choose a creature to exile');render();return}
+  pay(cost(c));busy=true;await resolveSpell(c,r);busy=false;render();return}
+ if(d.k!=='land')pay(cost(c));
+ busy=true;if(c.cmdr)c.casts++;c.zone='bf';c.sick=cre(c);log(d.k==='land'?`You play ${c.name}`:`You cast ${c.name}`);await fly(c,r||rect($('mCmd')));
+ if(c.name==='Priest of Gix'){manaBurst(rect(EL[c.id]),'BBB');S.pool+=3}
+ if(c.name==='Bastion of Remembrance'){const t=mk('Human Soldier','me','bf',{sick:true});await fly(t,rect(EL[c.id].querySelector('.face')))}
  busy=false;render();
 }
 async function resolveSpell(c,r,target){
@@ -325,8 +364,8 @@ async function resolveSpell(c,r,target){
  await f.animate([{transform:`translate(${x0-W/2}px,${y0-W*.7}px) scale(.7)`},{transform:`translate(${cx}px,${cy}px) scale(1)`}],{duration:420,easing:'ease-out',fill:'forwards'}).finished;
  f.firstChild.animate([{filter:'drop-shadow(0 0 0 #8fd0ff)'},{filter:'drop-shadow(0 0 22px #8fd0ff)'}],{duration:500,direction:'alternate',iterations:2});
  await sleep(650);
- if(c.name==='Dark Ritual')manaBurst(rect(f),'BBB');
- if(c.name==='Demonic Tutor'){const top=inZ('me','lib')[0];if(top){top.zone='hand';log(`Demonic Tutor finds ${top.name}`);fly(top,rect($('mLib')),{flip:true})}}
+ if(c.name==='Dark Ritual'){manaBurst(rect(f),'BBB');S.pool+=3}
+ if(c.name==='Demonic Tutor'){const L=lib('me'),top=L.find(x=>x.name==='Blood Artist')||L.find(x=>D(x).k!=='land')||L[0];if(top){top.zone='hand';log(`Demonic Tutor finds ${top.name}`);shuffle('me');fly(top,rect($('mLib')),{flip:true})}}
  if(target)await exile(target);
  c.zone='gy';const g=rect($(c.owner==='me'?'mGy':'oGy')),[gx,gy]=ctr(g);
  await f.animate([{transform:`translate(${cx}px,${cy}px) scale(1)`,opacity:1},{transform:`translate(${gx-W/2}px,${gy-W*.7}px) scale(${g.width/W})`,opacity:.6}],{duration:420,easing:'ease-in'}).finished;f.remove();render();
@@ -335,50 +374,81 @@ async function exile(t){const e=EL[t.id],r=rect(e.querySelector('.face')),pw=D(t
  await e.querySelector('.face').animate([{filter:'brightness(1)',opacity:1},{filter:'brightness(3) blur(2px)',opacity:.8,offset:.4},{filter:'brightness(4) blur(6px)',opacity:0}],{duration:600,fill:'forwards'}).finished;
  e.querySelector('.face').getAnimations().forEach(a=>a.cancel());
  t.zone=t.cmdr?'cmd':(D(t).tok?'gone':'exile');t.tapped=t.atk=false;log(`${t.name} is exiled`);render();if(pw>0)life(t.owner,pw);shock(r,false)}
+const DRAIN=['Blood Artist','Zulaport Cutthroat','Cruel Celebrant','Bastion of Remembrance'];
 async function sacrifice(c){
  busy=true;const e=EL[c.id],r=rect(e.querySelector('.face'));
- const wasBlack=black(c),src=inZ('me','bf').filter(x=>x.name==='Blood Artist'||x.name==='Zulaport Cutthroat'||x.name==='Teysa, Orzhov Scion').map(x=>({c:x,r:rect(EL[x.id].querySelector('.face'))}));
+ const wasBlack=black(c),src=inZ('me','bf').filter(x=>DRAIN.includes(x.name)||x.name==='Teysa, Orzhov Scion').map(x=>({c:x,r:rect(EL[x.id].querySelector('.face'))}));
  sfx('hit');await e.querySelector('.face').animate([{filter:'none',scale:1},{filter:'grayscale(1) brightness(.4)',scale:.92,opacity:.6,offset:.5},{filter:'grayscale(1) brightness(.2)',scale:.7,opacity:0}],{duration:520,fill:'forwards'}).finished;
  e.querySelector('.face').getAnimations().forEach(a=>a.cancel());
  c.zone=c.cmdr?'cmd':(D(c).tok?'gone':'gy');c.tapped=c.atk=false;log(`You sacrifice ${c.name}`);render();
  for(const s of src){
   if(s.c.name==='Teysa, Orzhov Scion'){if(s.c!==c&&wasBlack&&s.c.zone==='bf'){const t=mk('Spirit','me','bf',{sick:true});log('Teysa makes a 1/1 Spirit');await fly(t,s.r)}continue}
-  if(s.c.name==='Zulaport Cutthroat'||s.c.name==='Blood Artist'){await orb(s.r,$('oMed').querySelector('.ring'));life('opp',-1);await orb(rect($('oMed').querySelector('.ring')),$('mMed').querySelector('.ring'),true);life('me',1)}
+  await orb(s.r,$('oMed').querySelector('.ring'));life('opp',-1);await orb(rect($('oMed').querySelector('.ring')),$('mMed').querySelector('.ring'),true);life('me',1);if(checkEnd())break
  }
  busy=false;render();
 }
-async function crack(c){busy=true;const r=rect(EL[c.id].querySelector('.face'));c.zone='gy';life('me',-1);log('You crack Marsh Flats');render();
- const fetchable=inZ('me','lib').find(x=>['Plains','Swamp','Scrubland','Godless Shrine'].includes(x.name));
- if(fetchable){fetchable.zone='bf';await fly(fetchable,rect($('mLib')),{flip:true});log(`Fetched ${fetchable.name}`)}busy=false;render()}
+async function crack(c){busy=true;c.zone='gy';life('me',-1);log('You crack Marsh Flats');render();
+ const f=lib('me').find(x=>['Plains','Swamp','Scrubland','Godless Shrine'].includes(x.name));
+ if(f){f.zone='bf';await fly(f,rect($('mLib')),{flip:true});log(`Fetched ${f.name}`);shuffle('me')}busy=false;render()}
 async function confirmAttack(){
  busy=true;const at=S.cards.filter(c=>c.atk);S.phase=4;render();const ring=$('oMed').querySelector('.ring');
  const done=arrows(at.map(c=>[EL[c.id].querySelector('.face'),ring]));await sleep(650);
  const dmg=at.reduce((n,c)=>n+D(c).pt[0],0);sfx('hit');life('opp',-dmg);log(`You attack for ${dmg}`);
  $('tbl').animate([{translate:'0 0'},{translate:'4px 0'},{translate:'-3px 0'},{translate:'0 0'}],{duration:220});
- await sleep(500);done();at.forEach(c=>{c.atk=false;c.tapped=true});S.mode='';S.phase=5;busy=false;render()}
+ await sleep(500);done();at.forEach(c=>{c.atk=false;c.tapped=true});S.mode='';S.phase=5;busy=false;render();checkEnd()}
+function checkEnd(){if(S.over)return true;const w=S.life.opp<=0?'Victory':S.life.me<=0?'Defeat':'';if(!w)return false;S.over=true;
+ setTimeout(()=>{$('endT').textContent=w;$('endS').textContent=w==='Victory'?`Edric falls on turn ${S.turn}.`:`Edric's unblockables got there on turn ${S.turn}.`;$('end').classList.add('show')},700);return true}
+// ---------- turn flow, banners, coin flip, mulligan ----------
+async function turnBanner(t,opp){const b=$('tban');b.querySelector('b').textContent=t;b.classList.toggle('opp',!!opp);b.classList.remove('go');void b.offsetWidth;b.classList.add('go');sfx('slam');await sleep(1300)}
+async function drawCard(o){const d=lib(o)[0];if(!d)return;d.zone='hand';
+ if(o==='me'){log('You draw a card');await fly(d,rect($('mLib')),{flip:true});return}
+ render();const dr=rect($('oLib'));const f=document.createElement('div');f.className='fly';const W=dr.width;f.style.cssText=`width:${W}px;height:${W*1.4}px;--w:${W}px`;f.innerHTML=backHTML;document.body.append(f);const[a,b]=ctr(dr),[c2,d2]=ctr(rect($('oHand')));sfx('draw');
+ await f.animate([{transform:`translate(${a-W/2}px,${b-W*.7}px)`},{transform:`translate(${c2-W/2}px,${d2-W*.7}px) scale(.3)`}],{duration:500,easing:'ease-in-out'}).finished;f.remove()}
+async function myTurn(){
+ busy=true;S.active='me';S.turn++;S.phase=0;S.landPlayed=false;S.mode='';render();await turnBanner('Your turn');
+ await untap('me');S.phase=1;render();await sleep(250);S.phase=2;render();
+ if(!(S.turn===1&&S.first==='me'))await drawCard('me');
+ S.phase=3;busy=false;render()}
+async function startGame(){
+ $('coin').classList.add('show');const me=Math.random()<.5;S.first=me?'me':'opp';const c=$('coinC');sfx('draw');
+ await c.animate([{transform:'rotateY(0) translateY(0)'},{transform:`rotateY(${me?1800:1980}deg) translateY(-90px)`,offset:.5},{transform:`rotateY(${me?3600:3780}deg) translateY(0)`}],{duration:1600,easing:'cubic-bezier(.3,.1,.3,1)',fill:'forwards'}).finished;
+ sfx('slam');$('coinT').textContent=me?'You go first':'Edric goes first';await sleep(1200);$('coin').classList.remove('show');
+ shuffle('me');shuffle('opp');lib('opp').slice(0,7).forEach(x=>x.zone='hand');S.mull=0;dealHand()}
+function dealHand(){lib('me').slice(0,7).forEach(x=>x.zone='mull');showMull()}
+function showMull(pick){const h=inZ('me','mull'),M=$('mull');M.classList.add('show');
+ $('mullT').textContent=pick?`Put ${S.mull} on the bottom`:(S.first==='me'?'You go first':'Edric goes first');
+ $('mullS').textContent=pick?'Tap cards to choose, then Done':(S.mull?`Mulligan ${S.mull} — keeping means putting ${S.mull} on the bottom`:'Keep this opening hand?');
+ $('mullCards').innerHTML=h.map(c=>`<div class="mc2${c.pick?' pick':''}" data-m="${c.id}">${faceHTML(c.name)}</div>`).join('');
+ const n=h.filter(c=>c.pick).length;
+ $('mullBtns').innerHTML=pick?`<button class="btn go" id="mDone" ${n===S.mull?'':'disabled'}>Done (${n}/${S.mull})</button>`:`<button class="btn" id="mMull" ${S.mull>=6?'disabled':''}>Mulligan</button><button class="btn go" id="mKeep">Keep ${7-S.mull}</button>`;
+ M.dataset.pick=pick?1:'';
+ const mm=$('mMull'),mk2=$('mKeep'),md=$('mDone');
+ if(mm)mm.onclick=()=>{sfx('draw');inZ('me','mull').forEach(c=>c.zone='lib');shuffle('me');S.mull++;dealHand()};
+ if(mk2)mk2.onclick=()=>{if(S.mull)return showMull(true);finishMull()};
+ if(md)md.onclick=()=>{inZ('me','mull').filter(c=>c.pick).forEach(c=>{c.pick=false;c.zone='lib';c.ord=2+Math.random()});finishMull()}}
+$('mullCards').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m||!$('mull').dataset.pick)return;const c=S.cards.find(x=>x.id===m.dataset.m);const n=inZ('me','mull').filter(x=>x.pick).length;if(!c.pick&&n>=S.mull)return;c.pick=!c.pick;sfx('tap');showMull(true)});
+async function finishMull(){$('mull').classList.remove('show');inZ('me','mull').forEach(c=>c.zone='hand');render();sfx('draw');
+ log(`You keep ${inZ('me','hand').length}. Tap lands for mana, or just cast — lands auto-tap`);
+ if(S.first==='me')await myTurn();else await oppTurn()}
 // ---------- the scripted opponent ----------
+function oppPay(n){const src=inZ('opp','bf').filter(c=>!c.tapped&&(D(c).k==='land'||(['Birds of Paradise','Llanowar Elves'].includes(c.name)&&!c.sick)));if(src.length<n)return false;src.sort((a,b)=>(D(b).k==='land')-(D(a).k==='land')).slice(0,n).forEach(c=>c.tapped=true);if(n)sfx('tap');return true}
+const oppAvail=()=>inZ('opp','bf').filter(c=>!c.tapped&&(D(c).k==='land'||(['Birds of Paradise','Llanowar Elves'].includes(c.name)&&!c.sick))).length;
 async function oppTurn(){
- busy=true;S.mode='';S.active='opp';S.phase=0;S.turn++;render();
- await untap('opp');S.phase=1;render();await sleep(350);
- S.phase=2;render();const top=inZ('opp','lib')[0];if(top){top.zone='hand';render();
-  const dr=rect($('oLib'));const f=document.createElement('div');f.className='fly';const W=dr.width;f.style.cssText=`width:${W}px;height:${W*1.4}px;--w:${W}px`;f.innerHTML=backHTML;document.body.append(f);const[a,b]=ctr(dr),[c2,d2]=ctr(rect($('oHand')));sfx('draw');
-  await f.animate([{transform:`translate(${a-W/2}px,${b-W*.7}px)`},{transform:`translate(${c2-W/2}px,${d2-W*.7}px) scale(.3)`}],{duration:500,easing:'ease-in-out'}).finished;f.remove()}
- S.phase=3;render();await sleep(400);
+ busy=true;S.mode='';S.pool=0;S.active='opp';S.phase=0;S.turn++;render();await turnBanner("Edric's turn",1);
+ await untap('opp');S.phase=1;render();await sleep(300);
+ S.phase=2;render();if(!(S.turn===1&&S.first==='opp'))await drawCard('opp');
+ S.phase=3;render();await sleep(350);
  const hand=()=>inZ('opp','hand');const lnd=hand().find(c=>D(c).k==='land');
  if(lnd){lnd.zone='bf';log(`Edric plays ${lnd.name}`);await fly(lnd,rect($('oHand')),{flip:true});await sleep(250)}
- let mana=inZ('opp','bf').filter(c=>D(c).k==='land').length+(inZ('opp','bf').some(c=>c.name==='Birds of Paradise'&&!c.sick)?1:0);
  const cm=inZ('opp','cmd')[0];
- if(cm&&mana>=3){mana-=3;cm.zone='bf';cm.sick=true;log('Edric casts Edric, Spymaster of Trest');await fly(cm,rect($('oCmd')));await sleep(250)}
- for(;;){const opts=hand().filter(c=>D(c).k!=='land'&&cmc(D(c).c)<=mana).sort((a,b)=>cmc(D(b).c)-cmc(D(a).c));if(!opts.length)break;const c=opts[0];mana-=cmc(D(c).c);c.zone='bf';c.sick=cre(c);log(`Edric casts ${c.name}`);await fly(c,rect($('oHand')),{flip:true});await sleep(300)}
+ if(cm&&oppAvail()>=cost(cm)){oppPay(cost(cm));cm.casts++;cm.zone='bf';cm.sick=true;log('Edric casts Edric, Spymaster of Trest');await fly(cm,rect($('oCmd')));await sleep(250)}
+ for(;;){const m=oppAvail(),opts=hand().filter(c=>D(c).k!=='land'&&cmc(D(c).c)<=m).sort((a,b)=>cmc(D(b).c)-cmc(D(a).c));if(!opts.length)break;const c=opts[0];oppPay(cmc(D(c).c));c.zone='bf';c.sick=cre(c);log(`Edric casts ${c.name}`);await fly(c,rect($('oHand')),{flip:true});await sleep(300)}
  S.phase=4;render();await sleep(300);
  const at=inZ('opp','bf').filter(c=>cre(c)&&!c.sick&&!c.tapped&&D(c).pt[0]>0);
  if(at.length){at.forEach(c=>c.atk=true);render();await sleep(350);const done=arrows(at.map(c=>[EL[c.id].querySelector('.face'),$('mMed').querySelector('.ring')]));await sleep(650);
-  const dmg=at.reduce((n,c)=>n+D(c).pt[0],0);sfx('hit');life('me',-dmg);log(`Edric attacks you for ${dmg}`);await sleep(450);done();at.forEach(c=>{c.atk=false;c.tapped=true});render()}
+  const dmg=at.reduce((n,c)=>n+D(c).pt[0],0);sfx('hit');life('me',-dmg);log(`Edric attacks you for ${dmg}`);await sleep(450);done();at.forEach(c=>{c.atk=false;c.tapped=true});render();if(checkEnd()){busy=false;render();return}}
  S.phase=5;render();await sleep(300);S.phase=6;render();await sleep(350);
- // back to you
- S.active='me';S.turn++;S.phase=0;S.landPlayed=false;render();await untap('me');S.phase=1;render();await sleep(250);S.phase=2;render();
- const d=inZ('me','lib')[0];if(d){d.zone='hand';log(`You draw a card`);await fly(d,rect($('mLib')),{flip:true})}
- S.phase=3;busy=false;render()}
+ await myTurn()}
 async function untap(o){const ts=inZ(o,'bf').filter(c=>c.tapped||c.sick);ts.forEach(c=>{c.tapped=false;c.sick=false});if(ts.length)sfx('tap');render();await sleep(ts.length?380:120)}
 // ---------- input ----------
 let lp=null,lpFired=false;
@@ -386,35 +456,39 @@ document.addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lp)));
 document.addEventListener('contextmenu',e=>{const c=e.target.closest('.card');if(c){e.preventDefault();clearTimeout(lp);inspect(byEl(c))}});
 const byEl=e=>S.cards.find(c=>c.id===e.dataset.id);
-document.addEventListener('click',e=>{if(lpFired){lpFired=false;return}const ce=e.target.closest('.card');if(!ce||busy||S.active!=='me')return;let c=byEl(ce);if(!c)return;
- if(S.mode==='tgt'){if(c.zone==='bf'&&cre(c)){const sp=S.cards.find(x=>x.id===S.pend);S.mode='';S.pend=null;banner('');busy=true;resolveSpell(sp,fromOf(sp)||rect($('hand')),c).then(()=>{busy=false;render()})}return}
+document.addEventListener('click',e=>{if(lpFired){lpFired=false;return}const ce=e.target.closest('.card');if(!ce||busy||S.active!=='me'||S.over)return;let c=byEl(ce);if(!c)return;
+ if(S.mode==='tgt'){if(c.zone==='bf'&&cre(c)){const sp=S.cards.find(x=>x.id===S.pend);S.mode='';S.pend=null;banner('');pay(cost(sp));busy=true;resolveSpell(sp,fromOf(sp)||rect($('hand')),c).then(()=>{busy=false;render()})}return}
  if(S.mode==='atk'){if(ce.classList.contains('can')||c.atk){c.atk=!c.atk;sfx('tap');render()}return}
  if(c.owner!=='me')return;
- if(c.zone==='hand')return play(c);
- if(c.zone==='cmd'){busy=true;c.zone='bf';c.sick=true;log(`You cast ${c.name} from the command zone`);fly(c,fromOf(c)||rect($('mCmd'))).then(()=>{busy=false;render()});return}
- if(c.zone==='bf'){const st=ce.parentElement.dataset.stack;if(st){const cs=inZ('me','bf').filter(x=>x.name===c.name);const u=cs.find(x=>!x.tapped);c=u||cs[cs.length-1]}c.tapped=!c.tapped;sfx('tap');render()}});
-$('b1').onclick=()=>{if(busy)return;if(S.mode==='atk')return confirmAttack();const label=$('b1').textContent;if(label==='Attack'){S.mode='atk';banner('Tap creatures to attack, then confirm');setTimeout(()=>banner(''),1800);render();return}oppTurn()};
-$('b2').onclick=()=>{if(busy)return;if(S.mode){S.cards.forEach(c=>c.atk=false);S.mode='';S.pend=null;banner('');render();return}oppTurn()};
+ if(c.zone==='hand'||c.zone==='cmd')return play(c);
+ if(c.zone==='bf'){const st=ce.parentElement.dataset.stack;if(st){const cs=inZ('me','bf').filter(x=>x.name===c.name);c=cs.find(x=>!x.tapped);if(!c)return}tapMana(c)}});
+function tapMana(c){const k=D(c).k;if(k==='land'||c.name==='Sol Ring'){if(c.tapped)return;c.tapped=true;const n=c.name==='Sol Ring'?2:1;S.pool+=n;sfx('tap');manaBurst(rect(EL[c.id].querySelector('.face')),c.name==='Sol Ring'?'CC':(D(c).col[0]||'C'));render();return}
+ c.tapped=!c.tapped;sfx('tap');render()}
+function endTurn(){S.pool=0;S.mode='';S.cards.forEach(c=>c.atk=false);oppTurn()}
+$('b1').onclick=()=>{if(busy)return;if(S.mode==='atk')return confirmAttack();if($('b1').textContent==='Attack'){S.mode='atk';banner('Tap creatures to attack, then confirm');setTimeout(()=>banner(''),1800);render();return}endTurn()};
+$('b2').onclick=()=>{if(busy)return;if(S.mode){S.cards.forEach(c=>c.atk=false);S.mode='';S.pend=null;banner('');render();return}endTurn()};
 $('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'Sound off':'Sound on';$('snd').setAttribute('aria-pressed',muted)};
-function inspect(c){if(!c)return;$('inspCard').innerHTML=faceHTML(c.name);const A=$('inspActs'),acts=[];
- const mine=c.owner==='me'&&S.active==='me'&&!busy&&!S.mode;
- if(mine&&c.zone==='hand')acts.push(['Play',()=>play(c),'go']);
- if(mine&&c.zone==='cmd')acts.push(['Cast commander',()=>{c.zone='bf';c.sick=true;busy=true;fly(c,rect($('mCmd'))).then(()=>{busy=false;render()})},'go']);
- if(mine&&c.zone==='bf'){acts.push([c.tapped?'Untap':'Tap',()=>{c.tapped=!c.tapped;sfx('tap');render()}]);if(cre(c))acts.push(['Sacrifice',()=>sacrifice(c),'atkb']);if(c.name==='Marsh Flats'&&!c.tapped)acts.push(['Crack (pay 1 life)',()=>crack(c),'go'])}
+function inspect(c){if(!c||c.zone==='mull')return;$('inspCard').innerHTML=faceHTML(c.name);const A=$('inspActs'),acts=[];
+ const mine=c.owner==='me'&&S.active==='me'&&!busy&&!S.mode&&!S.over,k=D(c).k;
+ if(mine&&(c.zone==='hand'||c.zone==='cmd'))acts.push([k==='land'?'Play land':`Cast (${cost(c)} mana)`,()=>play(c),'go']);
+ if(mine&&c.zone==='bf'){
+  if(k==='land'||c.name==='Sol Ring'){if(!c.tapped)acts.push(['Tap for mana',()=>tapMana(c)])}else acts.push([c.tapped?'Untap':'Tap',()=>tapMana(c)]);
+  if(cre(c))acts.push(['Sacrifice',()=>sacrifice(c),'atkb']);if(c.name==='Marsh Flats'&&!c.tapped)acts.push(['Crack (pay 1 life)',()=>crack(c),'go'])}
  acts.push(['Close',()=>{}]);
- A.innerHTML='';acts.forEach(([t,f,k])=>{const b=document.createElement('button');b.className='btn '+(k||'');b.textContent=t;b.onclick=()=>{$('insp').classList.remove('show');f()};A.append(b)});
+ A.innerHTML='';acts.forEach(([t,f,cl])=>{const b=document.createElement('button');b.className='btn '+(cl||'');b.textContent=t;b.onclick=()=>{$('insp').classList.remove('show');f()};A.append(b)});
  $('insp').classList.add('show');A.firstChild.focus()}
 $('insp').addEventListener('click',e=>{if(e.target.id==='insp')$('insp').classList.remove('show')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('insp').classList.remove('show');if(S.mode){$('b2').click()}}});
 let pt=null;
 document.addEventListener('mouseover',e=>{const c=e.target.closest('.card');clearTimeout(pt);if(!c||c.closest('#hand')){$('peek').classList.remove('show');return}const k=byEl(c);if(!k)return;pt=setTimeout(()=>{$('peek').innerHTML=faceHTML(k.name);$('peek').classList.add('show')},320)});
 document.addEventListener('mouseout',e=>{if(e.target.closest('.card')){clearTimeout(pt);$('peek').classList.remove('show')}});
-function size(){const cw=Math.max(44,Math.min(innerWidth*.072,innerHeight*.1,118)),hw=Math.max(70,Math.min(innerWidth*.1,innerHeight*.16,165));document.documentElement.style.setProperty('--cw',cw+'px');document.documentElement.style.setProperty('--hw',hw+'px');render()}
+function size(){const W=innerWidth,H=innerHeight,cw=Math.max(44,Math.min(W*.085,H*.112,140)),hw=Math.max(70,Math.min(W*.105,H*.17,185));document.documentElement.style.setProperty('--cw',cw+'px');document.documentElement.style.setProperty('--hw',hw+'px');render()}
 addEventListener('resize',size);
 // real card art loads only where the browser is allowed to reach Scryfall
 const probe=new Image();probe.onload=()=>{imgOK=true;for(const c of S.cards){const e=EL[c.id];if(e&&!D(c).tok){const f=e.querySelector('.f');if(!f.querySelector('img')){const i=new Image();i.alt='';i.onload=()=>i.classList.add('ok');i.onerror=()=>i.remove();i.src=url(c.name);f.append(i)}}}render()};probe.src=url('Swamp');
-log('Your turn — play a card, attack, or right-click / long-press to inspect');
+$('again').onclick=()=>location.reload();
 size();
+$('startB').onclick=()=>{$('intro').classList.remove('show');startGame()};
 }
 </script>
 </body>
