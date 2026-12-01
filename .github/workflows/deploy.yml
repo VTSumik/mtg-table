@@ -23,7 +23,7 @@ on:
     - cron: "17 9 * * 1"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -146,6 +146,24 @@ jobs:
           printf '{"phase_ref":"%s","phase_sha":"%s","built":"%s"}\n' \
             "$PHASE_REF" "${{ steps.phase.outputs.sha }}" "$(date -u +%FT%TZ)" > engine-out/version.json
           ls -la engine-out
+
+      # Keep a copy of the engine on the "engine-build" branch so tools that can
+      # only read raw GitHub files (like Claude's test sandbox) can run it too.
+      # The card database is gzipped there to stay well under GitHub's file limit.
+      - name: Publish engine copy to the engine-build branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf eb && mkdir eb && cd eb
+          git init -q -b engine-build
+          cp ../engine-out/engine_wasm.js ../engine-out/engine_wasm_bg.wasm ../engine-out/version.json .
+          gzip -9 -c ../engine-out/card-data.json > card-data.json.gz
+          cp ../engine-out/LICENSE-MIT ../engine-out/LICENSE-APACHE .
+          git add -A
+          git -c user.name="engine-bot" -c user.email="actions@users.noreply.github.com" commit -q -m "engine $(cat version.json)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" engine-build
+          ls -la
 
       - name: Assemble the site
         run: |
