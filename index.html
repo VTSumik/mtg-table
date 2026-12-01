@@ -347,14 +347,14 @@ body.drop-ok #matM{box-shadow:inset 0 0 0 1.5px rgba(236,235,230,.6),0 0 60px rg
 </div>
 <div class="spotlab" id="spotlab"></div>
 <div class="seats" id="seats"></div>
-<div class="tools"><button class="btn" id="snd" aria-pressed="false">Sound on</button><button class="btn" id="fcb" aria-pressed="false" title="Stop on every stack item, like Arena's full control">Full control off</button></div>
+<div class="tools"><a class="btn" href="decks.html" style="display:grid;place-items:center;text-decoration:none">Decks</a><button class="btn" id="snd" aria-pressed="false">Sound on</button><button class="btn" id="fcb" aria-pressed="false" title="Stop on every stack item, like Arena's full control">Full control off</button></div>
 <div id="hand"></div>
 <div id="stk"></div>
 <div class="banner" id="banner"></div>
 <div class="bar"><div class="status" id="status"></div><div class="btns"><button class="btn" id="b2"></button><button class="btn go" id="b1"></button></div></div>
 <div id="peek"></div>
 <div class="insp" id="insp"><div class="big" id="inspCard"></div><div class="acts" id="inspActs"></div></div>
-<div class="ovl show" id="intro"><div class="ibox"><h1>Tabletop</h1><p>A four-player Commander pod: your Teysa aristocrats against three scripted opponents.</p><p class="sm">Click a card to play it; lands auto-tap. Right-click or long-press any card to inspect or sacrifice. Click an opponent's seat to pin their board in the spotlight, and click the stack to read it.</p><button class="btn go" id="startB">Roll for first turn</button></div></div>
+<div class="ovl show" id="intro"><div class="ibox"><h1>Tabletop</h1><p>A four-player Commander pod: your Teysa aristocrats against three scripted opponents.</p><p class="sm">Click a card to play it; lands auto-tap. Right-click or long-press any card to inspect or sacrifice. Click an opponent's seat to pin their board in the spotlight, and click the stack to read it.</p><button class="btn go" id="startB">Roll for first turn</button><p class="sm" style="margin-top:14px"><a href="decks.html">Import your own decks</a> — playing them arrives with the rules engine.</p></div></div>
 <div class="ovl" id="rollO"><div class="ibox"><div class="roll" id="roll"></div><h1 id="rollT" style="font-size:clamp(28px,4vw,44px)"></h1></div></div>
 <div class="ovl" id="mull"><div class="mbox"><h2 id="mullT"></h2><p id="mullS"></p><div class="mrow" id="mullCards"></div><div class="btns" id="mullBtns"></div></div></div>
 <div class="ovl" id="view"><div class="mbox"><h2 id="viewT"></h2><p id="viewS"></p><div class="vrow" id="viewRow"></div><div class="vsl"><input type="range" id="viewSl" min="0" max="0" value="0" aria-label="Scroll cards"></div><div class="btns"><button class="btn go" id="viewDone">Done</button></div></div></div>

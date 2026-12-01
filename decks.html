@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tabletop decks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<style>
+/* VOICE: the same quiet near-black table, a workbench for decks
+   IDEA: a deck box laid open — cards fanned by type, commander on its own plinth
+   PICTURE: the resolved deck itself, real Scryfall art, grouped and readable
+   COLOUR and TYPE: #0a0b0c ground, hairline panels, off-white actions, blue for info, amber for warnings; Inter
+   LAYOUT: paste column left, deck right; stacks under 900px */
+:root{color-scheme:dark;--bg:#0a0b0c;--panel:#111214;--edge:#24262a;--line:rgba(255,255,255,.12);--ink:#ecebe6;--mute:#8b9097;--amber:#e8b04a;--red:#e5484d;--blue:#4aa3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+a{color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:12px;padding:14px max(3vw,16px);border-bottom:1px solid var(--edge);position:sticky;top:0;background:rgba(10,11,12,.92);backdrop-filter:blur(8px);z-index:20}
+.top h1{font-size:17px;font-weight:700;margin:0;letter-spacing:-.01em}
+.top .sp{flex:1}
+.btn{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid #2a2c30;background:#141518;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s}
+.btn:hover{border-color:#3a3d42}
+.btn.go{background:var(--ink);color:#111;border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.wrap{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:24px;padding:22px max(3vw,16px) 60px;max-width:1600px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:16px}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:76px;align-self:start}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:6px}
+textarea{width:100%;min-height:340px;resize:vertical;background:#0b0c0d;border:1px solid var(--edge);border-radius:10px;padding:12px;font:13px/1.55 ui-monospace,Menlo,monospace}
+input[type=text],select{width:100%;min-height:42px;background:#0b0c0d;border:1px solid var(--edge);border-radius:10px;padding:0 12px;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hint{font-size:12.5px;color:var(--mute);margin:0}
+.prog{height:3px;border-radius:3px;background:#1b1d20;overflow:hidden;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+.saved{display:flex;flex-direction:column;gap:6px}
+.sv{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid var(--edge);cursor:pointer}
+.sv:hover{border-color:#3a3d42}.sv.on{border-color:rgba(236,235,230,.6)}
+.sv b{flex:1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv small{color:var(--mute);font-size:12px}
+.sv .x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px;padding:2px 6px}
+.empty{display:grid;place-items:center;min-height:60vh;text-align:center;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:28px;letter-spacing:-.02em;margin:0 0 8px}
+.head{display:flex;gap:22px;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap}
+.cmdrs{display:flex;gap:12px}
+.cmdr{width:min(200px,40vw);position:relative}
+.cmdr img,.tile img{width:100%;display:block;border-radius:4.6%/3.3%;background:#15171a;aspect-ratio:488/680;object-fit:cover}
+.meta{flex:1;min-width:240px}
+.meta h2{margin:0 0 6px;font-size:clamp(26px,3vw,38px);line-height:1.05;letter-spacing:-.02em}
+.ci{display:flex;gap:4px;margin:4px 0 12px;font-size:20px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:12px}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.warns{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.w{font-size:13.5px;padding:8px 12px;border-radius:9px;border:1px solid var(--edge);background:#0e0f11}
+.w.bad{border-color:rgba(229,72,77,.5)}.w.warn{border-color:rgba(232,176,74,.45)}.w.info{border-color:rgba(74,163,255,.4)}
+.w b{font-weight:600}
+.w button{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;font-weight:600}
+.grp{margin-top:26px}
+.grp h3{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 10px;display:flex;gap:8px}
+.grp h3 b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.tile{position:relative;cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.tile:hover{transform:translateY(-4px)}
+.tile .q{position:absolute;left:6px;top:6px;font:700 12px Inter;background:#0d0e10;border:1px solid #33363b;border-radius:7px;padding:1px 7px}
+.tile .tag{position:absolute;right:6px;top:6px;font:700 10.5px Inter;border-radius:6px;padding:2px 6px;background:var(--blue);color:#04121e}
+.tile .tag.out{background:var(--amber);color:#1b1206}
+.tile .tag.mis{background:var(--red);color:#fff}
+.tile .acts{position:absolute;left:0;right:0;bottom:0;display:flex;gap:4px;justify-content:center;padding:6px;opacity:0;transition:opacity .15s}
+.tile:hover .acts,.tile:focus-within .acts{opacity:1}
+.tile .acts button{font:600 11.5px Inter;background:rgba(10,11,12,.92);border:1px solid #3a3d42;border-radius:7px;padding:4px 8px;cursor:pointer}
+.miss{aspect-ratio:488/680;border-radius:4.6%/3.3%;border:1px dashed rgba(229,72,77,.55);display:grid;place-items:center;text-align:center;padding:10px;font-size:13px;color:#ffb3b5;background:#120c0d}
+#peek{position:fixed;z-index:60;width:300px;pointer-events:none;opacity:0;transition:opacity .12s;filter:drop-shadow(0 20px 40px rgba(0,0,0,.7))}
+#peek.show{opacity:1}
+#peek img{width:100%;border-radius:4.6%/3.3%;display:block}
+@media (hover:none){#peek{display:none}.tile .acts{opacity:1}}
+.ovl{position:fixed;inset:0;z-index:70;background:rgba(8,9,10,.9);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;padding:4vh 3vw}
+.ovl.show{display:flex}
+.ovl h2{margin:0;font-size:30px;letter-spacing:-.02em}
+.ovl p{color:var(--mute);margin:4px 0 16px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;overflow:auto;width:min(1200px,100%);padding:6px;flex:1}
+.pr{cursor:pointer;border-radius:4.6%/3.3%;transition:transform .15s;position:relative}
+.pr:hover{transform:translateY(-4px)}
+.pr.on{box-shadow:0 0 0 2px var(--ink)}
+.pr img{width:100%;display:block;border-radius:4.6%/3.3%;aspect-ratio:488/680;background:#15171a}
+.pr small{display:block;font-size:12px;color:var(--mute);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovl .btns{margin-top:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 16px;font-weight:600;z-index:80;display:none}
+.toast.show{display:block}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static}textarea{min-height:200px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Decks</h1><span class="sp"></span><a class="btn" href="./" style="display:grid;place-items:center;text-decoration:none">Back to table</a></header>
+<main class="wrap">
+ <aside class="side">
+  <div class="panel">
+   <label for="paste">Paste a decklist</label>
+   <textarea id="paste" spellcheck="false" placeholder="1 Sol Ring&#10;1 Birds of Paradise (SLD) 1675&#10;...&#10;&#10;1 Helga, Skittish Seer"></textarea>
+   <p class="hint" style="margin:8px 0 12px">Moxfield, Archidekt, Arena and MTGO exports all work. Set codes keep your printings; flavor names like African Swallow are matched to the real card.</p>
+   <div class="prog" id="prog"><i></i></div>
+   <div class="row" style="margin-top:10px"><button class="btn go" id="imp">Import</button><button class="btn" id="clr">Clear</button></div>
+  </div>
+  <div class="panel">
+   <label>Saved decks</label>
+   <div class="saved" id="saved"><p class="hint">Nothing saved yet.</p></div>
+  </div>
+ </aside>
+ <section id="out"><div class="empty"><div><h2>Paste your list to begin</h2><p>Cards are looked up on Scryfall, so new and unreleased cards show up as soon as Scryfall has them.</p></div></div></section>
+</main>
+<div id="peek"></div>
+<div class="ovl" id="prints"><h2 id="pT"></h2><p id="pS">Loading printings…</p><div class="pgrid" id="pG"></div><div class="btns"><button class="btn go" id="pDone">Done</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API='https://api.scryfall.com';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TODAY=new Date().toISOString().slice(0,10);
+let deck=null,curId=null;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800)}
+// ---------- parsing ----------
+// returns [{qty,name,set,num,section}]; the last short block after a blank line is treated as the command zone (Moxfield's text export)
+function parse(text){
+ const lines=text.replace(/\r/g,'').split('\n'),out=[];let sec='main',blocks=[[]];
+ for(let raw of lines){let l=raw.trim();
+  if(!l){if(blocks[blocks.length-1].length)blocks.push([]);continue}
+  if(/^\/\//.test(l)){l=l.replace(/^\/\/\s*/,'')}
+  const h=l.replace(/:$/,'').toLowerCase();
+  if(['commander','commanders','command zone'].includes(h)){sec='cmdr';continue}
+  if(['deck','main','mainboard','main deck','companion'].includes(h)){sec='main';continue}
+  if(['sideboard','maybeboard','considering','tokens'].includes(h)){sec='side';continue}
+  const m=l.match(/^(?:SB:\s*)?(\d+)\s*x?\s+(.+)$/i)||[null,'1',l];
+  let qty=+m[1],rest=m[2].replace(/\s+\*[A-Z]+\*$/,'').replace(/\s+#.*$/,'').trim(),set=null,num=null;
+  const sm=rest.match(/^(.*?)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([A-Za-z0-9★\-]+))?$/);
+  if(sm){rest=sm[1].trim();set=sm[2].toLowerCase();num=sm[3]||null}
+  rest=rest.replace(/\s+\/\s+/,' // ');
+  const it={qty,name:rest,set,num,section:/^SB:/i.test(l)?'side':sec};out.push(it);blocks[blocks.length-1].push(it)}
+ if(!out.some(i=>i.section==='cmdr')){const b=blocks.filter(x=>x.length);const last=b[b.length-1];if(b.length>1&&last.length<=2&&last.every(i=>i.qty===1&&i.section==='main'))last.forEach(i=>i.section='cmdr-guess')}
+ return out}
+// ---------- Scryfall ----------
+async function sf(path,opt){for(let t=0;t<3;t++){const r=await fetch(API+path,{headers:{'Accept':'application/json',...(opt&&opt.body?{'Content-Type':'application/json'}:{})},...opt});if(r.status===429){await sleep(600*(t+1));continue}return r.ok||r.status===404?r.json():Promise.reject(new Error('Scryfall '+r.status))}throw new Error('Scryfall is busy, try again in a moment')}
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+function img(c,size='normal'){return (c.image_uris||(c.card_faces&&c.card_faces[0].image_uris)||{})[size]||''}
+function slim(c){return{id:c.id,oracle_id:c.oracle_id,name:c.name,flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
+ set:c.set,set_name:c.set_name,num:c.collector_number,released:c.released_at,img:img(c),big:img(c,'large'),
+ legal:(c.legalities||{}).commander,oracle:(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text).join('\n')||'')}}
+// a name that Scryfall's name lookup missed may be a flavor name printed on an alternate version
+async function rescue(name){
+ let r=await sf('/cards/search?q='+encodeURIComponent('"'+name+'"')+'&unique=prints&include_extras=true&order=released');
+ if(r&&r.data){const k=norm(name);const hit=r.data.find(c=>norm(c.flavor_name||'')===k||(c.card_faces||[]).some(f=>norm(f.flavor_name||'')===k))||r.data.find(c=>norm(c.name)===k);if(hit)return hit}
+ r=await sf('/cards/named?fuzzy='+encodeURIComponent(name));return r&&r.object==='card'?r:null}
+async function resolve(items,onProg){
+ const ids=items.map(i=>i.set&&i.num?{set:i.set,collector_number:i.num}:{name:i.name});const found=new Array(items.length).fill(null);let done=0;
+ for(let s=0;s<ids.length;s+=75){const chunk=ids.slice(s,s+75);const r=await sf('/cards/collection',{method:'POST',body:JSON.stringify({identifiers:chunk})});
+  const byName={},bySet={};(r.data||[]).forEach(c=>{byName[norm(c.name)]=c;(c.card_faces||[]).forEach(f=>byName[norm(f.name)]=byName[norm(f.name)]||c);bySet[c.set+'|'+c.collector_number]=c});
+  chunk.forEach((id,j)=>{const i=s+j;found[i]=id.set?bySet[id.set+'|'+id.collector_number]||null:byName[norm(id.name)]||byName[norm(id.name.split(' // ')[0])]||null});
+  done+=chunk.length;onProg(done/ids.length*.8);await sleep(110)}
+ const miss=items.map((it,i)=>found[i]?null:i).filter(i=>i!==null);
+ for(const[k,i]of miss.entries()){try{found[i]=await rescue(items[i].name)}catch(e){}onProg(.8+.2*(k+1)/miss.length);await sleep(110)}
+ return items.map((it,i)=>({qty:it.qty,asked:it.name,section:it.section,card:found[i]?slim(found[i]):null}))}
+// ---------- analysis ----------
+const canLead=c=>/legendary/i.test(c.type)&&/creature/i.test(c.type)||/can be your commander/i.test(c.oracle)||/legendary/i.test(c.type)&&/background/i.test(c.type);
+function analyze(d){const cm=d.cards.filter(e=>e.section==='cmdr'&&e.card),main=d.cards.filter(e=>e.section!=='side'),ci=new Set(cm.flatMap(e=>e.card.ci)),w=[];
+ const total=main.reduce((n,e)=>n+e.qty,0);
+ const miss=d.cards.filter(e=>!e.card);if(miss.length)w.push(['bad',`<b>${miss.length} not found on Scryfall:</b> ${miss.map(e=>esc(e.asked)).join(', ')}. Check the spelling.`]);
+ if(!cm.length)w.push(['warn','<b>No commander set.</b> Use the crown on a card to choose one, or two for partners.']);
+ if(total!==100)w.push(['warn',`<b>${total} cards</b> in the deck including the commander. Commander decks are exactly 100.`]);
+ if(cm.length){const off=main.filter(e=>e.card&&e.section!=='cmdr'&&e.card.ci.some(c=>!ci.has(c)));if(off.length)w.push(['warn',`<b>Outside your commander's colors:</b> ${off.map(e=>esc(e.card.name)).join(', ')}`])}
+ const dup=main.filter(e=>e.card&&e.qty>1&&!/basic/i.test(e.card.type)&&!/any number of cards named/i.test(e.card.oracle));if(dup.length)w.push(['warn',`<b>Singleton:</b> more than one copy of ${dup.map(e=>esc(e.card.name)).join(', ')}`]);
+ const un=main.filter(e=>e.card&&e.card.released>TODAY);if(un.length)w.push(['info',`<b>Unreleased:</b> ${un.map(e=>esc(e.card.name)).join(', ')}. Fine for casual games; they only matter for ranked play.`]);
+ const ren=main.filter(e=>e.card&&norm(e.asked)!==norm(e.card.name)&&!norm(e.card.name).startsWith(norm(e.asked)));if(ren.length)w.push(['info',`<b>Matched by printed name:</b> ${ren.map(e=>`${esc(e.asked)} → ${esc(e.card.name)}`).join(', ')}`]);
+ const bans=main.filter(e=>e.card&&e.card.legal==='banned');if(bans.length)w.push(['warn',`<b>Banned in Commander:</b> ${bans.map(e=>esc(e.card.name)).join(', ')}`]);
+ return{cm,main,total,ci,w}}
+// ---------- render ----------
+const GROUPS=[['Creatures',/creature/i],['Planeswalkers',/planeswalker/i],['Battles',/battle/i],['Instants',/instant/i],['Sorceries',/sorcery/i],['Artifacts',/artifact/i],['Enchantments',/enchantment/i],['Lands',/land/i]];
+const groupOf=e=>{const t=e.card.type.split('//')[0];for(const[g,r]of GROUPS)if(r.test(t)&&!(g!=='Lands'&&/land/i.test(t)&&!/creature/i.test(t)&&g!=='Creatures'))return g;return'Other'};
+function tile(e,i){if(!e.card)return `<div class="tile"><div class="miss">${esc(e.asked)}<br>not found</div><span class="q">${e.qty}</span></div>`;
+ const c=e.card,un=c.released>TODAY,ren=norm(e.asked)!==norm(c.name)&&!norm(c.name).startsWith(norm(e.asked));
+ return `<div class="tile" data-i="${i}" tabindex="0"><img loading="lazy" alt="${esc(c.name)}" src="${esc(c.img)}">${e.qty>1?`<span class="q">${e.qty}</span>`:''}${un?'<span class="tag">Unreleased</span>':ren?'<span class="tag">Flavor name</span>':''}
+ <div class="acts">${canLead(c)?`<button data-a="cmdr" title="${e.section==='cmdr'?'Remove as commander':'Set as commander'}">${e.section==='cmdr'?'Uncommand':'Commander'}</button>`:''}<button data-a="art">Art</button></div></div>`}
+function render(){if(!deck)return;const A=analyze(deck);
+ const ciHtml=[...'WUBRG'].filter(c=>A.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost" aria-label="${c}"></i>`).join('')||(A.cm.length?'<i class="ms ms-c ms-cost" aria-label="Colorless"></i>':'');
+ const byG={};A.main.filter(e=>e.section!=='cmdr').forEach(e=>{const g=e.card?groupOf(e):'Not found';(byG[g]=byG[g]||[]).push(e)});
+ const order=['Not found',...GROUPS.map(g=>g[0]),'Other'].filter(g=>byG[g]);
+ const lands=(byG.Lands||[]).reduce((n,e)=>n+e.qty,0),nonland=A.main.filter(e=>e.card&&!/land/i.test(e.card.type.split('//')[0]));const avg=nonland.length?(nonland.reduce((n,e)=>n+e.card.cmc*e.qty,0)/nonland.reduce((n,e)=>n+e.qty,0)).toFixed(2):'0';
+ $('out').innerHTML=`<div class="head"><div class="cmdrs">${A.cm.map(e=>`<div class="cmdr tile" data-i="${deck.cards.indexOf(e)}"><img alt="${esc(e.card.name)}" src="${esc(e.card.img)}"><div class="acts"><button data-a="cmdr">Uncommand</button><button data-a="art">Art</button></div></div>`).join('')}</div>
+  <div class="meta"><label for="dn">Deck name</label><input type="text" id="dn" value="${esc(deck.name)}"><div class="ci">${ciHtml}</div>
+  <div class="stats"><span><b>${A.total}</b> cards</span><span><b>${lands}</b> lands</span><span><b>${avg}</b> average mana value</span></div>
+  <div class="warns">${A.w.map(([k,t])=>`<div class="w ${k}">${t}</div>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><button class="btn go" id="save">Save deck</button><button class="btn" id="copy">Copy list</button></div></div></div>`+
+  order.map(g=>`<div class="grp"><h3><b>${g}</b><span>${byG[g].reduce((n,e)=>n+e.qty,0)}</span></h3><div class="grid">${byG[g].sort((a,b)=>((a.card&&a.card.cmc)||0)-((b.card&&b.card.cmc)||0)||(a.asked>b.asked?1:-1)).map(e=>tile(e,deck.cards.indexOf(e))).join('')}</div></div>`).join('')+
+  (deck.cards.some(e=>e.section==='side')?`<div class="grp"><h3><b>Sideboard</b></h3><div class="grid">${deck.cards.filter(e=>e.section==='side').map(e=>tile(e,deck.cards.indexOf(e))).join('')}</div></div>`:'');
+ $('dn').oninput=e=>{deck.name=e.target.value};$('save').onclick=save;$('copy').onclick=()=>{navigator.clipboard.writeText(exportText()).then(()=>toast('List copied'),()=>toast('Copy blocked by the browser'))}}
+function exportText(){const L=e=>`${e.qty} ${e.card?e.card.name+` (${e.card.set.toUpperCase()}) ${e.card.num}`:e.asked}`;return deck.cards.filter(e=>e.section!=='cmdr'&&e.section!=='side').map(L).join('\n')+'\n\n'+deck.cards.filter(e=>e.section==='cmdr').map(L).join('\n')}
+// ---------- storage ----------
+const load=()=>{try{return JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch(e){return[]}};
+const store=v=>{try{localStorage.setItem('tt.decks',JSON.stringify(v));return true}catch(e){return false}};
+function save(){const all=load();if(!curId)curId='d'+Date.now();const i=all.findIndex(d=>d.id===curId),rec={id:curId,name:deck.name||'Untitled deck',cards:deck.cards,at:Date.now()};if(i>=0)all[i]=rec;else all.unshift(rec);toast(store(all)?'Deck saved':'Could not save in this browser');saved()}
+function saved(){const all=load(),S=$('saved');if(!all.length){S.innerHTML='<p class="hint">Nothing saved yet.</p>';return}
+ S.innerHTML=all.map(d=>{const c=d.cards.find(e=>e.section==='cmdr'&&e.card);return `<div class="sv${d.id===curId?' on':''}" data-id="${esc(d.id)}"><b>${esc(d.name)}</b><small>${esc(c?c.card.name.split(',')[0]:'')}</small><button class="x" data-del="${esc(d.id)}" aria-label="Delete ${esc(d.name)}">×</button></div>`}).join('')}
+$('saved').addEventListener('click',e=>{const del=e.target.closest('[data-del]');if(del){const all=load().filter(d=>d.id!==del.dataset.del);store(all);if(curId===del.dataset.del)curId=null;saved();return}
+ const sv=e.target.closest('.sv');if(!sv)return;const d=load().find(x=>x.id===sv.dataset.id);if(!d)return;deck={name:d.name,cards:d.cards};curId=d.id;render();saved();scrollTo({top:0,behavior:'smooth'})});
+// ---------- import ----------
+$('imp').onclick=async()=>{const items=parse($('paste').value).filter(i=>i.name);if(!items.length){toast('Paste a list first');return}
+ const b=$('imp'),pg=$('prog');b.disabled=true;b.textContent='Looking up cards…';pg.style.display='block';const bar=pg.firstChild;bar.style.width='2%';
+ try{const cards=await resolve(items,p=>bar.style.width=Math.round(p*100)+'%');
+  cards.forEach(e=>{if(e.section==='cmdr-guess')e.section=e.card&&canLead(e.card)?'cmdr':'main'});
+  const cm=cards.find(e=>e.section==='cmdr'&&e.card);deck={name:cm?cm.card.name.split(',')[0]:'New deck',cards};curId=null;render();saved()}
+ catch(err){toast(err.message||'Lookup failed');$('out').innerHTML=`<div class="empty"><div><h2>Couldn't reach Scryfall</h2><p>${esc(err.message||'')}. On the GitHub Pages site this works; some previews block outside lookups.</p></div></div>`}
+ b.disabled=false;b.textContent='Import';pg.style.display='none'};
+$('clr').onclick=()=>{$('paste').value='';$('paste').focus()};
+// ---------- tiles: commander, art, preview ----------
+$('out').addEventListener('click',async e=>{const btn=e.target.closest('[data-a]');if(!btn)return;const t=btn.closest('[data-i]');const ent=deck.cards[+t.dataset.i];
+ if(btn.dataset.a==='cmdr'){if(ent.section==='cmdr')ent.section='main';else{const n=deck.cards.filter(x=>x.section==='cmdr').length;if(n>=2){toast('Two commanders at most');return}ent.section='cmdr'}render();return}
+ if(btn.dataset.a==='art')openPrints(ent)});
+async function openPrints(ent){const O=$('prints');$('pT').textContent=ent.card.name;$('pS').textContent='Loading printings…';$('pG').innerHTML='';O.classList.add('show');
+ try{let url='/cards/search?q='+encodeURIComponent('oracleid:'+ent.card.oracle_id)+'&unique=prints&include_extras=true&order=released',all=[];
+  for(let k=0;k<4&&url;k++){const r=await sf(url);all=all.concat(r.data||[]);url=r.has_more?r.next_page.replace(API,''):null;await sleep(110)}
+  $('pS').textContent=`${all.length} printing${all.length===1?'':'s'}`;
+  $('pG').innerHTML=all.map(c=>{const s=slim(c);return `<div class="pr${s.id===ent.card.id?' on':''}" data-id="${esc(s.id)}"><img loading="lazy" alt="" src="${esc(s.img)}"><small>${esc(s.set_name)} · ${esc(s.num)}</small></div>`}).join('');
+  $('pG').onclick=ev=>{const p=ev.target.closest('.pr');if(!p)return;const c=all.find(x=>x.id===p.dataset.id);ent.card={...slim(c),oracle:ent.card.oracle||slim(c).oracle};$('pG').querySelectorAll('.pr').forEach(x=>x.classList.toggle('on',x===p));render()}}
+ catch(err){$('pS').textContent=err.message||'Could not load printings'}}
+$('pDone').onclick=()=>$('prints').classList.remove('show');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('prints').classList.remove('show')});
+let pt;document.addEventListener('mouseover',e=>{const t=e.target.closest('.tile[data-i] img,.pr img');clearTimeout(pt);const P=$('peek');if(!t){P.classList.remove('show');return}
+ pt=setTimeout(()=>{const r=t.getBoundingClientRect(),ent=t.closest('[data-i]')?deck.cards[+t.closest('[data-i]').dataset.i]:null,src=ent&&ent.card?ent.card.big||ent.card.img:t.src;P.innerHTML=`<img alt="" src="${esc(src)}">`;
+  const x=r.right+16+300<innerWidth?r.right+16:r.left-316,y=Math.max(10,Math.min(innerHeight-430,r.top-40));P.style.left=x+'px';P.style.top=y+'px';P.classList.add('show')},250)});
+saved();
+}
+</script>
+</body>
+</html>
