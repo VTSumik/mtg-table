@@ -75,7 +75,8 @@ input[type=text],select{width:100%;min-height:42px;background:#0b0c0d;border:1px
 #peek{position:fixed;z-index:60;width:300px;pointer-events:none;opacity:0;transition:opacity .12s;filter:drop-shadow(0 20px 40px rgba(0,0,0,.7))}
 #peek.show{opacity:1}
 #peek img{width:100%;border-radius:4.6%/3.3%;display:block}
-@media (hover:none){#peek{display:none}.tile .acts{opacity:1}}
+@media (hover:none){#peek{display:none}}
+.tile.sel .acts{opacity:1}
 .ovl{position:fixed;inset:0;z-index:70;background:rgba(8,9,10,.9);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;padding:4vh 3vw}
 .ovl.show{display:flex}
 .ovl h2{margin:0;font-size:30px;letter-spacing:-.02em}
@@ -146,7 +147,8 @@ function parse(text){
 async function sf(path,opt){for(let t=0;t<3;t++){const r=await fetch(API+path,{headers:{'Accept':'application/json',...(opt&&opt.body?{'Content-Type':'application/json'}:{})},...opt});if(r.status===429){await sleep(600*(t+1));continue}return r.ok||r.status===404?r.json():Promise.reject(new Error('Scryfall '+r.status))}throw new Error('Scryfall is busy, try again in a moment')}
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 function img(c,size='normal'){return (c.image_uris||(c.card_faces&&c.card_faces[0].image_uris)||{})[size]||''}
-function slim(c){return{id:c.id,oracle_id:c.oracle_id,name:c.name,flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
+const dedupe=n=>{const p=String(n||'').split(' // ');return p.length===2&&p[0]===p[1]?p[0]:n};
+function slim(c){return{id:c.id,oracle_id:c.oracle_id,name:dedupe(c.name),flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
  set:c.set,set_name:c.set_name,num:c.collector_number,released:c.released_at,img:img(c),big:img(c,'large'),
  legal:(c.legalities||{}).commander,oracle:(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text).join('\n')||'')}}
 // a name that Scryfall's name lookup missed may be a flavor name printed on an alternate version
@@ -162,7 +164,7 @@ async function resolve(items,onProg){
   done+=chunk.length;onProg(done/ids.length*.8);await sleep(110)}
  const miss=items.map((it,i)=>found[i]?null:i).filter(i=>i!==null);
  for(const[k,i]of miss.entries()){try{found[i]=await rescue(items[i].name)}catch(e){}onProg(.8+.2*(k+1)/miss.length);await sleep(110)}
- return items.map((it,i)=>({qty:it.qty,asked:it.name,section:it.section,card:found[i]?slim(found[i]):null}))}
+ return items.map((it,i)=>({qty:it.qty,asked:dedupe(it.name.split(' // ')[0]),section:it.section,card:found[i]?slim(found[i]):null}))}
 // ---------- analysis ----------
 const canLead=c=>/legendary/i.test(c.type)&&/creature/i.test(c.type)||/can be your commander/i.test(c.oracle)||/legendary/i.test(c.type)&&/background/i.test(c.type);
 function analyze(d){const cm=d.cards.filter(e=>e.section==='cmdr'&&e.card),main=d.cards.filter(e=>e.section!=='side'),ci=new Set(cm.flatMap(e=>e.card.ci)),w=[];
@@ -215,7 +217,7 @@ $('imp').onclick=async()=>{const items=parse($('paste').value).filter(i=>i.name)
  b.disabled=false;b.textContent='Import';pg.style.display='none'};
 $('clr').onclick=()=>{$('paste').value='';$('paste').focus()};
 // ---------- tiles: commander, art, preview ----------
-$('out').addEventListener('click',async e=>{const btn=e.target.closest('[data-a]');if(!btn)return;const t=btn.closest('[data-i]');const ent=deck.cards[+t.dataset.i];
+$('out').addEventListener('click',async e=>{const btn=e.target.closest('[data-a]');if(!btn){const t=e.target.closest('.tile');document.querySelectorAll('.tile.sel').forEach(x=>x!==t&&x.classList.remove('sel'));if(t)t.classList.toggle('sel');return}const t=btn.closest('[data-i]');const ent=deck.cards[+t.dataset.i];
  if(btn.dataset.a==='cmdr'){if(ent.section==='cmdr')ent.section='main';else{const n=deck.cards.filter(x=>x.section==='cmdr').length;if(n>=2){toast('Two commanders at most');return}ent.section='cmdr'}render();return}
  if(btn.dataset.a==='art')openPrints(ent)});
 async function openPrints(ent){const O=$('prints');$('pT').textContent=ent.card.name;$('pS').textContent='Loading printings…';$('pG').innerHTML='';O.classList.add('show');
