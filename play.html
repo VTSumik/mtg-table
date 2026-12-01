@@ -444,8 +444,8 @@ function marks(){
   else e.classList.add(picked.includes(cs[0].id)||rel[cs[0].id]?'sel':'pick')}}
 function submit(resp,interactionId){
  const id=interactionId||opps()[0]?.interactionId;closeUI();
- let r;try{r=E.submit_interaction_js(ME,{interactionId:id,response:resp})}catch(e){toast('Engine said no: '+(e.message||e));refresh();return}
- if(r&&r.status&&r.status!=='applied')toast('Not accepted: '+JSON.stringify(r).slice(0,300));
+ let r;try{r=E.submit_interaction_js(ME,{interactionId:id,response:resp})}catch(e){PEND=null;toast('Engine said no: '+(e.message||e));refresh();return}
+ if(r&&r.status&&r.status!=='applied'){PEND=null;toast('Not accepted: '+JSON.stringify(r).slice(0,300))}else commitRec();
  logEvents(r?.result?.events);refresh()}
 function engineFor(){ // engine picks for me on this prompt
  try{if(VI.availability.type==='progressAvailable'&&G.waiting_for.type!=='Priority'){closeUI();const r=E.submit_interaction_js(ME,VI.availability.data.witness);logEvents(r?.result?.events);return refresh()}
@@ -458,16 +458,20 @@ function cancelCast(){let r;try{r=E.submit_action(ME,{type:'CancelCast'})}catch(
 /* ---- loop recorder: do a loop twice by hand, then repeat it ---- */
 const HIST=[];let LOOPK=0,LOOP=null;
 function sigC(c){return c?c.surfaces.map(x=>x.type==='action'?x.data.code:x.type==='object'?'o:'+x.data.name:x.type==='player'?'p:'+(x.data.seat===ME?'me':'op'):x.type==='value'?'v:'+x.data.role+'='+x.data.value:x.type==='mana'?'m:'+x.data.symbols.join(''):'').filter(Boolean).join('|'):''}
-function rec(k,cs,v){if(LOOP||!G)return;HIST.push(JSON.stringify({t:G.waiting_for.type,k,s:cs.map(sigC),v}));if(HIST.length>300)HIST.shift();
+let PEND=null;
+function rec(k,cs,v){if(LOOP||!G)return;PEND={h:JSON.stringify({t:G.waiting_for.type,k,s:cs.map(sigC),v}),b:boardSig()}}
+function boardSig(){return G.battlefield.map(obj).filter(o=>o&&o.controller===ME&&!o.is_token).map(o=>o.name+(o.tapped?'*':'')).sort().join('|')}
+const HB=[];
+function commitRec(){if(!PEND)return;HIST.push(PEND.h);HB.push(PEND.b);PEND=null;if(HIST.length>300){HIST.shift();HB.shift()}
  LOOPK=0;for(let k2=2;k2<=30&&2*k2<=HIST.length;k2++){let ok=true;for(let i=1;i<=k2;i++)if(HIST[HIST.length-i]!==HIST[HIST.length-i-k2]){ok=false;break}
-  if(ok&&HIST.slice(-k2).some(h=>!/passPriority|tapLandForMana/.test(h))){LOOPK=k2;break}}drawLoopBtn()}
+  if(ok&&HB[HB.length-k2]===HB[HB.length-2*k2]&&HIST.slice(-k2).some(h=>!/passPriority|tapLandForMana/.test(h))){LOOPK=k2;break}}drawLoopBtn()}
 function drawLoopBtn(){const b=$('#lp');if(!G)return;const gt=parseFloat($('#go').style.top)||0;b.style.top=(gt-104)+'px';
  if(LOOP){b.style.display='block';b.textContent=`■ Stop loop · ${LOOP.iter}${LOOP.max<1e8?' / '+LOOP.max:''}`;b.onclick=()=>stopLoop('Loop stopped')}
  else if(LOOPK){b.style.display='block';b.textContent='⟳ Repeat loop';b.onclick=askLoop}else b.style.display='none'}
 function askLoop(){const go=n=>()=>{LOOP={steps:HIST.slice(-LOOPK).map(x=>JSON.parse(x)),i:0,iter:0,max:n,miss:0};closeUI();drawLoopBtn();refresh()};
  const m=t=>{const b=btn(t[0],go(t[1]));b.className='mega';return b};
  sheet('Repeat this loop',`${LOOPK} actions per loop, copied from what you just did twice`,[m(['× 10',10]),m(['× 50',50]),m(['× 100',100]),m(['Until I stop',1e9])],false,[],true);$('#sheet').classList.add('loop')}
-function stopLoop(msg){LOOP=null;LOOPK=0;HIST.length=0;drawLoopBtn();if(msg)toast(msg);else banner('Loop done');refresh()}
+function stopLoop(msg){LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;drawLoopBtn();if(msg)toast(msg);else banner('Loop done');refresh()}
 function applyStep(st,op){if(G.waiting_for.type!==st.t)return false;
  const list=op.response.type==='exactChoices'?op.response.data.choices:op.response.data.candidates,used=[];
  const find=sg=>list.find(c=>!used.includes(c.id)&&sigC(c)===sg);
@@ -556,7 +560,7 @@ function openView(title,sub,items,buttons){title=({'Search Choice':'Search your 
  const B=$('#vBtns');B.innerHTML='';buttons.forEach(b=>B.append(b));$('#view').classList.add('show');
  requestAnimationFrame(()=>{const sl=$('#vSl');sl.max=Math.max(0,R.scrollWidth-R.clientWidth);sl.value=R.scrollLeft;sl.style.visibility=+sl.max>4?'visible':'hidden';arcView()})}
 function arcView(){const R=$('#vRow'),c=R.getBoundingClientRect(),mid=c.left+c.width/2,half=c.width/2||1;for(const e of R.children){const r=e.getBoundingClientRect(),d=(r.left+r.width/2-mid)/half;e.style.setProperty('--vy',(d*d*34)+'px');e.style.setProperty('--vr',(d*5)+'deg')}}
-function closeView(){$('#view').classList.remove('show')}
+function closeView(){$('#view').classList.remove('show');$('#vBtns').innerHTML='';$('#vRow').innerHTML=''}
 function viewHand(){const hand=G.players[ME].hand;openView('Your hand',`${hand.length} cards`,hand.map(id=>{const o=obj(id);return{name:o?.name,on:!!(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}),click:()=>{if(!byRef[id])return;closeView();onCard('o'+id,{clientX:innerWidth/2,clientY:innerHeight*.55})}}}),[btn('Done',closeView,'pri')])}
 function contextName(){const n=ctxName();return n?' · '+n:''}
 function ctxName(){const d=G.waiting_for.data;if(!d||typeof d!=='object')return'';let id=null;
@@ -578,20 +582,20 @@ let PK=null;
 function drawPick(title,spec,cands){
  const seq=spec.type==='sequence',d=spec.data;let min,max;
  if(seq){min=d.includeAll?cands.length:d.min;max=d.includeAll?cands.length:d.max}else{const c=d.constraint;min=c?.data?.min??0;max=c?.data?.max??cands.length}
- PK={seq,min,max,cands};
+ PK={seq,min,max,cands};closeView();
  const offBoard=cands.filter(c=>!objRef(c)||!els.get('o'+objRef(c).reference)||els.get('o'+objRef(c).reference).classList.contains('hid')||objRef(c).zone!=='battlefield'&&objRef(c).zone!=='hand');
  const sub=(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`)+(offBoard.length<cands.length?' — highlighted cards on the table work too':'');
- const conf=btn('Confirm',()=>{rec(seq?'sequence':'select',picked.map(id=>cands.find(c=>c.id===id)));submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})},'pri');conf.id='pkConf';
+ const conf=btn('Confirm',()=>{rec(seq?'sequence':'select',picked.map(id=>cands.find(c=>c.id===id)));submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})},'pri');conf.id='pkConf';PK.conf=conf;
  const nonObj=cands.filter(c=>!objRef(c));const allB=!seq&&max>=cands.length&&cands.length>1?[btn('All',()=>{picked=cands.map(c=>c.id);pkSync()})]:[];
  const ob=offBoard.filter(c=>objRef(c)),nb=nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b});
  if(ob.length){openView(title,(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`),ob.map(c=>({name:refName(c),cid:c.id,click:()=>togglePick(c.id)})),[...nb,...allB,conf,btn('Engine pick',engineFor,'ghost')])}
  else sheet(title,sub,[...nb,...allB,conf]);
  pkSync()}
 function togglePick(id){if(!PK)return;const i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else{if(picked.length>=PK.max){if(PK.max===1)picked=[];else return}picked.push(id)}
- if(PK.max===1&&PK.min===1&&picked.length===1){const c=$('#pkConf');if(c){pkSync();return c.click()}}
+ if(PK.max===1&&PK.min===1&&picked.length===1){const c=PK.conf;if(c){pkSync();return c.click()}}
  pkSync()}
 function pkSync(){document.querySelectorAll('#sheet [data-cid],#view [data-cid]').forEach(x=>{const i=picked.indexOf(x.dataset.cid);x.classList.toggle('sel',i>=0);x.querySelector('em')?.remove();if(i>=0&&PK.seq&&(x.classList.contains('th')||x.classList.contains('vc')))x.insertAdjacentHTML('beforeend',`<em>${i+1}</em>`)});
- const c=$('#pkConf');if(c){c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length?'Choose none':'Confirm'}marks()}
+ const c=PK.conf;if(c){c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length?'Choose none':'Confirm'}marks()}
 /* relations: attackers / blockers */
 let RL=null;
 function drawRel(title,spec,cands){
@@ -699,7 +703,7 @@ addEventListener('pointerdown',e=>{if(!e.target.closest('#mn,#tMenu'))$('#mn').s
 $('#tHelp').onclick=()=>{if(G&&isMine())engineFor()};
 addEventListener('resize',()=>{if(G)render()});
 addEventListener('keydown',e=>{if(e.key===' '&&G&&isMine()){const p=passChoice();if(p&&G.waiting_for.type==='Priority'){e.preventDefault();choose(p)}}});
-window.__tt={get G(){return G},get VI(){return VI},refresh,engineFor,choose,submit};
+window.__tt={stale:()=>{const b=document.createElement('button');b.id='pkConf';b.onclick=()=>submit({type:'select',data:{choiceIds:picked}});$('#vBtns').append(b);closeView()},get G(){return G},get VI(){return VI},refresh,engineFor,choose,submit};
 $('#vRow').addEventListener('scroll',()=>{arcView();$('#vSl').value=$('#vRow').scrollLeft});$('#vSl').oninput=e=>{$('#vRow').scrollLeft=+e.target.value};
 boot();
 </script>
