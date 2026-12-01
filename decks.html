@@ -200,7 +200,7 @@ function render(){if(!deck)return;const A=analyze(deck);
  $('dn').oninput=e=>{deck.name=e.target.value};$('save').onclick=save;$('copy').onclick=()=>{navigator.clipboard.writeText(exportText()).then(()=>toast('List copied'),()=>toast('Copy blocked by the browser'))}}
 function exportText(){const L=e=>`${e.qty} ${e.card?e.card.name+` (${e.card.set.toUpperCase()}) ${e.card.num}`:e.asked}`;return deck.cards.filter(e=>e.section!=='cmdr'&&e.section!=='side').map(L).join('\n')+'\n\n'+deck.cards.filter(e=>e.section==='cmdr').map(L).join('\n')}
 // ---------- storage ----------
-const load=()=>{try{return JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch(e){return[]}};
+const load=()=>{try{const all=JSON.parse(localStorage.getItem('tt.decks')||'[]');all.forEach(d=>d.cards.forEach(e=>{if(e.card)e.card.name=dedupe(e.card.name)}));return all}catch(e){return[]}};
 const store=v=>{try{localStorage.setItem('tt.decks',JSON.stringify(v));return true}catch(e){return false}};
 function save(){const all=load();if(!curId)curId='d'+Date.now();const i=all.findIndex(d=>d.id===curId),rec={id:curId,name:deck.name||'Untitled deck',cards:deck.cards,at:Date.now()};if(i>=0)all[i]=rec;else all.unshift(rec);toast(store(all)?'Deck saved':'Could not save in this browser');saved()}
 function saved(){const all=load(),S=$('saved');if(!all.length){S.innerHTML='<p class="hint">Nothing saved yet.</p>';return}

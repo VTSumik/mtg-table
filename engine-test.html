@@ -59,7 +59,7 @@ async function main(){
  try{decks=JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch(_){}
  if(!decks.length){s.ok('No saved decks yet — import one on the Decks page, then reload this page');return}
  const out=[];
- for(const d of decks){const names=[...new Set(d.cards.filter(e=>e.card&&e.section!=='side').map(e=>e.card.name))];let canon=[];
+ for(const d of decks){const dd=n=>{const p=String(n).split(' // ');return p.length===2&&p[0]===p[1]?p[0]:n};const names=[...new Set(d.cards.filter(e=>e.card&&e.section!=='side').map(e=>dd(e.card.name)))];let canon=[];
   try{canon=E.canonicalCardNames(names)}catch(e){out.push(`<h2>${esc(d.name)}</h2><p class="miss">Could not check: ${esc(e.message||e)}</p>`);continue}
   const missing=names.filter((n,i)=>canon[i]==null),support=names.length-missing.length;
   out.push(`<h2>${esc(d.name)}</h2><p>${support} of ${names.length} cards are in the engine's database.</p>`+(missing.length?`<p class="miss">Not in the engine yet: ${missing.map(esc).join(', ')}</p>`:'<p>Every card is known to the engine.</p>'))}
