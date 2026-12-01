@@ -111,7 +111,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .bar{height:4px;border-radius:2px;background:#1d2522;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .2s}
 #end{position:fixed;inset:0;z-index:98;display:none;place-items:center;background:rgba(5,8,6,.6);backdrop-filter:blur(3px)}
 #end div{text-align:center}#end h2{font:700 64px Cinzel;margin:0 0 18px}
-.banner{position:fixed;z-index:97;left:50%;top:30%;transform:translate(-50%,-50%);font:700 40px Cinzel;text-shadow:0 4px 20px rgba(0,0,0,.8);pointer-events:none;animation:bn 2.2s ease forwards}
+.banner{position:fixed;z-index:91;left:50%;top:30%;transform:translate(-50%,-50%);font:700 40px Cinzel;text-shadow:0 4px 20px rgba(0,0,0,.8);pointer-events:none;animation:bn 2.2s ease forwards}
 @keyframes bn{0%{opacity:0;transform:translate(-50%,-40%)}15%,75%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0}}
 #stage{perspective-origin:50% 100%}
 .mat{position:absolute;left:0;top:0;border-radius:18px;background:linear-gradient(rgba(255,255,255,.035),rgba(255,255,255,.012));box-shadow:inset 0 0 0 1.5px rgba(240,180,76,.2),inset 0 0 40px rgba(0,0,0,.25);pointer-events:none}
@@ -146,6 +146,25 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #sheet.mini .btn.pri{background:linear-gradient(#f6c463,#d8952e)}
 #phase .ask{color:var(--amber);font-size:14px;letter-spacing:.06em}
 #lp{position:absolute;z-index:70;right:40px;display:none}
+#view{position:fixed;inset:0;z-index:92;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(6,8,7,.8);backdrop-filter:blur(8px)}
+#view.show{display:flex}
+#vT{font:700 54px/1.05 Inter;margin:0;text-align:center;letter-spacing:-.01em}
+#vS{color:var(--mute);margin:6px 0 0;text-align:center;font-size:16px}
+#vRow{--w:min(14vw,230px);display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;max-width:96vw;padding:70px 50px 50px;scrollbar-width:none}
+#vRow::-webkit-scrollbar{display:none}
+.vc{position:relative;flex:none;width:var(--w);height:calc(var(--w)*1.4);margin-left:calc(var(--w)*-.36);border-radius:calc(var(--w)*.05);overflow:hidden;background:linear-gradient(160deg,#2c3430,#161a18);box-shadow:-6px 0 18px rgba(0,0,0,.55);transform:translateY(var(--vy,0)) rotate(var(--vr,0));transition:transform .18s,box-shadow .18s;cursor:pointer}
+.vc:first-child{margin-left:0}
+.vc:hover{transform:translateY(calc(var(--vy,0px) - 24px)) rotate(var(--vr,0)) scale(1.05);z-index:999!important}
+.vc .fb{position:absolute;inset:0;padding:10%;font:600 16px/1.2 Inter;color:#e8e2d2}
+.vc img{position:relative;width:100%;height:100%;object-fit:cover;display:block}
+.vc.on{box-shadow:0 0 0 3px var(--amber),0 0 22px rgba(240,180,76,.6)}
+.vc.sel{box-shadow:0 0 0 4px #fff,0 0 28px rgba(255,255,255,.75)}
+.vc em{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:var(--amber);color:#2b1a05;font:800 15px/30px Inter;text-align:center;font-style:normal}
+#vSl{width:min(520px,60vw);accent-color:#f3efe6}
+#vBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#vBtns .btn{min-width:150px;padding:13px 22px;font-size:16px;border-radius:12px}
+#vBtns .btn.pri{background:#f3efe6;color:#111}
+#vh{position:absolute;z-index:150;padding:6px 14px;border-radius:999px;background:rgba(10,14,12,.85);border:1px solid #3d4945;font:700 12px Inter;color:var(--ink);display:none}
 </style>
 </head>
 <body>
@@ -154,6 +173,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <div id="phase"></div>
 <button id="go" class="off">Pass</button>
 <div id="tools"><button id="tMenu">☰ Menu</button><button id="tHelp" title="Let the engine pick for you on this prompt">Engine pick</button></div>
+<div id="view"><div><h2 id="vT"></h2><p id="vS"></p></div><div id="vRow"></div><input type="range" id="vSl" min="0" max="0" value="0"><div id="vBtns"></div></div><button id="vh"></button>
 <div id="mn"></div><div id="pool"></div><button id="ra">Resolve all</button><button id="lp" class="mega"></button>
 <div id="sheet"></div>
 <div id="menu"></div>
@@ -385,7 +405,7 @@ function hud(){
   if(prevLife[p]!=null&&pl.life!==prevLife[p]){const f=document.createElement('div'),dl=pl.life-prevLife[p];f.className='float';f.style.color=dl>0?'#7fe08a':'#ff6a5a';f.textContent=(dl>0?'+':'')+dl;f.style.left=L.lifeX+'px';f.style.top=y+'px';document.body.append(f);setTimeout(()=>f.remove(),1300)}
   prevLife[p]=pl.life}
  const my=G.active_player===ME;if(PROMPT_TXT&&isMine())$('#phase').innerHTML=`<span class="ask">${PROMPT_TXT}</span>`;else $('#phase').innerHTML=`Round ${Math.ceil(G.turn_number/2)} · <b>${my?'Your':"Opponent's"}</b> ${esc(human(G.phase))}`;
- drawPool()
+ drawPool();const vh=$('#vh'),hn=G.players[ME].hand.length;vh.style.display=hn>=8?'block':'none';vh.textContent=`View hand · ${hn}`;vh.style.left=L.x0+'px';vh.style.top=(L.Y.hand-ch*1.45/2-44)+'px';vh.onclick=viewHand
  if(G.active_player===ME&&G.turn_number!==lastTurnBanner){lastTurnBanner=G.turn_number;banner('Your turn')}}
 const MC={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g',Colorless:'c'};
 function manaCls(s){s=String(s);return MC[s]||({white:'w',blue:'u',black:'b',red:'r',green:'g',colorless:'c'})[s.toLowerCase()]||s.toLowerCase()}
@@ -403,6 +423,7 @@ function choiceLabel(c,withObj){
  const a=surf(c,'action')[0],vals=surf(c,'value'),mana=surf(c,'mana')[0],pl=surf(c,'player')[0],ob=objRef(c);
  let t='';
  if(a){const code=a.code;t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',decideOptionalEffect:'',chooseTarget:'Choose target',chooseReplacement:'Choose'}[code]??human(code)}
+ if(G.waiting_for.type==='ReplacementChoice'){const ix=vals.find(v=>/index/i.test(v.role));const cd=G.waiting_for.data?.candidates||[];if(ix){const i=+ix.value;if(cd.length>1&&cd[i])return esc(cd[i].description||cd[i].source_name);if(cd.length===1)return i===0?'Yes — '+esc(cd[0].description||cd[0].source_name):'No';if(!cd.length)return G.waiting_for.data?.kind==='OptionalBranch'||vals.length?(i===0?'Yes':'No'):'Option '+(i+1)}}
  for(const v of vals){if(v.role==='paymentMode')t+=v.value==='manual'?' (pay by hand)':'';else if(v.role==='mulligan')t=v.value==='mulligan'?'Mulligan':'Keep hand';else if(v.role==='abilityIndex'&&ob){const o=obj(+ob.reference),ab=o?.abilities?.[+v.value];t='Activate: '+(ab?abilityDesc(ab):'ability '+(+v.value+1))}else if(v.role==='mode')t=v.value;else if(v.role==='accept')t=v.value==='true'?'Yes':'No';else if(v.role!=='modeIndex'&&v.role!=='triggerIndex')t+=(t?' ':'')+human(v.role)+': '+v.value}
  if(mana)t=(t||'Pay')+' '+mana.symbols.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost"></i>`).join('');
  if(pl)t+=(t?' ':'')+(pl.seat===ME?'You':'Opponent');
@@ -430,7 +451,7 @@ function engineFor(){ // engine picks for me on this prompt
  try{if(VI.availability.type==='progressAvailable'&&G.waiting_for.type!=='Priority'){closeUI();const r=E.submit_interaction_js(ME,VI.availability.data.witness);logEvents(r?.result?.events);return refresh()}
   const p=E.get_ai_action_proposal(AI,ME);if(p){closeUI();const r=E.submit_ai_action_proposal(p.token,p.actor??ME,p.action);logEvents(r?.result?.events);return refresh()}
   toast('Engine has no suggestion here')}catch(e){toast(String(e.message||e))}}
-function closeUI(){PROMPT_TXT=null;$('#sheet').className='';$('#sheet').innerHTML='';$('#menu').style.display='none';picked=[];rel={}}
+function closeUI(){PROMPT_TXT=null;closeView();$('#sheet').className='';$('#sheet').innerHTML='';$('#menu').style.display='none';picked=[];rel={}}
 function passChoice(){const op=opps()[0];if(!op||op.response.type!=='exactChoices')return null;return op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority')}
 function choose(c,auto){if(!auto)rec('choose',[c]);submit({type:'choose',data:{choiceId:c.id}})}
 function cancelCast(){let r;try{r=E.submit_action(ME,{type:'CancelCast'})}catch(e){r={error:String(e.message||e)}}if(r&&(r.error||r.status&&r.status!=='applied'))toast("Can't cancel here: "+JSON.stringify(r).slice(0,160));closeUI();refresh()}
@@ -478,7 +499,7 @@ function onCard(key,ev){
 /* the big button + prompt sheet */
 function drawPrompt(){
  const go=$('#go');go.onclick=null;$('#ra').style.display='none';
- if(!isMine()){go.className='wait';go.textContent=G.waiting_for.type==='GameOver'?'Game over':'Opponent…';closeUI();return}
+ if(!isMine()){go.className='wait';go.textContent=G.waiting_for.type==='GameOver'?'Game over':waitLabel();closeUI();return}
  const op=opps()[0],t=G.waiting_for.type;
  if(!op){go.className='';go.textContent='Continue';go.onclick=engineFor;return}
  if(t==='Priority'){const p=passChoice();go.className='';go.textContent=G.stack.length?'Resolve':(G.active_player===ME?'Next':'Pass');go.onclick=()=>p&&choose(p);
@@ -493,6 +514,8 @@ function drawPrompt(){
   if(t==='OptionalEffectChoice'){const src=ctxName(),yes=cs.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value==='true')),no=cs.find(c=>c!==yes);
    const al=(v,c)=>()=>{if(src){YIELD[src]=v;save()}choose(c)};
    sheet(title,src?`You can answer once, or always for ${esc(src)} (reset in Menu).`:'',[btn('No',()=>choose(no)),btn('Yes',()=>choose(yes),'pri'),...(src?[btn('Always no',al('false',no),'ghost'),btn('Always yes',al('true',yes),'ghost')]:[])],true);return}
+  if(t==='MulliganDecision'){const hand=G.players[ME].hand.map(obj);openView('Opening hand','Keep this hand?',hand.map(o=>({name:o?.name})),cs.slice().sort((a,b)=>/Keep/.test(choiceLabel(a))-/Keep/.test(choiceLabel(b))).map(c=>{const l=choiceLabel(c),k=/Keep/.test(l);return btn(k?`Keep ${hand.length}`:l,()=>choose(c),k?'pri':'')}));return}
+  if(cards.length){openView(title,'',cards.map(c=>({name:refName(c),click:()=>choose(c)})),[...btns.map(c=>btn(choiceLabel(c,true),()=>choose(c))),btn('Engine pick',engineFor,'ghost')]);return}
   sheet(title,cards.length||!btns.some(c=>objRef(c))?'':'Click a highlighted card, or:',[...btns.map(c=>btn(choiceLabel(c,true),()=>choose(c)))],btns.every(c=>objRef(c))&&!cards.length,cards.map(c=>thumb(c,()=>choose(c))));return}
  const spec=op.response.data.spec,cands=op.response.data.candidates;
  if(spec.type==='select'||spec.type==='sequence')return drawPick(title,spec,cands);
@@ -517,10 +540,24 @@ function drawMana(title,spec,cands){const d=spec.data,ex=d.escape,opts=cands.fil
 function drawLoop(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed';let v=fixed?(c.data.suggested||c.data.max):100;const mn=fixed?c.data.min:1,mx=fixed?c.data.max:1e6;
  const pv=(d.preview||[]).at(-1),per=pv?.entries?.length?pv.entries.map(e=>`${e.amount>0?'+':''}${e.amount} ${e.family}${e.player==null?'':e.player===ME?' (you)':' (opp)'}`).join(' · '):'';
  const mega=document.createElement('button');mega.className='mega';const upd=()=>mega.textContent=`⟳  Repeat × ${v}`;upd();
- mega.onclick=()=>submit({type:'shortcut',data:{decision:{type:'fixed',data:{iterations:v}},pins:[]}});
+ const cl=opps()[0]?.response.data.candidates||[];
+ const pins=(d.points||[]).filter(p=>!p.readOnly).map(p=>{let ids=p.candidateIds;if(p.kind==='mayChoice'){const y=ids.find(id=>{const c=cl.find(c=>c.id===id);return c&&c.surfaces.some(x=>x.type==='value'&&(x.data.value==='true'||/yes|accept/i.test(x.data.value)))});ids=[y||ids[0]]}else ids=ids.slice(0,Math.max(p.min,1));return{group:p.group,choiceIds:ids,amounts:[]}});
+ const send=dec=>{closeUI();let r;try{r=E.submit_interaction_js(ME,{interactionId:opps()[0].interactionId,response:{type:'shortcut',data:{decision:dec,pins}}})}catch(e){r={status:String(e)}}
+  if(r&&r.status!=='applied'){toast("The engine couldn't take this loop as offered. Tap Not now, then use ⟳ Repeat loop after doing it twice.")}else logEvents(r?.result?.events);refresh()};
+ mega.onclick=()=>send({type:'fixed',data:{iterations:v}});
  const step=(l,n)=>btn(l,()=>{v=Math.max(mn,Math.min(mx,v+n));upd()});const w=document.createElement('div');w.className='xstep';w.append(step('−10',-10),step('−',-1),mega,step('+',1),step('+10',10));
- const bs=[w,btn('Use suggested',()=>submit({type:'shortcut',data:{decision:{type:'acceptSuggested'},pins:[]}}))];if(d.allowDecline!==false)bs.push(btn('Not now',()=>submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}}),'ghost'));
+ const bs=[w,btn('Use suggested',()=>send({type:'acceptSuggested'}))];if(d.allowDecline!==false)bs.push(btn('Not now',()=>submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}}),'ghost'));
  sheet('Loop found',per?`Each repeat: ${esc(per)}`:'The engine can repeat this loop for you.',bs,false,[],true);$('#sheet').classList.add('loop')}
+function refName(c){const r=objRef(c);if(!r)return'';if(r.name&&r.name!=='Hidden Card')return r.name;const o=obj(+r.reference);return o&&!hidden(o)?o.name:''}
+function openView(title,sub,items,buttons){title=({'Search Choice':'Search your library','Dig Choice':'Look at the top cards','Effect Zone Choice':'Choose cards'})[title.split(' · ')[0]]?(({'Search Choice':'Search your library','Dig Choice':'Look at the top cards','Effect Zone Choice':'Choose cards'})[title.split(' · ')[0]]+(title.includes(' · ')?' · '+title.split(' · ')[1]:'')):title;$('#vT').textContent=title;$('#vS').innerHTML=sub||'';const R=$('#vRow');R.innerHTML='';
+ items.forEach((it,i)=>{const d=document.createElement('div');d.className='vc'+(it.on?' on':'');d.style.zIndex=i;if(it.cid)d.dataset.cid=it.cid;
+  d.innerHTML=it.name?`<div class="fb">${esc(it.name)}</div><img src="${imgFor(it.name)}" alt="" onerror="this.remove()">`:'<div class="fb">Face-down card</div>';
+  if(it.click)d.onclick=it.click;else d.style.cursor='default';R.append(d)});
+ const B=$('#vBtns');B.innerHTML='';buttons.forEach(b=>B.append(b));$('#view').classList.add('show');
+ requestAnimationFrame(()=>{const sl=$('#vSl');sl.max=Math.max(0,R.scrollWidth-R.clientWidth);sl.value=R.scrollLeft;sl.style.visibility=+sl.max>4?'visible':'hidden';arcView()})}
+function arcView(){const R=$('#vRow'),c=R.getBoundingClientRect(),mid=c.left+c.width/2,half=c.width/2||1;for(const e of R.children){const r=e.getBoundingClientRect(),d=(r.left+r.width/2-mid)/half;e.style.setProperty('--vy',(d*d*34)+'px');e.style.setProperty('--vr',(d*5)+'deg')}}
+function closeView(){$('#view').classList.remove('show')}
+function viewHand(){const hand=G.players[ME].hand;openView('Your hand',`${hand.length} cards`,hand.map(id=>{const o=obj(id);return{name:o?.name,on:!!(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}),click:()=>{if(!byRef[id])return;closeView();onCard('o'+id,{clientX:innerWidth/2,clientY:innerHeight*.55})}}}),[btn('Done',closeView,'pri')])}
 function contextName(){const n=ctxName();return n?' · '+n:''}
 function ctxName(){const d=G.waiting_for.data;if(!d||typeof d!=='object')return'';let id=null;
  (function walk(x,depth){if(id!=null||!x||typeof x!=='object'||depth>3)return;for(const [k,v] of Object.entries(x)){if((k==='source_id'||k==='object_id'||k==='card_id')&&typeof v==='number'){id=v;return}walk(v,depth+1)}})(d,0);
@@ -545,13 +582,15 @@ function drawPick(title,spec,cands){
  const offBoard=cands.filter(c=>!objRef(c)||!els.get('o'+objRef(c).reference)||els.get('o'+objRef(c).reference).classList.contains('hid')||objRef(c).zone!=='battlefield'&&objRef(c).zone!=='hand');
  const sub=(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`)+(offBoard.length<cands.length?' — highlighted cards on the table work too':'');
  const conf=btn('Confirm',()=>{rec(seq?'sequence':'select',picked.map(id=>cands.find(c=>c.id===id)));submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})},'pri');conf.id='pkConf';
- const nonObj=cands.filter(c=>!objRef(c));
- sheet(title,sub,[...nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b}),conf],false,offBoard.filter(c=>objRef(c)).map(c=>thumb(c,()=>togglePick(c.id))));
+ const nonObj=cands.filter(c=>!objRef(c));const allB=!seq&&max>=cands.length&&cands.length>1?[btn('All',()=>{picked=cands.map(c=>c.id);pkSync()})]:[];
+ const ob=offBoard.filter(c=>objRef(c)),nb=nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b});
+ if(ob.length){openView(title,(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`),ob.map(c=>({name:refName(c),cid:c.id,click:()=>togglePick(c.id)})),[...nb,...allB,conf,btn('Engine pick',engineFor,'ghost')])}
+ else sheet(title,sub,[...nb,...allB,conf]);
  pkSync()}
 function togglePick(id){if(!PK)return;const i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else{if(picked.length>=PK.max){if(PK.max===1)picked=[];else return}picked.push(id)}
  if(PK.max===1&&PK.min===1&&picked.length===1){const c=$('#pkConf');if(c){pkSync();return c.click()}}
  pkSync()}
-function pkSync(){const s=$('#sheet');s.querySelectorAll('[data-cid]').forEach(x=>{const i=picked.indexOf(x.dataset.cid);x.classList.toggle('sel',i>=0);x.querySelector('em')?.remove();if(i>=0&&PK.seq&&x.classList.contains('th'))x.insertAdjacentHTML('beforeend',`<em>${i+1}</em>`)});
+function pkSync(){document.querySelectorAll('#sheet [data-cid],#view [data-cid]').forEach(x=>{const i=picked.indexOf(x.dataset.cid);x.classList.toggle('sel',i>=0);x.querySelector('em')?.remove();if(i>=0&&PK.seq&&(x.classList.contains('th')||x.classList.contains('vc')))x.insertAdjacentHTML('beforeend',`<em>${i+1}</em>`)});
  const c=$('#pkConf');if(c){c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length?'Choose none':'Confirm'}marks()}
 /* relations: attackers / blockers */
 let RL=null;
@@ -590,14 +629,15 @@ function refresh(){
    if(sp.type==='sequence'&&cs.length===1&&sp.data.min>=1){setTimeout(()=>submit({type:'sequence',data:{choiceIds:[cs[0].id]}}),0);return}}
   if(op&&op.response.type==='exactChoices'&&t!=='Priority'&&op.response.data.choices.length===1){setTimeout(()=>choose(op.response.data.choices[0],true),0);return}
   if(LOOP){timer=setTimeout(runLoop,25);return}
-  if(RA&&pc){if(G.stack.length&&G.stack.at(-1).controller===ME){$('#go').className='wait';$('#go').textContent='Resolving…';timer=setTimeout(()=>{snap();const p=passChoice();if(isMine()&&p)choose(p,true);else refresh()},40+200*SPEED);return}RA=false}
-  if(autoPass&&pc&&(SNAP.autoPassRecommended||VI.autoPassRecommended)&&!mustStop()){$('#go').className='wait';$('#go').textContent='Auto-passing…';timer=setTimeout(()=>{snap();if(isMine()&&passChoice())choose(passChoice(),true);else refresh()},(G.stack.length?650:160)*Math.max(SPEED,.25));return}
+  if(RA&&pc){if(G.stack.length&&G.stack.at(-1).controller===ME){$('#go').className='wait';$('#go').textContent=waitLabel();timer=setTimeout(()=>{snap();const p=passChoice();if(isMine()&&p)choose(p,true);else refresh()},40+200*SPEED);return}RA=false}
+  if(autoPass&&pc&&(SNAP.autoPassRecommended||VI.autoPassRecommended)&&!mustStop()){$('#go').className='wait';$('#go').textContent=waitLabel();timer=setTimeout(()=>{snap();if(isMine()&&passChoice())choose(passChoice(),true);else refresh()},(G.stack.length?650:160)*Math.max(SPEED,.25));return}
   drawPrompt();return}
  if(!G.stack.length)RA=false;
  drawPrompt();
  timer=setTimeout(aiStep,aiDelay())}
 const SHOW=new Set(['SpellCast','AttackersDeclared','BlockersDeclared','DamageDealt','LifeChanged','TokenCreated','StackResolved','LandPlayed','CounterAdded','Destroyed','Sacrificed']);
 function aiDelay(){if(LOOP)return 0;const big=(lastEv||[]).some(e=>SHOW.has(e.type)||e.type==='ZoneChanged'&&(e.data?.to==='Battlefield'||e.data?.to==='Graveyard'||e.data?.to==='Stack'));return big?(G.stack.length?800:480)*SPEED:0}
+function waitLabel(){return LOOP?'Looping…':G.active_player===ME?'Resolving…':"Opponent's turn"}
 function mustStop(){ // our own stops on top of the engine's hint: your main phase, and opponent spells you can answer
  const codes=opps()[0].response.data.choices.map(c=>surf(c,'action')[0]?.code),plays=codes.some(c=>c==='castSpell'||c==='activateAbility'||c==='playLand');
  if(!plays)return false;
@@ -629,7 +669,7 @@ let press=null;
 $('#stage').addEventListener('pointerdown',ev=>{const e=ev.target.closest('.c');if(!e)return;
  const key=e.dataset.key;press={key,x:ev.clientX,y:ev.clientY,t:Date.now(),e,drag:false};
  press.lp=setTimeout(()=>{if(press&&!press.drag&&e.dataset.name){preview(e.dataset.name);press.lpShown=true}},420)});
-addEventListener('wheel',ev=>{if(!G||!HSCROLL||ev.clientY<L.Y.hand-ch*.9)return;ev.preventDefault();HS-=(Math.abs(ev.deltaX)>Math.abs(ev.deltaY)?ev.deltaX:ev.deltaY);render()},{passive:false});
+addEventListener('wheel',ev=>{if($('#view').classList.contains('show')){const R=$('#vRow');R.scrollLeft+=ev.deltaY+ev.deltaX;return}if(!G||!HSCROLL||ev.clientY<L.Y.hand-ch*.9)return;ev.preventDefault();HS-=(Math.abs(ev.deltaX)>Math.abs(ev.deltaY)?ev.deltaX:ev.deltaY);render()},{passive:false});
 addEventListener('pointermove',ev=>{if(!press)return;const dy=press.y-ev.clientY,dx=ev.clientX-press.x;
  if(press.scroll||(!press.drag&&HSCROLL&&press.e.classList.contains('inhand')&&!press.e.classList.contains('opp')&&Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.3)){if(!press.scroll){press.scroll=true;press.hs0=HS;clearTimeout(press.lp)}HS=press.hs0+dx;render();return}
  if(!press.drag&&Math.hypot(dx,dy)>12&&press.e.classList.contains('inhand')&&!press.e.classList.contains('opp')){press.drag=true;clearTimeout(press.lp);press.e.classList.add('fast');press.base=press.e.style.transform}
@@ -644,10 +684,8 @@ addEventListener('pointerdown',ev=>{if(!ev.target.closest('#menu'))$('#menu').st
 addEventListener('pointermove',e=>lastX=e.clientX,{passive:true});
 function preview(name){const p=$('#pv');if(!name){p.style.display='none';return}p.style.left=lastX<innerWidth/2?(innerWidth-320)+'px':'20px';const i=p.querySelector('img');const u=imgFor(name,true);if(i.dataset.u!==u){i.dataset.u=u;i.src=u}p.style.display='block'}
 function browse(p,z){const ids=z==='gy'?G.players[p].graveyard:z==='ex'?G.exile.filter(id=>obj(id)?.owner===p):G.command_zone.filter(id=>obj(id)?.owner===p);
- if(!ids.length)return;const s=$('#sheet');if(isMine()&&G.waiting_for.type!=='Priority')return;
- s.className='show';s.innerHTML=`<h3>${p===ME?'Your':"Opponent's"} ${({gy:'graveyard',ex:'exile',cmd:'command zone'})[z]} · ${ids.length}</h3>`;
- const t=document.createElement('div');t.className='opts';t.style.maxHeight='46vh';ids.slice().reverse().forEach(id=>{const o=obj(id),d=document.createElement('div');d.className='th';const n=hidden(o)?'':o.name;d.innerHTML=n?`<img src="${imgFor(n)}" alt=""><span>${esc(n)}</span>`:'<span>Face-down</span>';if(n)d.onpointerenter=()=>preview(n),d.onpointerleave=()=>preview(null);t.append(d)});
- s.append(t);const r=document.createElement('div');r.className='row';r.append(btn('Close',()=>{closeUI();drawPrompt()},'pri'));s.append(r)}
+ if(!ids.length)return;if(isMine()&&G.waiting_for.type!=='Priority')return;
+ openView(`${p===ME?'Your':"Opponent's"} ${({gy:'graveyard',ex:'exile',cmd:'command zone'})[z]}`,`${ids.length} card${ids.length>1?'s':''}`,ids.map(id=>{const o=obj(id);return{name:hidden(o)?'':o.name}}),[btn('Done',closeView,'pri')])}
 function drawMenu(){const m=$('#mn');m.innerHTML='';
  const add=(l,v,fn)=>{const b=document.createElement('button');b.innerHTML=`<span>${l}</span><em>${v}</em>`;b.onclick=()=>{fn();save();drawMenu();if(G)refresh()};m.append(b)};
  add('Auto-pass',autoPass?'On':'Off',()=>autoPass=!autoPass);
@@ -662,6 +700,7 @@ $('#tHelp').onclick=()=>{if(G&&isMine())engineFor()};
 addEventListener('resize',()=>{if(G)render()});
 addEventListener('keydown',e=>{if(e.key===' '&&G&&isMine()){const p=passChoice();if(p&&G.waiting_for.type==='Priority'){e.preventDefault();choose(p)}}});
 window.__tt={get G(){return G},get VI(){return VI},refresh,engineFor,choose,submit};
+$('#vRow').addEventListener('scroll',()=>{arcView();$('#vSl').value=$('#vRow').scrollLeft});$('#vSl').oninput=e=>{$('#vRow').scrollLeft=+e.target.value};
 boot();
 </script>
 </body>
