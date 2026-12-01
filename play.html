@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play · real rules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<style>
+/* Real-rules table: phase.rs decides everything, this page only draws and asks.
+   Same felt + walnut + amber language as the prototype table. */
+:root{color-scheme:dark;--amber:#f0b44c;--red:#ff5a4a;--blue:#8fd0ff;--ink:#f3efe6;--mute:#9fb0a8;--cw:90px;--ch:126px}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0f0d;color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.table{position:fixed;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 52%,#2b4036 0%,#1c2c25 55%,#101814 100%)}
+.table::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 0 9px #3a2415,inset 0 0 0 11px #6b4528,inset 0 0 0 13px #2a190e,inset 0 0 90px 30px rgba(0,0,0,.55)}
+.mid{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(240,180,76,.18),transparent)}
+#stage{position:fixed;inset:0;z-index:2}
+/* every card is one absolutely-positioned element that glides between zones */
+.c{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,filter .3s;will-change:transform;cursor:pointer;touch-action:none}
+.c.fast{transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.c .face,.c .back{position:absolute;inset:0;border-radius:calc(var(--cw)*.055);overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.55);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.c .face{background:#1a1d1c center/cover no-repeat}
+.c img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.c .fb{position:absolute;inset:0;padding:8% 9%;background:linear-gradient(160deg,#2c3430,#161a18);font:600 calc(var(--cw)*.12)/1.15 Inter;color:#e8e2d2;display:none}
+.c .fb i{display:block;font-style:normal;color:var(--mute);font-weight:400;margin-top:6px;font-size:.85em}
+.c.noimg .fb{display:block}.c.noimg img{display:none}
+.c .ov{position:absolute;inset:0;pointer-events:none}.c.hid .ov{display:none}
+.c .back{display:none;background:radial-gradient(circle at 50% 45%,#3a2a1a 0 22%,transparent 23%),repeating-linear-gradient(45deg,#1b1410 0 6px,#20170f 6px 12px);border:calc(var(--cw)*.05) solid #120d09}
+.c .back::after{content:"";position:absolute;inset:30% 30%;border-radius:50%;border:2px solid rgba(240,180,76,.45);box-shadow:0 0 0 6px rgba(240,180,76,.08)}
+.c.hid .face{display:none}.c.hid .back{display:block}
+.c.inhand:not(.opp):hover .face{transform:translateY(-34%) scale(1.18);box-shadow:0 14px 30px rgba(0,0,0,.6)}
+.c.can .face{box-shadow:0 0 0 2px var(--amber),0 0 16px rgba(240,180,76,.55)}
+.c.pick .face{box-shadow:0 0 0 2px var(--amber),0 0 18px rgba(240,180,76,.7);animation:pulse 1.3s ease-in-out infinite}
+.c.sel .face{box-shadow:0 0 0 3px #fff,0 0 22px rgba(255,255,255,.7);animation:none}
+.c.atk .face{box-shadow:0 0 0 2px var(--red),0 0 20px rgba(255,90,74,.7)}
+.c.blk .face{box-shadow:0 0 0 2px var(--blue),0 0 20px rgba(143,208,255,.7)}
+@keyframes pulse{50%{box-shadow:0 0 0 2px var(--amber),0 0 30px rgba(240,180,76,.95)}}
+.c.sick .face::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(200,220,255,.0) 40%,rgba(190,210,240,.28));pointer-events:none}
+.pt{position:absolute;right:-4%;bottom:3%;min-width:38%;padding:1px 6px;border-radius:7px;background:#0e1110;border:1px solid #3d4642;font:700 calc(var(--cw)*.15) Inter;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.pt .up{color:#7fe08a}.pt .dn{color:#ff7a6a}
+.cnt{position:absolute;left:-4%;top:18%;padding:1px 6px;border-radius:7px;background:#123a1e;border:1px solid #2f7a44;font:700 calc(var(--cw)*.13) Inter;color:#bff5c8}
+.cnt.o{background:#2a2333;border-color:#6a5590;color:#e0d3ff}
+.chip{position:absolute;left:50%;top:40%;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;border-radius:999px;font:700 11px Inter;background:var(--red);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.chip.b{background:var(--blue);color:#06202e}
+.chip.n{background:var(--amber);color:#2b1a05}
+.abl{position:absolute;left:6%;right:6%;bottom:6%;padding:4px 6px;border-radius:6px;background:rgba(8,10,9,.88);font:600 calc(var(--cw)*.1)/1.2 Inter;color:#f3e3c0;border:1px solid rgba(240,180,76,.4)}
+.tax{position:absolute;right:-8%;top:-8%;width:26px;height:26px;border-radius:6px;background:#0e1110;border:1px solid var(--amber);color:var(--amber);font:700 12px/24px Inter;text-align:center}
+/* static piles */
+.pile{position:absolute;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.055);transform-origin:0 0}
+.pile.lib{background:repeating-linear-gradient(45deg,#1b1410 0 6px,#20170f 6px 12px);border:calc(var(--cw)*.05) solid #120d09;box-shadow:2px 2px 0 #0d0906,4px 4px 0 #0a0705,0 8px 16px rgba(0,0,0,.6)}
+.pile.slot{border:1.5px dashed rgba(240,180,76,.18)}
+.pile .lbl{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font:600 10px Inter;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+/* HUD */
+.life{position:absolute;z-index:5;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.life b{display:block;font:700 44px/1 Cinzel;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.life small{display:block;font:600 11px Inter;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.life.on b{color:var(--amber)}
+.pool{margin-top:6px;font-size:18px;display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
+.float{position:absolute;z-index:60;font:700 30px Cinzel;pointer-events:none;transform:translate(-50%,-50%);animation:fl 1.2s ease-out forwards}
+@keyframes fl{to{transform:translate(-50%,-160%);opacity:0}}
+#phase{position:absolute;z-index:5;left:50%;transform:translate(-50%,-50%);font:600 12px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);white-space:nowrap;pointer-events:none}
+#phase b{color:var(--ink)}
+#go{position:absolute;z-index:70;right:28px;min-width:150px;padding:14px 26px;border-radius:999px;background:linear-gradient(#f6c463,#d8952e);color:#2b1a05;font:700 16px Inter;box-shadow:0 6px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .15s,opacity .2s}
+#go:active{transform:scale(.96)}#go.off{opacity:.35;pointer-events:none}
+#go.wait{background:#2a302d;color:var(--mute);box-shadow:none}
+#tools{position:fixed;z-index:80;left:24px;bottom:18px;display:flex;gap:8px}
+#tools button,.pill{padding:7px 12px;border-radius:999px;background:rgba(10,14,12,.75);border:1px solid #34403a;font:600 12px Inter;color:var(--mute)}
+#tools button.on{color:var(--amber);border-color:rgba(240,180,76,.5)}
+/* prompts */
+#sheet{position:fixed;z-index:90;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(860px,92vw);max-height:62vh;padding:16px 18px;border-radius:18px;background:rgba(12,16,14,.94);border:1px solid #3a4540;box-shadow:0 20px 60px rgba(0,0,0,.6);display:none;flex-direction:column;gap:12px;backdrop-filter:blur(6px)}
+#sheet.show{display:flex}
+#sheet.mini{top:41.5%}
+#sheet h3{margin:0;font:700 18px Cinzel;color:var(--ink)}
+#sheet p{margin:-6px 0 0;color:var(--mute);font-size:13px}
+#sheet .opts{display:flex;flex-wrap:wrap;gap:8px;overflow:auto}
+#sheet .opts.cards{flex-wrap:nowrap;padding:14px 4px 6px}
+#sheet .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.btn{padding:9px 16px;border-radius:12px;background:#202826;border:1px solid #3d4945;font:600 14px Inter}
+.btn:hover{border-color:var(--amber)}
+.btn.pri{background:linear-gradient(#f6c463,#d8952e);color:#2b1a05;border:0}
+.btn.ghost{background:none;color:var(--mute)}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.th{position:relative;flex:none;width:118px;height:165px;border-radius:7px;overflow:hidden;background:#1a1d1c;box-shadow:0 3px 10px rgba(0,0,0,.5);cursor:pointer;transition:transform .15s}
+.th:hover{transform:translateY(-4px)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th span{position:absolute;inset:auto 0 0 0;padding:4px 6px;background:rgba(0,0,0,.75);font:600 11px Inter}
+.th.sel{box-shadow:0 0 0 3px #fff,0 0 18px rgba(255,255,255,.6)}
+.th em{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;background:var(--amber);color:#2b1a05;font:700 14px/26px Inter;text-align:center;font-style:normal}
+#menu{position:fixed;z-index:95;display:none;flex-direction:column;gap:4px;padding:6px;border-radius:12px;background:rgba(12,16,14,.96);border:1px solid #3a4540;box-shadow:0 12px 40px rgba(0,0,0,.6);min-width:180px}
+#menu button{text-align:left;padding:9px 12px;border-radius:8px;font:600 14px Inter}
+#menu button:hover{background:#232c29;color:var(--amber)}
+#pv{position:fixed;z-index:85;left:20px;top:50%;width:300px;transform:translateY(-50%);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.7);display:none;pointer-events:none}
+#pv img{width:100%;display:block}
+#toast{position:fixed;z-index:99;left:50%;top:18px;transform:translateX(-50%);max-width:80vw;padding:10px 16px;border-radius:12px;background:#3a1714;border:1px solid #7a2d25;color:#ffd9d3;font:600 13px Inter;display:none;white-space:pre-wrap}
+#log{position:fixed;z-index:88;left:24px;bottom:58px;width:340px;max-height:40vh;overflow:auto;padding:10px 12px;border-radius:12px;background:rgba(10,14,12,.92);border:1px solid #34403a;font:12px/1.5 ui-monospace,monospace;color:var(--mute);display:none}
+#log div b{color:var(--ink);font-weight:600}
+/* boot */
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#1d2a24,#0b0f0d 70%)}
+.bx{width:min(560px,92vw);display:flex;flex-direction:column;gap:14px}
+.bx h1{margin:0;font:700 34px Cinzel;letter-spacing:.02em}
+.bx h1 span{color:var(--amber)}
+.bx label{display:flex;flex-direction:column;gap:6px;font:600 12px Inter;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.bx select{padding:11px 12px;border-radius:12px;background:#151b18;border:1px solid #34403a;color:var(--ink);font:500 15px Inter;text-transform:none;letter-spacing:0}
+.bx .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.steps{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);min-height:20px}
+.steps .ok::before{content:"✓ ";color:#7fe08a}.steps .bad{color:#ff8a7a}.steps .bad::before{content:"✕ "}
+.steps .run::before{content:"… ";color:var(--amber)}
+.bar{height:4px;border-radius:2px;background:#1d2522;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .2s}
+#end{position:fixed;inset:0;z-index:98;display:none;place-items:center;background:rgba(5,8,6,.6);backdrop-filter:blur(3px)}
+#end div{text-align:center}#end h2{font:700 64px Cinzel;margin:0 0 18px}
+.banner{position:fixed;z-index:97;left:50%;top:30%;transform:translate(-50%,-50%);font:700 40px Cinzel;text-shadow:0 4px 20px rgba(0,0,0,.8);pointer-events:none;animation:bn 2.2s ease forwards}
+@keyframes bn{0%{opacity:0;transform:translate(-50%,-40%)}15%,75%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div class="table"><div class="mid" id="midline"></div></div>
+<div id="stage"></div>
+<div id="phase"></div>
+<button id="go" class="off">Pass</button>
+<div id="tools">
+ <button id="tAuto" class="on" title="Skip priority stops where you have nothing to do">Auto-pass</button>
+ <button id="tLog">Log</button>
+ <button id="tHelp" title="Let the engine pick for you on this prompt">Engine pick</button>
+ <button id="tNew">New game</button>
+</div>
+<div id="sheet"></div>
+<div id="menu"></div>
+<div id="pv"><img alt=""></div>
+<div id="toast"></div>
+<div id="log"></div>
+<div id="end"><div><h2></h2><button class="btn pri" onclick="location.reload()">New game</button></div></div>
+<div id="boot"><div class="bx">
+ <h1>Real <span>rules</span> table</h1>
+ <div class="two">
+  <label>Your deck<select id="myDeck"></select></label>
+  <label>Opponent<select id="oppDeck"></select></label>
+ </div>
+ <div class="two">
+  <label>AI level<select id="aiLvl"><option>VeryEasy</option><option>Easy</option><option selected>Medium</option><option>Hard</option><option>VeryHard</option><option value="CEDH">cEDH</option></select></label>
+  <label>Who starts<select id="first"><option value="r">Coin flip</option><option value="0">Me</option><option value="1">Opponent</option></select></label>
+ </div>
+ <div class="bar"><i id="barI"></i></div>
+ <div class="steps" id="steps"></div>
+ <button class="btn pri" id="start" disabled>Loading engine…</button>
+ <a href="decks.html" style="color:var(--mute);font-size:13px">Import a deck →</a>
+</div></div>
+<script type="module">
+const EMBED={"opp": [{"id": "BundledCedh_HeliodBallista_Demo", "name": "Heliod Combo", "commander": ["Heliod, Sun-Crowned"], "main": ["Walking Ballista", "Sol Ring", "Mana Crypt", "Mox Diamond", "Lotus Petal", "Arcane Signet", "Mind Stone", "Swords to Plowshares", "Path to Exile", "Generous Gift", "Enlightened Tutor", "Sensei's Divining Top", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"]}, {"id": "BundledCedh_InallaThoracle_Demo", "name": "Inalla Thoracle Combo", "commander": ["Inalla, Archmage Ritualist"], "main": ["Thassa's Oracle", "Demonic Consultation", "Demonic Tutor", "Vampiric Tutor", "Mystical Tutor", "Imperial Seal", "Grim Tutor", "Force of Will", "Mana Drain", "Counterspell", "Swan Song", "Pact of Negation", "Mindbreak Trap", "Brainstorm", "Ponder", "Preordain", "Sensei's Divining Top", "Sol Ring", "Mana Crypt", "Mox Diamond", "Mana Vault", "Lotus Petal", "Chrome Mox", "Toxic Deluge", "Dismember", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"]}, {"id": "BundledCedh_WinotaKikiFelidar_Demo", "name": "Winota Kiki-Felidar Combo", "commander": ["Winota, Joiner of Forces"], "main": ["Kiki-Jiki, Mirror Breaker", "Felidar Guardian", "Sol Ring", "Mana Crypt", "Mox Diamond", "Lotus Petal", "Chrome Mox", "Mana Vault", "Swords to Plowshares", "Path to Exile", "Generous Gift", "Enlightened Tutor", "Faithless Looting", "Wheel of Fortune", "Skullclamp", "Red Elemental Blast", "Pyroblast", "Grand Abolisher", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"]}], "helga": {"name": "Helga (built-in)", "commander": ["Helga, Skittish Seer"], "main": ["Birds of Paradise", "An Offer You Can't Refuse", "Ancestral Statue", "Appa, Steadfast Guardian", "Arbor Elf", "Arid Mesa", "Avacyn's Pilgrim", "Badgermole Cub", "Bloom Tender", "Boseiju, Who Endures", "Breeding Pool", "Briarhorn", "Carpet of Flowers", "Chakram Retriever", "Chameleon, Master of Disguise", "Chord of Calling", "Chrome Mox", "City of Brass", "Cloud of Faeries", "Command Tower", "Crop Rotation", "Deafening Silence", "Delighted Halfling", "Dryad Arbor", "Eladamri's Call", "Elvish Mystic", "Elvish Spirit Guide", "Emiel the Blessed", "Ensign Pavel Chekov", "Felidar Guardian", "Fierce Guardianship", "Finale of Devastation", "Flickering Hound", "Flooded Strand", "Flusterstorm", "Force of Negation", "Force of Will", "Forest", "Fyndhorn Elves", "Gaea's Cradle", "Gemstone Caverns", "Giant-Sized Flying Ant", "Great Oak Guardian", "Green Sun's Zenith", "Hallowed Fountain", "Intruder Alarm", "Kinnan, Bonder Prodigy", "Last March of the Ents", "Legolas's Quick Reflexes", "Llanowar Elves", "Lotus Petal", "Mana Confluence", "Venser, Shaper Savant", "Mental Misstep", "Minamo, School at Water's Edge", "Mindbreak Trap", "Misty Rainforest", "Mox Amber", "Mox Diamond", "Nature's Rhythm", "Noble Hierarch", "Otawara, Soaring City", "Pact of Negation", "Palinchron", "Peregrine Drake", "Pia, Aether Ascetic", "Plagon, Lord of the Beach", "Polluted Delta", "Radagast the Brown", "Sakashima of a Thousand Faces", "Salinae, the Ocean Mother", "Savannah", "Scalding Tarn", "Shang-Chi, Master of Kung Fu", "Silence", "Snap", "Sol Ring", "Sowing Mycospawn", "Starfield Vocalist", "Subtlety", "Summoner's Pact", "Swan Song", "Sylvan Scrying", "Tarnished Citadel", "Temple Garden", "Tropical Island", "Tundra", "Undermountain Adventurer", "Utopia Sprawl", "Veil of Summer", "Verdant Catacombs", "Vizier of the Menagerie", "Wan Shi Tong, Librarian", "Wild Growth", "Windswept Heath", "Wistfulness", "Wooded Foothills", "Worldly Tutor", "Yavimaya, Cradle of Growth"]}};
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let E=null,G=null,SNAP=null,ME=0,OP=1,AI='Medium',busy=false,timer=0,autoPass=true;
+const IMG={},BIG={};
+const els=new Map();               // key -> element
+let prevLife=[null,null],lastTurnBanner=-1;
+const stepsEl=$('#steps');
+function step(t,cls='run'){const d=document.createElement('div');d.className=cls;d.textContent=t;stepsEl.append(d);return{ok:x=>{d.className='ok';if(x)d.textContent=x},bad:x=>{d.className='bad';d.textContent=x}}}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',6000)}
+
+/* ---------- boot ---------- */
+const saved=(()=>{try{return JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch{return[]}})();
+const deckOpts=[...saved.map((d,i)=>({key:'s'+i,name:d.name,d})),{key:'helga',name:EMBED.helga.name}];
+$('#myDeck').innerHTML=deckOpts.map(o=>`<option value="${o.key}">${esc(o.name)}</option>`).join('');
+$('#oppDeck').innerHTML=EMBED.opp.map((o,i)=>`<option value="o${i}">${esc(o.name)}</option>`).join('')+saved.map((d,i)=>`<option value="s${i}">${esc(d.name)} (your deck)</option>`).join('');
+function deckFrom(key){
+ if(key==='helga')return{name:'Helga',commander:EMBED.helga.commander,main:EMBED.helga.main};
+ if(key[0]==='o'){const o=EMBED.opp[+key.slice(1)];return{name:o.name,commander:o.commander,main:o.main}}
+ const d=saved[+key.slice(1)],cm=[],mn=[];
+ for(const e of d.cards){if(!e.card||e.section==='side')continue;
+  const n=e.card.name;IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;
+  if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}
+  for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
+ return{name:d.name,commander:cm,main:mn}}
+async function boot(){
+ const bar=$('#barI');let ver;
+ let s=step('Engine build');
+ try{const r=await fetch('engine/version.json',{cache:'no-store'});if(!r.ok)throw new Error('engine/version.json missing — the build Action has not published yet');ver=await r.json();s.ok(`phase ${ver.phase_ref} · ${String(ver.phase_sha).slice(0,8)}`)}catch(e){s.bad(e.message);return}
+ s=step('Rules engine (WASM)');bar.style.width='10%';
+ try{const m=await import('./engine/engine_wasm.js');await m.default({module_or_path:new URL('engine/engine_wasm_bg.wasm',location.href)});E=m;try{E.init_panic_hook&&E.init_panic_hook()}catch{}s.ok()}catch(e){s.bad('WASM failed: '+(e.message||e));return}
+ s=step('Card database');bar.style.width='25%';
+ let txt;try{
+  const key='engine/card-data.json?v='+ver.phase_sha;let cache=null,res=null;
+  try{cache=await caches.open('tt-engine');res=await cache.match(key)}catch{}
+  const fromCache=!!res;
+  if(!res){res=await fetch('engine/card-data.json');if(!res.ok)throw new Error('HTTP '+res.status);
+   if(cache){try{await cache.put(key,res.clone());(await cache.keys()).forEach(k=>{if(!k.url.endsWith(key))cache.delete(k)})}catch{}}}
+  txt=await res.text();bar.style.width='70%';
+  await new Promise(r=>setTimeout(r,30));
+  const n=E.load_card_database(txt);txt=null;s.ok(`${Number(n).toLocaleString()} cards${fromCache?' (cached on this device)':''}`)}catch(e){s.bad('Card data: '+(e.message||e));return}
+ bar.style.width='100%';
+ const b=$('#start');b.disabled=false;b.textContent='Start game';b.onclick=start}
+function canon(list){const out=[],miss=[];let c;try{c=E.canonicalCardNames(list)}catch{c=list}
+ list.forEach((n,i)=>{const k=c[i];if(k)out.push(k);else{const f=n.split(' // ')[0];const k2=f!==n?E.canonicalCardNames([f])[0]:null;k2?out.push(k2):miss.push(n)}});return{out,miss}}
+function start(){
+ const me=deckFrom($('#myDeck').value),op=deckFrom($('#oppDeck').value);AI=$('#aiLvl').value;
+ const a=canon(me.main),ac=canon(me.commander),o=canon(op.main),oc=canon(op.commander);
+ const miss=[...a.miss,...ac.miss];
+ if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');
+ if(!ac.out.length){step('Your deck has no commander set — pick one in the deck page first','bad');return}
+ const fmt=E.getFormatRegistry().find(x=>x.format==='FreeformCommander').default_config;
+ const f=$('#first').value,first=f==='r'?(Math.random()<.5?0:1):+f;
+ try{E.initialize_game({player:{main_deck:a.out,commander:ac.out,sideboard:[]},opponent:{main_deck:o.out,commander:oc.out,sideboard:[]},ai_decks:[],ai_difficulties:[AI]},Math.floor(Math.random()*1e9),fmt,null,2,first)}
+ catch(e){step('Could not start: '+(e.message||e),'bad');return}
+ $('#boot').style.display='none';banner(first===ME?'You go first':'Opponent goes first');refresh()}
+
+/* ---------- geometry ---------- */
+let W,H,cw,ch,L;
+function geo(){W=innerWidth;H=innerHeight;cw=Math.round(Math.min(H*.092,W*.06));ch=Math.round(cw*1.4);L={x0:cw*2.6,x1:W-cw*2.9};
+ document.documentElement.style.setProperty('--cw',cw+'px');document.documentElement.style.setProperty('--ch',ch+'px');
+ const Y={oh:-.01*H,ob:.13*H,of:.29*H,mid:.415*H,mf:.545*H,mb:.70*H,hand:.93*H};
+ L.Y=Y;$('#midline').style.top=Y.mid+'px';$('#phase').style.top=Y.mid+'px';
+ const px=[cw*.25,cw*1.3];
+ L.pile={0:{cmd:[px[0],Y.mf-ch*.4],lib:[px[1],Y.mf-ch*.4],gy:[px[0],Y.mb-ch*.25],ex:[px[1],Y.mb-ch*.25]},
+         1:{cmd:[px[0],Y.of-ch*.6],lib:[px[1],Y.of-ch*.6],gy:[px[0],Y.ob-ch*.75],ex:[px[1],Y.ob-ch*.75]}};
+ L.stackX=W-cw*1.45;L.lifeX=W-cw*1.45;$("#go").style.top=(Y.mb+ch*.12)+'px'}
+const PS=.8; // pile scale
+function pileCenter(p,z){const [x,y]=L.pile[p][z];return[x+cw*PS/2,y+ch*PS/2]}
+
+/* ---------- helpers on state ---------- */
+const obj=id=>G.objects[id]||G.objects[String(id)];
+const isType=(o,t)=>(o?.card_types?.core_types||[]).includes(t);
+const hidden=o=>!o||o.face_down&&o.controller!==ME||o.name==='Hidden Card'||!o.name;
+function imgFor(name,big){if(!name)return'';const m=(big?BIG:IMG)[name];return m||`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image&version=${big?'large':'normal'}`}
+const human=s=>String(s||'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
+
+/* ---------- elements ---------- */
+function mk(key,from){
+ const e=document.createElement('div');e.className='c';e.dataset.key=key;
+ e.innerHTML='<div class="face"><img alt=""><div class="fb"></div></div><div class="back"></div><div class="ov"></div>';
+ e.querySelector('img').onerror=()=>e.classList.add('noimg');
+ if(from){e.style.transform=from;e.style.opacity=from.includes('scale(0.2)')?'0':'1'}
+ $('#stage').append(e);els.set(key,e);e.offsetWidth;return e}
+function setFace(e,o,name){
+ const hid=!name;e.classList.toggle('hid',hid);if(hid)return;
+ if(e.dataset.name!==name){e.dataset.name=name;e.classList.remove('noimg');e.querySelector('img').src=imgFor(name);
+  e.querySelector('.fb').innerHTML=esc(name)+(o?`<i>${esc((o.card_types?.core_types||[]).join(' '))}</i>`:'')}}
+function tf(x,y,r=0,s=1){return`translate3d(${(x-cw/2).toFixed(1)}px,${(y-ch/2).toFixed(1)}px,0) rotate(${r}deg) scale(${s})`}
+
+/* ---------- layout ---------- */
+function rowLayout(items,y,dir){ // items: [{key,o,w,tapped}]
+ const gap=cw*.12,avail=L.x1-L.x0;let tot=items.reduce((a,b)=>a+b.w+gap,0)-gap;const f=tot>avail?(avail-items.at(-1).w)/(tot-items.at(-1).w):1;
+ let x=(L.x0+L.x1)/2-Math.min(tot,avail)/2;const out=[];
+ for(const it of items){out.push({...it,x:x+it.w/2,y});x+=(it.w+gap)*f}return out}
+function groupLands(list){ // identical untapped plain lands pile up
+ const out=[],seen={};
+ for(const o of list){const k=isType(o,'Land')&&!Object.keys(o.counters||{}).length&&!(o.attachments||[]).length?o.name+'|'+o.tapped:null;
+  if(k&&seen[k]){seen[k].pile.push(o);continue}const it={o,pile:[o]};if(k)seen[k]=it;out.push(it)}return out}
+function layout(){
+ const pos={}; // key -> {x,y,r,s,z,o,name,extra}
+ const Y=L.Y,atk=new Set((G.combat?.attackers||[]).map(a=>a.object_id)),blk=new Set(Object.keys(G.combat?.blocker_to_attacker||{}).map(Number));
+ for(const p of [ME,OP]){
+  const mine=p===ME,bf=G.battlefield.map(obj).filter(o=>o&&o.controller===p&&o.attached_to==null);
+  const front=bf.filter(o=>isType(o,'Creature')),back=bf.filter(o=>!isType(o,'Creature')).sort((a,b)=>isType(a,'Land')-isType(b,'Land')||a.name.localeCompare(b.name));
+  for(const [list,y] of [[front,mine?Y.mf:Y.of],[groupLands(back),mine?Y.mb:Y.ob]]){
+   const items=list.map(it=>{const o=it.o||it;return{o,pile:it.pile||[o],w:o.tapped?ch:cw}});
+   for(const it of rowLayout(items,y)){
+    it.pile.forEach((o,i)=>{let yy=it.y-i*cw*.09*(mine?1:-1),xx=it.x+i*cw*.06;
+     if(atk.has(o.id))yy+=mine?-.07*H:.07*H;if(blk.has(o.id))yy+=mine?-.035*H:.035*H;
+     pos['o'+o.id]={x:xx,y:yy,r:(o.tapped?90:0)+(mine?0:0),s:1,z:20+i,o,name:o.name};
+     (o.attachments||[]).forEach((aid,j)=>{const a=obj(aid);if(a)pos['o'+aid]={x:xx-cw*.16*(j+1),y:yy-ch*.14*(j+1)*(mine?1:-1),r:a.tapped?90:0,s:1,z:10-j,o:a,name:a.name}})})}}
+  // hand
+  const hand=G.players[p].hand,n=hand.length;
+  if(mine){const sp=Math.min(cw*1.25,(L.x1-L.x0)*.85/Math.max(n,1)),c=(n-1)/2;
+   hand.forEach((id,i)=>{const o=obj(id),d=i-c;pos['o'+id]={x:W/2+d*sp,y:Y.hand+Math.abs(d)**1.6*cw*.035,r:d*2.6,s:1.45,z:100+i,o,name:hidden(o)?null:o.name,hand:1}})}
+  else{const sp=Math.min(cw*.55,(L.x1-L.x0)*.6/Math.max(n,1)),c=(n-1)/2;
+   hand.forEach((id,i)=>{const o=obj(id),d=i-c;pos['o'+id]={x:W/2+d*sp,y:Y.oh-Math.abs(d)**1.6*cw*.02,r:180-d*2.2,s:.72,z:100+i,o,name:hidden(o)?null:o.name,hand:1,opp:1}})}
+  // graveyard / exile top card, command zone
+  const gy=G.players[p].graveyard;if(gy.length){const id=gy.at(-1),o=obj(id),[x,y]=pileCenter(p,'gy');pos['o'+id]={x,y,r:0,s:PS,z:5,o,name:o?.name,pileZone:'gy'}}
+  const ex=G.exile.filter(id=>obj(id)?.owner===p);if(ex.length){const id=ex.at(-1),o=obj(id),[x,y]=pileCenter(p,'ex');pos['o'+id]={x,y,r:0,s:PS,z:5,o,name:hidden(o)?null:o.name,pileZone:'ex'}}
+  G.command_zone.map(obj).filter(o=>o&&o.owner===p).forEach((o,i)=>{const [x,y]=pileCenter(p,'cmd');pos['o'+o.id]={x:x+i*cw*.22,y:y+i*ch*.12,r:0,s:PS,z:6+i,o,name:o.name,cmd:1}})
+ }
+ // stack, bottom -> top
+ const st=G.stack,n=st.length,gapY=Math.min(ch*.42,(H*.42)/Math.max(n,1));
+ st.forEach((it,i)=>{const src=obj(it.source_id),isSpell=it.kind?.type==='Spell',key=isSpell?'o'+it.id:'s'+it.id,top=i===n-1;
+  pos[key]={x:L.stackX,y:L.Y.mid+ (i-(n-1))*gapY*.0 - (n-1-i)*gapY+ch*.3,r:0,s:top?1.5:1.25,z:300+i,o:isSpell?obj(it.id)||src:src,name:(isSpell?(obj(it.id)||src):src)?.name,stack:it,ability:!isSpell}});
+ return pos}
+
+/* ---------- render ---------- */
+function render(){
+ geo();const pos=layout(),live=new Set(Object.keys(pos));
+ // piles
+ let piles=$('#stage').querySelectorAll('.pile');piles.forEach(p=>p.remove());
+ for(const p of [ME,OP])for(const z of ['cmd','lib','gy','ex']){const [x,y]=L.pile[p][z],d=document.createElement('div');
+  const has=z==='lib'?G.players[p].library.length:0;d.className='pile '+(has?'lib':'slot');d.style.transform=`translate(${x}px,${y}px) scale(${PS})`;d.dataset.pz=p+':'+z;
+  d.innerHTML=z==='lib'?'':`<div class="lbl">${{cmd:'Command',gy:'Graveyard',ex:'Exile'}[z]}</div>`;$('#stage').prepend(d)}
+ for(const [key,p] of Object.entries(pos)){
+  let e=els.get(key);
+  if(!e){let from;const o=p.o;
+   if(p.hand&&!p.opp){const [x,y]=pileCenter(ME,'lib');from=tf(x,y,0,PS)}
+   else if(p.hand&&p.opp){const [x,y]=pileCenter(OP,'lib');from=tf(x,y,180,PS)}
+   else if(p.ability){const s=obj(p.stack.source_id),se=s&&els.get('o'+s.id);from=se?se.style.transform:tf(p.x,p.y,0,.2)}
+   else from=tf(p.x,p.y,p.r,.2);
+   e=mk(key,from)}
+  e.classList.remove('gone');e.style.opacity='1';
+  e.style.transform=tf(p.x,p.y,p.r,p.s);e.style.zIndex=p.z;
+  setFace(e,p.o,p.name);
+  e.classList.toggle('inhand',!!p.hand);e.classList.toggle('opp',!!p.opp);
+  const o=p.o,onBf=o&&o.zone==='Battlefield';
+  e.classList.toggle('sick',!!(onBf&&isType(o,'Creature')&&o.entered_battlefield_turn===G.turn_number&&o.controller===G.active_player&&!(o.keywords||[]).some(k=>/haste/i.test(JSON.stringify(k)))));
+  e.classList.toggle('atk',!!(onBf&&(G.combat?.attackers||[]).some(a=>a.object_id===o.id)));
+  e.classList.toggle('blk',!!(onBf&&String(o.id) in (G.combat?.blocker_to_attacker||{})));
+  let ov='';
+  if(onBf&&isType(o,'Creature')&&o.power!=null){const dmg=o.damage_marked||0,t=o.toughness-dmg,bp=o.base_power,bt=o.base_toughness;
+   ov+=`<div class="pt"><span class="${o.power>bp?'up':o.power<bp?'dn':''}">${o.power}</span>/<span class="${dmg?'dn':o.toughness>bt?'up':''}">${t}</span></div>`}
+  if(onBf&&o.loyalty!=null)ov+=`<div class="pt">${o.loyalty}</div>`;
+  if(onBf){const c=o.counters||{};let k=0;for(const [nm,v] of Object.entries(c)){if(!v)continue;ov+=`<div class="cnt ${nm==='P1P1'?'':'o'}" style="top:${18+k*14}%">${nm==='P1P1'?'+'+v:nm==='M1M1'?'−'+v:esc(human(nm))+' '+v}</div>`;k++}}
+  if(p.ability){ov+=`<div class="abl">${esc(abilityText(p.stack))}</div>`}
+  if(p.cmd){const t=cmdTax(o.id);if(t)ov+=`<div class="tax">+${t}</div>`}
+  const ch_=chipFor(o);if(ch_)ov+=ch_;
+  const ovEl=e.querySelector('.ov');if(ovEl.innerHTML!==ov)ovEl.innerHTML=ov;
+ }
+ for(const [key,e] of els)if(!live.has(key)&&!e.classList.contains('gone')){
+  e.classList.add('gone');const id=+key.slice(1),o=key[0]==='o'?obj(id):null;
+  if(o&&o.zone==='Library'){const [x,y]=pileCenter(o.owner,'lib');e.style.transform=tf(x,y,0,PS);setTimeout(()=>{if(e.classList.contains('gone')){e.remove();els.delete(key)}},520)}
+  else if(o&&(o.zone==='Graveyard'||o.zone==='Exile')){const [x,y]=pileCenter(o.owner,o.zone==='Graveyard'?'gy':'ex');e.style.transform=tf(x,y,0,PS);e.style.zIndex=4;setTimeout(()=>{if(e.classList.contains('gone')){e.remove();els.delete(key)}},560)}
+  else{e.style.opacity='0';setTimeout(()=>{if(e.classList.contains('gone')){e.remove();els.delete(key)}},400)}}
+ hud();marks()}
+function abilityText(it){const a=it.kind?.data?.ability;const d=a?.description||a?.effect?.type||'Ability';return human(d).slice(0,90)}
+function cmdTax(id){const c=G.commander_cast_count||{};const v=c[id]??c[String(id)];return v?v*2:0}
+function hud(){
+ document.querySelectorAll('.life').forEach(x=>x.remove());
+ for(const p of [ME,OP]){const pl=G.players[p],d=document.createElement('div');d.className='life'+(G.priority_player===p?' on':'');
+  const y=p===ME?L.Y.mf+ch*.55:L.Y.ob+ch*.1;d.style.left=L.lifeX+'px';d.style.top=y+'px';
+  const pool=(pl.mana_pool?.mana||[]).map(m=>`<i class="ms ms-${({White:'w',Blue:'u',Black:'b',Red:'r',Green:'g',Colorless:'c'})[m.color]||'c'} ms-cost"></i>`).join('');
+  const cd=Object.entries(G.commander_damage||{}).length?'':'';
+  d.innerHTML=`<b>${pl.life}</b><small>${p===ME?'You':'Opponent'}${pl.poison_counters?` · ☠ ${pl.poison_counters}`:''}</small>${pool?`<div class="pool">${pool}</div>`:''}${cd}`;
+  $('#stage').append(d);
+  if(prevLife[p]!=null&&pl.life!==prevLife[p]){const f=document.createElement('div'),dl=pl.life-prevLife[p];f.className='float';f.style.color=dl>0?'#7fe08a':'#ff6a5a';f.textContent=(dl>0?'+':'')+dl;f.style.left=L.lifeX+'px';f.style.top=y+'px';document.body.append(f);setTimeout(()=>f.remove(),1300)}
+  prevLife[p]=pl.life}
+ const my=G.active_player===ME;$('#phase').innerHTML=`Turn ${G.turn_number} · <b>${my?'Your':"Opponent's"}</b> ${esc(human(G.phase))}`;
+ if(G.active_player===ME&&G.turn_number!==lastTurnBanner){lastTurnBanner=G.turn_number;banner('Your turn')}}
+function banner(t){const b=document.createElement('div');b.className='banner';b.textContent=t;document.body.append(b);setTimeout(()=>b.remove(),2300)}
+
+/* ---------- interaction ---------- */
+let VI=null,OPP=null,picked=[],rel={},byRef={};   // current prompt state
+const surf=(c,t)=>c.surfaces.filter(s=>s.type===t).map(s=>s.data);
+const objRef=c=>surf(c,'object')[0];
+function choiceLabel(c,withObj){
+ const a=surf(c,'action')[0],vals=surf(c,'value'),mana=surf(c,'mana')[0],pl=surf(c,'player')[0],ob=objRef(c);
+ let t='';
+ if(a){const code=a.code;t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',chooseTarget:'Choose target',chooseReplacement:'Choose'}[code]??human(code)}
+ for(const v of vals){if(v.role==='paymentMode')t+=v.value==='manual'?' (pay by hand)':'';else if(v.role==='mulligan')t=v.value==='mulligan'?'Mulligan':'Keep hand';else if(v.role==='abilityIndex'&&ob){const o=obj(+ob.reference),ab=o?.abilities?.[+v.value];t='Activate: '+(ab?abilityDesc(ab):'ability '+(+v.value+1))}else if(v.role==='mode')t=v.value;else if(v.role!=='modeIndex'&&v.role!=='triggerIndex')t+=(t?' ':'')+human(v.role)+': '+v.value}
+ if(mana)t=(t||'Pay')+' '+mana.symbols.map(s=>`<i class="ms ms-${String(s).toLowerCase()} ms-cost"></i>`).join('');
+ if(pl)t+=(t?' ':'')+(pl.seat===ME?'You':'Opponent');
+ if(ob&&(withObj||!t))t+=(t?' ':'')+esc(ob.name);
+ return t||'Choose'}
+function abilityDesc(ab){if(ab.description)return ab.description;if(ab.is_mana_ability||ab.effect?.type==='Mana')return(ab.cost?.type==='Tap'?'{T}: ':'')+'Add mana';const cost=ab.cost?.type==='Tap'?'{T}':human(ab.cost?.type||'');return(cost?cost+': ':'')+human(ab.effect?.type||'effect')}
+function opps(){return VI?.opportunities||[]}
+function isMine(){return VI&&VI.canSubmit&&VI.authorizedSubmitters.includes(ME)}
+function marks(){
+ document.querySelectorAll('.c.can,.c.pick,.c.sel').forEach(e=>e.classList.remove('can','pick','sel'));
+ byRef={};if(!isMine())return;
+ const op=opps()[0];if(!op)return;
+ const list=op.response.type==='exactChoices'?op.response.data.choices:op.response.data.candidates;
+ for(const c of list){const r=objRef(c);if(!r)continue;(byRef[r.reference]=byRef[r.reference]||[]).push(c)}
+ const prio=G.waiting_for.type==='Priority';
+ for(const [ref,cs] of Object.entries(byRef)){const e=els.get('o'+ref)||[...els.values()].find(x=>x.dataset.key==='s'+ref);if(!e)continue;
+  if(prio){if(cs.some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}))e.classList.add('can')}
+  else e.classList.add(picked.includes(cs[0].id)||rel[cs[0].id]?'sel':'pick')}}
+function submit(resp,interactionId){
+ const id=interactionId||opps()[0]?.interactionId;closeUI();
+ let r;try{r=E.submit_interaction_js(ME,{interactionId:id,response:resp})}catch(e){toast('Engine said no: '+(e.message||e));refresh();return}
+ if(r&&r.status&&r.status!=='applied')toast('Not accepted: '+JSON.stringify(r).slice(0,300));
+ logEvents(r?.result?.events);refresh()}
+function engineFor(){ // engine picks for me on this prompt
+ try{if(VI.availability.type==='progressAvailable'&&G.waiting_for.type!=='Priority'){closeUI();const r=E.submit_interaction_js(ME,VI.availability.data.witness);logEvents(r?.result?.events);return refresh()}
+  const p=E.get_ai_action_proposal(AI,ME);if(p){closeUI();const r=E.submit_ai_action_proposal(p.token,p.actor??ME,p.action);logEvents(r?.result?.events);return refresh()}
+  toast('Engine has no suggestion here')}catch(e){toast(String(e.message||e))}}
+function closeUI(){$('#sheet').className='';$('#sheet').innerHTML='';$('#menu').style.display='none';picked=[];rel={}}
+function passChoice(){const op=opps()[0];if(!op||op.response.type!=='exactChoices')return null;return op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority')}
+function choose(c){submit({type:'choose',data:{choiceId:c.id}})}
+function showMenu(cs,ev){const m=$('#menu');
+ const vis=cs.filter(c=>!surf(c,'value').some(v=>v.role==='paymentMode'&&v.value==='manual'));
+ m.innerHTML='';vis.forEach(c=>{const b=document.createElement('button');b.innerHTML=choiceLabel(c);b.onclick=()=>choose(c);m.append(b)});
+ const man=cs.filter(c=>!vis.includes(c));man.forEach(c=>{const b=document.createElement('button');b.innerHTML=choiceLabel(c);b.style.color='var(--mute)';b.onclick=()=>choose(c);m.append(b)});
+ m.style.display='flex';const r=m.getBoundingClientRect();m.style.left=Math.min(ev.clientX,W-r.width-10)+'px';m.style.top=Math.max(10,Math.min(ev.clientY-r.height-10,H-r.height-10))+'px'}
+function primaryOf(cs){return cs.find(c=>['castSpell','playLand'].includes(surf(c,'action')[0]?.code)&&!surf(c,'value').some(v=>v.value==='manual'))}
+function onCard(key,ev){
+ if(!isMine()||key[0]!=='o'&&key[0]!=='s')return;
+ const ref=key.slice(1),cs=byRef[ref];if(!cs)return;
+ const t=G.waiting_for.type,op=opps()[0];
+ if(t==='Priority'||op.response.type==='exactChoices'){
+  const vis=cs.filter(c=>!surf(c,'value').some(v=>v.role==='paymentMode'&&v.value==='manual'));
+  if(vis.length===1&&cs.length<=2)return choose(vis[0]);return showMenu(cs,ev)}
+ const spec=op.response.data.spec;
+ if(spec.type==='relations'){cycleRel(cs[0].id);return}
+ if(spec.type==='select'||spec.type==='sequence'){togglePick(cs[0].id);return}}
+/* the big button + prompt sheet */
+function drawPrompt(){
+ const go=$('#go');go.onclick=null;
+ if(!isMine()){go.className='wait';go.textContent=G.waiting_for.type==='GameOver'?'Game over':'Opponent…';closeUI();return}
+ const op=opps()[0],t=G.waiting_for.type;
+ if(!op){go.className='';go.textContent='Continue';go.onclick=engineFor;return}
+ if(t==='Priority'){const p=passChoice();go.className='';go.textContent=G.stack.length?'Resolve':(G.active_player===ME?'Next':'Pass');go.onclick=()=>p&&choose(p);
+  // non-object choices (rare at priority) go in a mini sheet
+  const loose=op.response.data.choices.filter(c=>!objRef(c)&&c!==p);
+  if(loose.length){sheet(human(t),'',loose.map(c=>btn(choiceLabel(c),()=>choose(c))),true)}else closeUI();return}
+ go.className='off';
+ const title=human(t)+contextName();
+ if(op.response.type==='exactChoices'){const cs=op.response.data.choices;
+  const cards=cs.filter(c=>objRef(c)&&!els.get('o'+objRef(c).reference)),btns=cs.filter(c=>!objRef(c)||els.get('o'+objRef(c).reference));
+  sheet(title,cards.length||!btns.some(c=>objRef(c))?'':'Click a highlighted card, or:',[...btns.map(c=>btn(choiceLabel(c,true),()=>choose(c)))],btns.every(c=>objRef(c))&&!cards.length,cards.map(c=>thumb(c,()=>choose(c))));return}
+ const spec=op.response.data.spec,cands=op.response.data.candidates;
+ if(spec.type==='select'||spec.type==='sequence')return drawPick(title,spec,cands);
+ if(spec.type==='relations')return drawRel(title,spec,cands);
+ if(spec.type==='number'){const d=spec.data;let v=d.max;const inp=document.createElement('input');inp.type='range';inp.min=d.min;inp.max=d.max;inp.value=v;inp.style.width='260px';const lab=document.createElement('b');lab.textContent=v;inp.oninput=()=>lab.textContent=inp.value;
+  sheet(title,`Pick a number from ${d.min} to ${d.max}`,[inp,lab,btn('Confirm',()=>submit({type:'number',data:{value:+inp.value}}),'pri')]);return}
+ if(spec.type==='text'&&cands?.length){sheet(title,'',cands.map(c=>btn(choiceLabel(c),()=>submit({type:'text',data:{values:[surf(c,'value')[0]?.value??'']}}))));return}
+ sheet(title,`This prompt type (${spec.type}) has no custom screen yet — let the engine handle it.`,[btn('Engine pick',engineFor,'pri')])}
+function contextName(){const d=G.waiting_for.data;if(!d||typeof d!=='object')return'';let id=null;
+ (function walk(x,depth){if(id!=null||!x||typeof x!=='object'||depth>3)return;for(const [k,v] of Object.entries(x)){if((k==='source_id'||k==='object_id'||k==='card_id')&&typeof v==='number'){id=v;return}walk(v,depth+1)}})(d,0);
+ const o=id!=null&&obj(id);return o&&!hidden(o)?' · '+o.name:''}
+function btn(label,fn,cls=''){const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=label;b.onclick=fn;return b}
+function thumb(c,fn){const r=objRef(c),d=document.createElement('div');d.className='th';d.dataset.cid=c.id;
+ const o=r&&obj(+r.reference),nm=r?.name&&r.name!=='Hidden Card'?r.name:(o&&!hidden(o)?o.name:'');
+ d.innerHTML=r?(nm?`<div style="position:absolute;inset:0;padding:10px;font:600 13px Inter">${esc(nm)}</div><img style="position:relative" src="${imgFor(nm)}" alt="" onerror="this.remove()"><span>${esc(nm)}</span>`:'<span>Hidden card</span>'):`<span>${choiceLabel(c)}</span>`;d.onclick=fn;
+ if(nm)d.onpointerenter=()=>preview(nm),d.onpointerleave=()=>preview(null);return d}
+function sheet(title,sub,buttons,mini=false,thumbs=[]){
+ const s=$('#sheet');s.className='show'+(mini||!thumbs.length&&buttons.length<=4?' mini':'');s.innerHTML=`<h3>${esc(title)}</h3>${sub?`<p>${sub}</p>`:''}`;
+ if(thumbs.length){const t=document.createElement('div');t.className='opts cards';thumbs.forEach(x=>t.append(x));s.append(t)}
+ const r=document.createElement('div');r.className='row';buttons.forEach(b=>r.append(b));r.append(btn('Engine pick',engineFor,'ghost'));s.append(r)}
+/* select / sequence */
+let PK=null;
+function drawPick(title,spec,cands){
+ const seq=spec.type==='sequence',d=spec.data;let min,max;
+ if(seq){min=d.includeAll?cands.length:d.min;max=d.includeAll?cands.length:d.max}else{const c=d.constraint;min=c?.data?.min??0;max=c?.data?.max??cands.length}
+ PK={seq,min,max,cands};
+ const offBoard=cands.filter(c=>!objRef(c)||!els.get('o'+objRef(c).reference)||els.get('o'+objRef(c).reference).classList.contains('hid')||objRef(c).zone!=='battlefield'&&objRef(c).zone!=='hand');
+ const sub=(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`)+(offBoard.length<cands.length?' — highlighted cards on the table work too':'');
+ const conf=btn('Confirm',()=>submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}}),'pri');conf.id='pkConf';
+ const nonObj=cands.filter(c=>!objRef(c));
+ sheet(title,sub,[...nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b}),conf],false,offBoard.filter(c=>objRef(c)).map(c=>thumb(c,()=>togglePick(c.id))));
+ pkSync()}
+function togglePick(id){if(!PK)return;const i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else{if(picked.length>=PK.max){if(PK.max===1)picked=[];else return}picked.push(id)}
+ if(PK.max===1&&PK.min===1&&!PK.seq&&picked.length===1){/* single pick: confirm immediately */}
+ pkSync()}
+function pkSync(){const s=$('#sheet');s.querySelectorAll('[data-cid]').forEach(x=>{const i=picked.indexOf(x.dataset.cid);x.classList.toggle('sel',i>=0);x.querySelector('em')?.remove();if(i>=0&&PK.seq&&x.classList.contains('th'))x.insertAdjacentHTML('beforeend',`<em>${i+1}</em>`)});
+ const c=$('#pkConf');if(c){c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length?'Choose none':'Confirm'}marks()}
+/* relations: attackers / blockers */
+let RL=null;
+function drawRel(title,spec,cands){
+ const d=spec.data,byId=Object.fromEntries(cands.map(c=>[c.id,c]));RL={edges:d.edges,byId,min:d.min,max:d.max};
+ const block=/Block/i.test(G.waiting_for.type);
+ const all=btn(block?'Clear':'Attack with all',()=>{if(block)rel={};else for(const e of d.edges)rel[e.sourceId]=e.targetIds[0];relSync()});
+ const conf=btn('Confirm',()=>submit({type:'relations',data:{relations:Object.entries(rel).map(([s,t])=>({sourceId:s,targetId:t,group:null}))}}),'pri');conf.id='rlConf';
+ sheet(title,block?'Click your creatures to choose what they block (click again to cycle).':'Click your creatures to send them in (click again to change target).',[all,conf],true);relSync()}
+function cycleRel(src){if(!RL)return;const e=RL.edges.find(x=>x.sourceId===src);if(!e)return;const cur=rel[src],i=e.targetIds.indexOf(cur);
+ if(i<e.targetIds.length-1)rel[src]=e.targetIds[i+1];else delete rel[src];relSync()}
+function relName(tid){const c=RL.byId[tid];if(!c)return'?';const p=surf(c,'player')[0];if(p)return p.seat===ME?'you':'opp';const o=objRef(c);return o?o.name:'?'}
+function relSync(){const n=Object.keys(rel).length,c=$('#rlConf');if(c){c.textContent=n?`Confirm (${n})`:(/Block/i.test(G.waiting_for.type)?'No blocks':'No attacks');c.disabled=n<RL.min||n>RL.max&&RL.max>0&&false}
+ render()}
+function chipFor(o){if(!o||!RL||!isMine()||!G.waiting_for.type.match(/Declare/))return'';
+ const cs=byRefRaw(o.id);if(!cs)return'';const t=rel[cs.id];if(!t)return'';const block=/Block/i.test(G.waiting_for.type);
+ return`<div class="chip ${block?'b':''}">${block?'blocks ':'→ '}${esc(relName(t))}</div>`}
+function byRefRaw(id){const op=opps()[0];if(!op||op.response.type!=='schema')return null;return op.response.data.candidates.find(c=>objRef(c)?.reference==String(id)&&RL.edges.some(e=>e.sourceId===c.id))}
+
+/* ---------- main loop ---------- */
+function snap(){SNAP=E.get_viewer_snapshot_js(ME);G=SNAP.state.state;VI=SNAP.viewerInteraction}
+function refresh(){
+ clearTimeout(timer);snap();
+ if(G.waiting_for.type!=='DeclareAttackers'&&G.waiting_for.type!=='DeclareBlockers')RL=null;
+ if(!['select','sequence'].includes(VI?.waitingForKind?.code))PK=null;
+ render();
+ if(G.waiting_for.type==='GameOver'){const w=G.waiting_for.data?.winner;$('#end h2').textContent=w===ME?'Victory':w==null?'Draw':'Defeat';$('#end').style.display='grid';drawPrompt();return}
+ if(isMine()){
+  const pc=passChoice();
+  if(autoPass&&pc&&(SNAP.autoPassRecommended||VI.autoPassRecommended)&&!mustStop()){$('#go').className='wait';$('#go').textContent='Auto-passing…';timer=setTimeout(()=>{snap();if(isMine()&&passChoice())choose(passChoice());else refresh()},G.stack.length?650:160);return}
+  drawPrompt();return}
+ drawPrompt();
+ timer=setTimeout(aiStep,G.stack.length?700:260)}
+function mustStop(){ // our own stops on top of the engine's hint: your main phase, and opponent spells you can answer
+ const codes=opps()[0].response.data.choices.map(c=>surf(c,'action')[0]?.code),plays=codes.some(c=>c==='castSpell'||c==='activateAbility'||c==='playLand');
+ if(!plays)return false;
+ if(G.active_player===ME&&/Main/.test(G.phase)&&!G.stack.length)return true;
+ const top=G.stack.at(-1);return !!(top&&top.controller!==ME)}
+let stuck=0;
+function aiStep(){
+ snap();if(isMine()||G.waiting_for.type==='GameOver')return refresh();
+ let p=null;try{p=E.get_ai_action_proposal(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}
+ if(!p){if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+'). Try Engine pick.');stuck=0;return drawPrompt()}timer=setTimeout(aiStep,400);return}
+ stuck=0;try{const r=E.submit_ai_action_proposal(p.token,p.actor??OP,p.action);logEvents(r?.result?.events)}catch(e){toast('AI move rejected: '+(e.message||e))}
+ refresh()}
+
+/* ---------- log ---------- */
+const LOG=[];
+function nm(id){const o=obj(id);return o&&!hidden(o)?o.name:'a card'}
+function logEvents(ev){if(!ev||!ev.length)return;for(const e of ev){const d=e.data||{},t=e.type;let s=null;
+ if(t==='SpellCast')s=`<b>${d.controller===ME?'You':'Opp'}</b> cast ${esc(nm(d.object_id??d.card_id))}`;
+ else if(t==='LandPlayed')s=`<b>${d.player_id===ME||d.controller===ME?'You':'Opp'}</b> played ${esc(nm(d.object_id))}`;
+ else if(t==='LifeChanged')s=`${d.player_id===ME?'Your':"Opp's"} life ${d.amount>0?'+':''}${d.amount??''}`;
+ else if(t==='StackResolved')s=`Resolved ${esc(nm(d.object_id??d.source_id))}`;
+ else if(t==='AttackersDeclared')s='Attackers declared';
+ else if(t==='DamageDealt')s=`${esc(nm(d.source_id))} dealt ${d.amount??''} damage`;
+ if(s)LOG.push(s)}
+ while(LOG.length>80)LOG.shift();const l=$('#log');if(l.style.display==='block'){l.innerHTML=LOG.map(x=>`<div>${x}</div>`).join('');l.scrollTop=1e9}}
+
+/* ---------- input ---------- */
+let press=null;
+$('#stage').addEventListener('pointerdown',ev=>{const e=ev.target.closest('.c');if(!e)return;
+ const key=e.dataset.key;press={key,x:ev.clientX,y:ev.clientY,t:Date.now(),e,drag:false};
+ press.lp=setTimeout(()=>{if(press&&!press.drag&&e.dataset.name){preview(e.dataset.name);press.lpShown=true}},420)});
+addEventListener('pointermove',ev=>{if(!press)return;const dy=press.y-ev.clientY,dx=ev.clientX-press.x;
+ if(!press.drag&&Math.hypot(dx,dy)>12&&press.e.classList.contains('inhand')&&!press.e.classList.contains('opp')){press.drag=true;clearTimeout(press.lp);press.e.classList.add('fast');press.base=press.e.style.transform}
+ if(press.drag)press.e.style.transform=press.base+` translate(${dx/1.45}px,${-dy/1.45}px)`});
+addEventListener('pointerup',ev=>{if(!press)return;const p=press;press=null;clearTimeout(p.lp);if(p.lpShown){preview(null);return}
+ if(p.drag){p.e.classList.remove('fast');if(p.y-ev.clientY>H*.16){const cs=byRef[p.key.slice(1)];const pr=cs&&primaryOf(cs);if(pr&&G.waiting_for.type==='Priority'){choose(pr);return}}render();return}
+ onCard(p.key,ev)});
+$('#stage').addEventListener('pointerover',ev=>{const e=ev.target.closest('.c');if(e&&e.dataset.name&&!e.classList.contains('hid')&&ev.pointerType==='mouse')preview(e.dataset.name)});
+$('#stage').addEventListener('pointerout',ev=>{if(ev.target.closest('.c')&&ev.pointerType==='mouse')preview(null)});
+$('#stage').addEventListener('click',ev=>{const p=ev.target.closest('.pile');if(!p||p.classList.contains('lib'))return;const [pl,z]=p.dataset.pz.split(':');browse(+pl,z)});
+addEventListener('pointerdown',ev=>{if(!ev.target.closest('#menu'))$('#menu').style.display='none'},true);
+function preview(name){const p=$('#pv');if(!name){p.style.display='none';return}const i=p.querySelector('img');const u=imgFor(name,true);if(i.dataset.u!==u){i.dataset.u=u;i.src=u}p.style.display='block'}
+function browse(p,z){const ids=z==='gy'?G.players[p].graveyard:z==='ex'?G.exile.filter(id=>obj(id)?.owner===p):G.command_zone.filter(id=>obj(id)?.owner===p);
+ if(!ids.length)return;const s=$('#sheet');if(isMine()&&G.waiting_for.type!=='Priority')return;
+ s.className='show';s.innerHTML=`<h3>${p===ME?'Your':"Opponent's"} ${({gy:'graveyard',ex:'exile',cmd:'command zone'})[z]} · ${ids.length}</h3>`;
+ const t=document.createElement('div');t.className='opts';t.style.maxHeight='46vh';ids.slice().reverse().forEach(id=>{const o=obj(id),d=document.createElement('div');d.className='th';const n=hidden(o)?'':o.name;d.innerHTML=n?`<img src="${imgFor(n)}" alt=""><span>${esc(n)}</span>`:'<span>Face-down</span>';if(n)d.onpointerenter=()=>preview(n),d.onpointerleave=()=>preview(null);t.append(d)});
+ s.append(t);const r=document.createElement('div');r.className='row';r.append(btn('Close',()=>{closeUI();drawPrompt()},'pri'));s.append(r)}
+$('#tAuto').onclick=e=>{autoPass=!autoPass;e.currentTarget.classList.toggle('on',autoPass);if(G)refresh()};
+$('#tLog').onclick=e=>{const l=$('#log'),on=l.style.display!=='block';l.style.display=on?'block':'none';e.currentTarget.classList.toggle('on',on);logEvents([])};
+$('#tHelp').onclick=()=>{if(G&&isMine())engineFor()};
+$('#tNew').onclick=()=>location.reload();
+addEventListener('resize',()=>{if(G)render()});
+addEventListener('keydown',e=>{if(e.key===' '&&G&&isMine()){const p=passChoice();if(p&&G.waiting_for.type==='Priority'){e.preventDefault();choose(p)}}});
+window.__tt={get G(){return G},get VI(){return VI},refresh,engineFor,choose,submit};
+boot();
+</script>
+</body>
+</html>
