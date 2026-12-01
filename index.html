@@ -19,27 +19,31 @@ button{font:inherit;color:inherit;cursor:pointer}
 .table{position:fixed;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 55%,#2b4036 0%,#1c2c25 55%,#101814 100%)}
 .table::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .table::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 0 9px #3a2415,inset 0 0 0 11px #6b4528,inset 0 0 0 13px #2a190e,inset 0 0 90px 30px rgba(0,0,0,.55)}
-.board{position:absolute;left:0;right:0;top:calc(var(--seat) + 18px);bottom:calc(var(--hw)*1.16);display:grid;padding:0 22px 0 18px;
- grid-template-columns:minmax(0,1fr) calc(var(--cw)*1.25);grid-template-rows:1fr 1fr auto 1fr 1fr;column-gap:10px;
- transform:perspective(1800px) rotateX(10deg);transform-origin:50% 56%;z-index:2}
-.row{display:flex;align-items:center;justify-content:center;gap:calc(var(--w)*.16);grid-column:1;--w:var(--cw)}
-.zc{grid-column:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--cw)*.07);--w:calc(var(--cw)*.52)}
+.board{position:absolute;left:0;right:0;top:calc(var(--seat) + 6px);bottom:calc(var(--hw)*.9);display:grid;padding:0 26px;
+ grid-template-columns:calc(var(--cw)*1.75) minmax(0,1fr) calc(var(--cw)*1.75);grid-template-rows:1fr 1fr auto 1fr 1fr;column-gap:12px;
+ transform:perspective(1500px) rotateX(22deg);transform-origin:50% 100%;z-index:2}
+.row{display:flex;align-items:center;justify-content:center;gap:calc(var(--w)*.16);grid-column:2;--w:var(--cw)}
+.zs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--cw)*.1);--w:calc(var(--cw)*.78)}
+.zs .zl{font:600 11px Inter;color:var(--mute);text-align:center;margin-top:5px}
+.prow{display:flex;gap:calc(var(--cw)*.14);align-items:flex-end}
+.zs.opp .prow{flex-direction:row-reverse}
+.exw{--w:calc(var(--cw)*.55);display:flex;flex-direction:column;align-items:center}
 .cmdz{display:flex;gap:5px}
 .cs{position:relative;width:var(--w);height:calc(var(--w)*1.4);border-radius:5px;border:1.5px dashed rgba(240,180,76,.35)}
 .cs .card{position:absolute;inset:0}
-.tax{font:700 10px Inter;color:var(--amber);height:12px;margin-top:-4px}
+.tax{font:700 11px Inter;color:var(--amber);height:13px}
 .pile{position:relative;width:var(--w);height:calc(var(--w)*1.4);border-radius:5px;cursor:pointer}
 .pile .face{box-shadow:2px 2px 0 #1a1a1a,3px 3px 0 #111,0 8px 14px rgba(0,0,0,.5)}
 .pile em{position:absolute;right:-7px;bottom:-7px;font:700 10px Inter;font-style:normal;background:#111;border:1px solid #444;border-radius:9px;padding:0 5px;z-index:4}
 .pile .lab{position:absolute;inset:0;display:grid;place-items:center;font:600 10px Inter;color:var(--mute);border:1.5px dashed rgba(255,255,255,.14);border-radius:5px;text-align:center}
-.mid{grid-column:1/3;display:flex;align-items:center;justify-content:center;gap:14px;padding:5px 0;position:relative}
+.mid{grid-column:1/4;display:flex;align-items:center;justify-content:center;gap:14px;padding:5px 0;position:relative}
 .mid::before{content:"";position:absolute;left:3%;right:3%;top:50%;height:1px;background:linear-gradient(90deg,transparent,rgba(240,180,76,.45),transparent)}
 .phases{position:relative;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(10,16,13,.86);border:1px solid rgba(255,255,255,.08);align-items:center}
 .phases i{font:700 11px Inter;font-style:normal;padding:4px 10px;color:#fff}
 .phases span{font:600 11px Inter;padding:4px 9px;border-radius:999px;color:var(--mute);transition:.25s}
 .phases span.on{background:var(--amber);color:#1b1206}
 .phases.opp span.on{background:#6fb4e8;color:#06121c}
-.spotlab{position:absolute;left:18px;top:calc(var(--seat) + 20px);z-index:3;font:600 12px Inter;color:var(--mute);background:rgba(10,16,13,.7);padding:3px 9px;border-radius:8px}
+.spotlab{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--seat) + 16px);z-index:3;font:600 12px Inter;color:var(--mute);background:rgba(10,16,13,.7);padding:3px 9px;border-radius:8px}
 .spotlab b{color:var(--ink)}
 /* cards */
 .card{position:relative;width:var(--w);height:calc(var(--w)*1.4);flex:none;transition:width .28s,margin .28s,opacity .2s;cursor:pointer}
@@ -110,8 +114,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #mMed .ring{width:64px;height:64px}#mMed .ring b{font-size:26px}
 #mMed .who{font:600 13px Inter}#mMed .who small{display:block;color:var(--mute);font-weight:400}
 #hand{position:fixed;left:50%;bottom:0;width:0;height:0;z-index:15;--w:var(--hw)}
-#hand .card{position:absolute;left:0;bottom:calc(var(--hw)*-.3);transform:translateX(calc(var(--x) - 50%));transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
-#hand .card:hover,#hand .card.lift{transform:translateX(calc(var(--x) - 50%)) translateY(calc(var(--hw)*-.42)) scale(1.22);z-index:30}
+#hand .card{position:absolute;left:0;bottom:calc(var(--hw)*-.52);transform:translateX(calc(var(--x) - 50%)) translateY(var(--y)) rotate(var(--r));transform-origin:50% 140%;transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s}
+#hand .card:hover,#hand .card.lift{transform:translateX(calc(var(--x) - 50%)) translateY(calc(var(--hw)*-.62)) rotate(0) scale(1.24);z-index:30}
 #hand .card.lift .face{box-shadow:0 0 0 2px var(--blue),0 0 24px rgba(143,208,255,.7)}
 .bar{position:fixed;right:22px;bottom:16px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .status{font:600 13px Inter;background:rgba(10,16,13,.88);border:1px solid rgba(255,255,255,.1);padding:7px 12px;border-radius:10px;max-width:320px;text-align:right}
@@ -125,8 +129,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tools{position:fixed;top:12px;left:18px;z-index:23;display:flex;flex-direction:column;gap:6px;width:min(236px,17vw)}
 .tools .btn{min-height:36px;padding:0 12px;font-weight:600;font-size:13px}
-.log{position:fixed;top:calc(var(--seat) + 50px);left:18px;z-index:20;width:min(240px,18vw);font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px;pointer-events:none}
-.log div{background:rgba(10,16,13,.75);padding:4px 9px;border-radius:7px;animation:in .3s}
+.log{position:fixed;top:56px;left:18px;z-index:24;width:min(236px,17vw);font-size:11px;color:var(--mute);display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.log div{background:rgba(10,16,13,.75);padding:2px 8px;border-radius:6px;animation:in .3s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .log div:first-child{color:var(--ink)}
 .log .note{background:none;padding:0 2px;font-size:11px;opacity:.7}
 @keyframes in{from{opacity:0;transform:translateY(-4px)}}
@@ -138,7 +142,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #peek .face{box-shadow:0 20px 50px rgba(0,0,0,.7)}
 @media (hover:none){#peek{display:none}}
 /* stack */
-#stk{position:fixed;right:calc(var(--cw)*1.25 + 52px);top:calc(var(--seat) + 40px);z-index:30;--w:calc(var(--cw)*1.25);width:calc(var(--w) + 120px);height:calc(var(--w)*1.4 + 140px);pointer-events:none}
+#stk{position:fixed;right:calc(var(--cw)*2.2 + 70px);top:calc(var(--seat) + (100vh - var(--seat) - var(--hw))*.3);z-index:30;--w:calc(var(--cw)*1.45);width:calc(var(--w)*3);height:calc(var(--w)*1.4 + 30px);pointer-events:none}
 #stk .sk{position:absolute;right:0;top:0;width:var(--w);height:calc(var(--w)*1.4);pointer-events:auto;cursor:pointer;transition:transform .3s}
 #stk .sk .face{box-shadow:0 10px 24px rgba(0,0,0,.6)}
 #stk .sk.top .face{box-shadow:0 0 0 2px var(--amber),0 0 24px rgba(240,180,76,.55),0 14px 30px rgba(0,0,0,.6)}
@@ -192,13 +196,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 <body>
 <div class="table" id="tbl">
  <div class="board" id="board">
+  <div class="zs opp" id="oL" style="grid-column:1;grid-row:1/3"></div>
   <div class="row opp" id="oBack" style="grid-row:1"></div>
   <div class="row opp" id="oFront" style="grid-row:2"></div>
-  <div class="zc" id="oZ" style="grid-row:1/3"></div>
+  <div class="zs opp" id="oR" style="grid-column:3;grid-row:1/3"></div>
   <div class="mid"><div class="phases" id="phases"></div></div>
+  <div class="zs" id="mL" style="grid-column:1;grid-row:4/6"></div>
   <div class="row mine" id="mFront" style="grid-row:4"></div>
   <div class="row mine" id="mBack" style="grid-row:5"></div>
-  <div class="zc" id="mZ" style="grid-row:4/6"></div>
+  <div class="zs" id="mR" style="grid-column:3;grid-row:4/6"></div>
  </div>
 </div>
 <div class="spotlab" id="spotlab"></div>
@@ -338,25 +344,27 @@ function rows(o,fr,bk){
  const stacks=Object.entries(groups).map(([n,cs])=>{const k=o+n;let s=STK[k];if(!s){s=document.createElement('div');s.className='stack';s.dataset.stack=k;STK[k]=s}
   cs.sort((a,b)=>a.tapped-b.tapped);const nodes=cs.map(el);let b=s.querySelector('.cnt');if(cs.length>1){if(!b){b=document.createElement('span');b.className='cnt'}b.textContent=`${cs.filter(c=>!c.tapped).length}/${cs.length}`;nodes.push(b)}sync(s,nodes);return s});
  sync(fr,front);sync(bk,[...stacks,...back]);fit(fr,front.length);fit(bk,stacks.length+back.length)}
-function zoneCol(o,z){
- if(!z.firstChild||z.dataset.o!==o){z.dataset.o=o;z.innerHTML='<div class="cmdz"><div class="cs"></div><div class="cs"></div></div><div class="tax"></div><div class="pile ex" data-z="exile"></div><div class="pile lb" data-z="lib"></div><div class="pile gy" data-z="gy"></div>'}
- const cm=S.cards.filter(c=>c.owner===o&&c.cmdr);const slots=z.querySelectorAll('.cs');
+function thick(e,n){const f=e.querySelector('.face');if(!f)return;const k=Math.min(12,Math.ceil(n/2.5));let sh=[];for(let i=1;i<=k;i++)sh.push(`${i*.6}px ${i*1.1}px 0 ${i%2?'#3a2418':'#1c120b'}`);sh.push(`${k*.6+2}px ${k*1.1+8}px 14px rgba(0,0,0,.55)`);f.style.boxShadow=sh.join(',')}
+function zoneCol(o,pz,cz){
+ if(pz.dataset.o!==o){pz.dataset.o=o;pz.innerHTML='<div class="prow"><div><div class="pile lb" data-z="lib"></div><div class="zl">Library</div></div><div><div class="pile gy" data-z="gy"></div><div class="zl">Graveyard</div></div></div><div class="exw"><div class="pile ex" data-z="exile"></div><div class="zl">Exile</div></div>'}
+ if(cz.dataset.o!==o){cz.dataset.o=o;cz.innerHTML='<div class="zl">Command zone</div><div class="cmdz"><div class="cs"></div><div class="cs"></div></div><div class="tax"></div>'}
+ const cm=S.cards.filter(c=>c.owner===o&&c.cmdr);const slots=cz.querySelectorAll('.cs');
  cm.forEach((c,i)=>{if(c.zone==='cmd')sync(slots[i],[el(c)]);else if(slots[i].firstChild&&slots[i].firstChild.dataset.id===c.id)slots[i].innerHTML=''});
- z.querySelector('.tax').textContent=cm[0]&&cm[0].casts?`Tax +${2*cm[0].casts}`:'';
- const pile=(sel,cards,label,back)=>{const e=z.querySelector(sel),n=cards.length;const k=n+'|'+(n?cards[n-1].name:'')+'|'+imgOK;if(e.dataset.k===k)return;e.dataset.k=k;
-  e.innerHTML=n?(back?backHTML:faceHTML(cards[n-1].name))+`<em>${n}</em>`:`<div class="lab">${label}</div>`};
- pile('.ex',inZ(o,'exile'),'Exile');pile('.lb',lib(o),'Library',1);pile('.gy',inZ(o,'gy'),'Grave')}
+ cz.querySelector('.tax').textContent=cm[0]&&cm[0].casts?`Commander tax +${2*cm[0].casts}`:'';
+ const pile=(sel,cards,label,back)=>{const e=pz.querySelector(sel),n=cards.length;const k=n+'|'+(n?cards[n-1].name:'')+'|'+imgOK;if(e.dataset.k===k)return;e.dataset.k=k;
+  e.innerHTML=n?(back?backHTML:faceHTML(cards[n-1].name))+`<em>${n}</em>`:`<div class="lab">${label}</div>`;if(n)thick(e,n)};
+ pile('.ex',inZ(o,'exile'),'Exile');pile('.lb',lib(o),'Library',1);pile('.gy',inZ(o,'gy'),'Empty')}
 let lastSpot=null;
 function render(){
  rows('me',$('mFront'),$('mBack'));
  if(P[S.spot].out){const a=OPPS.find(p=>!P[p].out);if(a)S.spot=a}
  rows(S.spot,$('oFront'),$('oBack'));
  if(lastSpot!==S.spot){lastSpot&&['oFront','oBack'].forEach(i=>$(i).animate([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:280,easing:'ease-out'}));lastSpot=S.spot}
- zoneCol('me',$('mZ'));zoneCol(S.spot,$('oZ'));
- $('spotlab').innerHTML=`Spotlight: <b>${P[S.spot].name}</b> · ${S.pin?'pinned — click the seat again to follow the action':'following the action'}`;
+ zoneCol('me',$('mL'),$('mR'));zoneCol(S.spot,$('oR'),$('oL'));
+ $('spotlab').innerHTML=`Spotlight: <b>${P[S.spot].name}</b> · ${S.pin?'pinned until the next turn — click the seat again to follow the action':'following the action'}`;
  seats();
- const h=inZ('me','hand'),n=h.length,hw=px('--hw');const sp=Math.min(hw*.78,(innerWidth*.56)/Math.max(n,1));
- h.forEach((c,i)=>el(c).style.setProperty('--x',(i-(n-1)/2)*sp+'px'));sync($('hand'),h.map(el));
+ const h=inZ('me','hand'),n=h.length,hw=px('--hw');const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(n,1));
+ h.forEach((c,i)=>{const m=i-(n-1)/2,e=el(c);e.style.setProperty('--x',m*sp+'px');e.style.setProperty('--y',m*m*hw*.022+'px');e.style.setProperty('--r',m*2.8+'deg')});sync($('hand'),h.map(el));
  for(const c of S.cards){const e=EL[c.id];if(!e)continue;const onb=c.zone==='bf';
   const elig=(S.mode==='atk'&&c.owner==='me'&&onb&&cre(c)&&!c.tapped&&!c.sick&&pw(c)>0)||(S.mode==='blk'&&c.owner==='me'&&onb&&cre(c)&&!c.tapped&&!NOBLK.has(c.name));
   e.classList.toggle('tapped',c.tapped&&onb);e.classList.toggle('atk',!!c.atk&&onb);e.classList.toggle('sick',c.sick&&onb&&cre(c)&&!HASTE.has(c.name));e.classList.toggle('can',elig);e.classList.toggle('cre',onb&&cre(c));
@@ -378,7 +386,7 @@ function seats(){const box=$('seats');if(!box.firstChild)box.innerHTML=OPPS.map(
   const m=s.querySelector('.minis');if(m.dataset.h!==html){m.dataset.h=html;m.innerHTML=html}}}
 function stackUI(){const s=$('stk'),n=S.stack.length;
  const key=S.stack.map(i=>i.id).join(',')+imgOK;if(s.dataset.k===key)return;s.dataset.k=key;
- s.innerHTML=n?`<div class="lbl" data-stk>Stack · ${n} — click to read</div>`+S.stack.map((it,i)=>`<div class="sk${i===n-1?' top':''}" data-stk style="transform:translate(${-(n-1-i)*Math.min(26,110/n)}px,${(n-1-i)*Math.min(30,130/n)}px);z-index:${i}">${it.kind==='ab'?abHTML(it.name,it.text):faceHTML(it.name)}</div>`).join(''):'';
+ s.innerHTML=n?`<div class="lbl" data-stk>Stack · ${n} — click to read</div>`+S.stack.map((it,i)=>`<div class="sk${i===n-1?' top':''}" data-stk style="transform:translate(${-(n-1-i)*Math.min(px('--cw')*.55,px('--cw')*2.4/n)}px,${(n-1-i)*5}px) rotate(${-(n-1-i)*3}deg);transform-origin:50% 100%;z-index:${i}">${it.kind==='ab'?abHTML(it.name,it.text):faceHTML(it.name)}</div>`).join(''):'';
  const top=s.querySelector('.sk.top');if(top)top.animate([{opacity:0,scale:1.25},{opacity:1,scale:1}],{duration:260,easing:'ease-out'})}
 function hud(){
  const b1=$('b1'),b2=$('b2'),mine=S.active==='me';b2.style.display='';b1.className='btn go';
@@ -401,7 +409,7 @@ function sfx(t){if(muted)return;try{actx=actx||new (window.AudioContext||window.
  const Q={slam:['sine',150,45,.5,.22],land:['sine',110,60,.3,.15],tap:['triangle',900,700,.08,.05],orb:['sine',520,980,.12,.18],hit:['sawtooth',120,40,.18,.25],draw:['triangle',300,520,.06,.12],stk:['sine',660,440,.1,.12]}[t];
  o.type=Q[0];o.frequency.setValueAtTime(Q[1],n);o.frequency.exponentialRampToValueAtTime(Q[2],n+Q[4]);g.gain.setValueAtTime(Q[3],n);g.gain.exponentialRampToValueAtTime(.001,n+Q[4]);o.start(n);o.stop(n+Q[4]+.02)}catch(e){}}
 const note=Object.assign(document.createElement('div'),{className:'note',textContent:'Sample pod vs scripted opponents · mana colors not checked'});
-function log(t){const L=$('log'),d=document.createElement('div');d.textContent=t;L.prepend(d);while(L.children.length>6)L.lastChild.remove();L.append(note)}
+function log(t){const L=$('log'),d=document.createElement('div');d.textContent=t;L.prepend(d);while(L.children.length>3)L.lastChild.remove()}
 function banner(t,red){const b=$('banner');b.textContent=t||'';b.classList.toggle('show',!!t);b.classList.toggle('r',!!red)}
 const flash=(t,ms=1600)=>{banner(t);setTimeout(()=>{if($('banner').textContent===t)banner('')},ms)};
 function shock(r,big){const[x,y]=ctr(r);const g=document.createElement('div');g.className='ring2';g.style.left=x+'px';g.style.top=y+'px';document.body.append(g);
@@ -432,7 +440,7 @@ function flyFace(html,W,fromR,toR,{flip=false,arc=true,dur=600}={}){
  if(flip)f.firstChild.animate([{transform:'rotateY(180deg)'},{transform:'rotateY(180deg)',offset:.25},{transform:'rotateY(0)'}],{duration:dur,easing:'ease-in-out',fill:'forwards'});
  const mid=arc?{transform:`translate(${(x0+x1)/2-W/2}px,${Math.min(y0,y1)-H*.5}px) scale(${Math.max(s0,s1)*1.2})`,offset:.55}:null;
  return f.animate([{transform:`translate(${x0-W/2}px,${y0-H/2}px) scale(${s0})`},...(mid?[mid]:[]),{transform:`translate(${x1-W/2}px,${y1-H/2}px) scale(${s1})`}],{duration:dur,easing:'cubic-bezier(.45,0,.2,1)'}).finished.then(()=>f.remove())}
-function pileEl(o,z){const col=o==='me'?$('mZ'):o===S.spot?$('oZ'):null;if(!col)return null;return col.querySelector(z==='gy'?'.gy':z==='exile'?'.ex':'.lb')}
+function pileEl(o,z){const col=o==='me'?$('mL'):o===S.spot?$('oR'):null;if(!col)return null;return col.querySelector(z==='gy'?'.gy':z==='exile'?'.ex':'.lb')}
 // move a card to its new zone with a flight; destination decided by c.zone (set before calling)
 async function fly(c,fromR,{flip=false}={}){
  render();let tr,de=null;
@@ -464,7 +472,7 @@ async function resolveSpell(c,r,target){
  if(d.k!=='instant'){c.zone='bf';c.sick=cre(c)&&!HASTE.has(c.name);c.tapped=false;await fly(c,r);
   if(c.name==='Priest of Gix'&&who==='me'){manaBurst(rOf(c),'BBB');S.pool+=3}
   if(c.name==='Bastion of Remembrance')push({kind:'ab',name:c.name,ctrl:who,text:'Create a 1/1 white Human Soldier creature token.',run:async()=>{const t=mk('Human Soldier',who,'bf',{sick:true});await fly(t,rOf(c))}});
-  if(c.name==='Goblin Matron')push({kind:'ab',name:c.name,ctrl:who,text:'Search your library for a Goblin card and put it into your hand.',run:async()=>{const g=lib(who).find(x=>cre(x)&&D(x).t.includes('Goblin'));if(g){g.zone='hand';log(`${P[who].name} tutors a Goblin`);shuffle(who);await fly(g,rect($('oZ')))}}});
+  if(c.name==='Goblin Matron')push({kind:'ab',name:c.name,ctrl:who,text:'Search your library for a Goblin card and put it into your hand.',run:async()=>{const g=lib(who).find(x=>cre(x)&&D(x).t.includes('Goblin'));if(g){g.zone='hand';log(`${P[who].name} tutors a Goblin`);shuffle(who);await fly(g,rect(pileEl(who,'lib')||seatEl(who)))}}});
   return}
  if(c.name==='Dark Ritual'){manaBurst(r,'BBB');S.pool+=3}
  if(c.name==='Demonic Tutor'){const L=lib('me'),top=L.find(x=>x.name==='Blood Artist')||L.find(x=>D(x).k!=='land')||L[0];if(top){top.zone='hand';log(`Demonic Tutor finds ${top.name}`);shuffle('me');await fly(top,r)}}
@@ -541,7 +549,7 @@ async function untap(o){const ts=inZ(o,'bf').filter(c=>c.tapped||c.sick);ts.forE
 async function nextTurn(){if(S.over)return;const al=alive();const i=al.indexOf(S.active);const nx=al[(i+1)%al.length];if(nx===S.first||(P[S.first].out&&(i+1)%al.length===0))S.turn++;S.taken++;
  if(nx==='me')await myTurn();else await aiTurn(nx)}
 async function myTurn(){
- busy=true;S.active='me';S.phase=0;S.landPlayed=false;S.mode='';S.pool=0;render();await turnBanner('Your turn');
+ busy=true;S.active='me';S.phase=0;S.pin=false;S.landPlayed=false;S.mode='';S.pool=0;render();await turnBanner('Your turn');
  await untap('me');S.phase=1;render();await sleep(220);S.phase=2;render();
  if(S.taken>0)await drawCard('me');
  S.phase=3;busy=false;render()}
@@ -550,7 +558,7 @@ const aiSrc=p=>inZ(p,'bf').filter(c=>!c.tapped&&(D(c).k==='land'||(DORK.has(c.na
 function aiPay(p,n){const s=aiSrc(p);if(s.length<n)return false;s.sort((a,b)=>(D(b).k==='land')-(D(a).k==='land')).slice(0,n).forEach(c=>c.tapped=true);if(n)sfx('tap');render();return true}
 const score=c=>pw(c)+(DRAIN.includes(c.name)?3:0)+(c.cmdr?2:0)+(c.name==='Krenko, Mob Boss'?3:0);
 async function aiTurn(p){
- busy=true;S.mode='';S.active=p;S.phase=0;follow(p);render();await turnBanner(`${P[p].name}'s turn`,1);
+ busy=true;S.mode='';S.active=p;S.phase=0;S.pin=false;follow(p);render();await turnBanner(`${P[p].name}'s turn`,1);
  await untap(p);S.phase=1;render();await sleep(250);
  S.phase=2;render();if(S.taken>0)await drawCard(p);
  S.phase=3;render();await sleep(300);
@@ -625,7 +633,7 @@ document.addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if
 document.addEventListener('contextmenu',e=>{const c=e.target.closest('.card');if(c){e.preventDefault();clearTimeout(lp);inspect(byEl(c))}});
 document.addEventListener('click',e=>{if(lpFired){lpFired=false;return}
  if(e.target.closest('[data-stk]'))return openStack();
- const pile=e.target.closest('.pile');if(pile&&pile.dataset.z!=='lib'){const o=pile.closest('.zc').dataset.o;return openZone(o,pile.dataset.z)}
+ const pile=e.target.closest('.pile');if(pile&&pile.dataset.z!=='lib'){const o=pile.closest('.zs').dataset.o;return openZone(o,pile.dataset.z)}
  const seat=e.target.closest('[data-seat]');if(seat){const o=seat.dataset.seat;if(P[o].out)return;
   if(S.mode==='atk'){S.atkT=o;S.spot=o;render();return}
   if(S.spot===o&&S.pin)S.pin=false;else{S.spot=o;S.pin=true}render();return}
@@ -662,11 +670,11 @@ let pt=null;
 document.addEventListener('mouseover',e=>{const c=e.target.closest('.card,[data-pk]');clearTimeout(pt);if(!c||c.closest('#hand')){$('peek').classList.remove('show');return}
  const name=c.dataset.pk||(byEl(c)||{}).name;if(!name)return;const k=byEl(c);if(k&&k.zone==='hand'&&k.owner!=='me')return;pt=setTimeout(()=>{$('peek').innerHTML=faceHTML(name);$('peek').classList.add('show')},300)});
 document.addEventListener('mouseout',e=>{if(e.target.closest('.card,[data-pk]')){clearTimeout(pt);$('peek').classList.remove('show')}});
-function size(){const W=innerWidth,H=innerHeight,seat=W<900?96:112;const hw=Math.max(70,Math.min(W*.092,H*.155,170));const cw=Math.max(38,Math.min(W*.075,(H-seat-60-hw*1.16)/6,128));
+function size(){const W=innerWidth,H=innerHeight,seat=W<900?96:112;const hw=Math.max(70,Math.min(W*.092,H*.155,170));const cw=Math.max(38,Math.min(W*.068,(H-seat-40-hw*.9)/5.9,120));
  const r=document.documentElement.style;r.setProperty('--cw',cw+'px');r.setProperty('--hw',hw+'px');r.setProperty('--seat',seat+'px');render()}
 addEventListener('resize',size);
 // real card art loads only where the browser is allowed to reach Scryfall
-const probe=new Image();probe.onload=()=>{imgOK=true;for(const c of S.cards){const e=EL[c.id];if(e&&!D(c).tok){const f=e.querySelector('.f');if(!f.querySelector('img')){const i=new Image();i.alt='';i.onload=()=>i.classList.add('ok');i.onerror=()=>i.remove();i.src=url(c.name);f.append(i)}}}document.querySelectorAll('.zc').forEach(z=>z.querySelectorAll('.pile').forEach(p=>p.dataset.k=''));$('seats').querySelectorAll('.minis').forEach(m=>m.dataset.h='');render()};probe.src=url('Swamp');
+const probe=new Image();probe.onload=()=>{imgOK=true;for(const c of S.cards){const e=EL[c.id];if(e&&!D(c).tok){const f=e.querySelector('.f');if(!f.querySelector('img')){const i=new Image();i.alt='';i.onload=()=>i.classList.add('ok');i.onerror=()=>i.remove();i.src=url(c.name);f.append(i)}}}document.querySelectorAll('.zs').forEach(z=>z.querySelectorAll('.pile').forEach(p=>p.dataset.k=''));$('seats').querySelectorAll('.minis').forEach(m=>m.dataset.h='');render()};probe.src=url('Swamp');
 $('again').onclick=()=>location.reload();
 size();
 $('startB').onclick=()=>{$('intro').classList.remove('show');startGame()};
