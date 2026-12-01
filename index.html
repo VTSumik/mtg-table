@@ -251,6 +251,38 @@ html,body{background:#0a0b0c}
 .tban.opp b{border-color:rgba(143,195,234,.5)}
 .tban.go{animation:ban 1.25s cubic-bezier(.2,.8,.2,1)}
 @keyframes ban{0%{opacity:0;transform:translateY(-50%) scaleX(.92)}18%{opacity:1;transform:translateY(-50%) scaleX(1)}78%{opacity:1;transform:translateY(-50%) scaleX(1)}100%{opacity:0;transform:translateY(-50%) scaleX(1.02)}}
+
+/* ---- v7: compact seats, shields, tax squares, priority, drag ---- */
+.seats{padding-left:160px;gap:8px}
+.seat{padding:6px 12px;gap:10px;border-radius:12px}
+.seat .ring{width:46px;height:46px}.seat .ring b{font-size:19px}
+.sinfo{min-width:0}.sinfo b{font-size:14px}.sinfo small{font-size:12px}
+.seat .chip{top:5px;right:8px}
+.tools{width:144px;gap:4px;top:10px}.tools .btn{min-height:28px;font-size:12px;padding:0 10px;border-radius:8px}
+.tools .btn.on{background:#ecebe6;color:#111;border-color:#ecebe6}
+.spotlab{display:none}
+.cdw{display:flex;gap:4px;align-items:center;margin-left:auto}
+.plate .cdw{margin:0}
+.cds{position:relative;display:inline-grid;place-items:center;width:30px;height:35px;flex:none}
+.cds svg{position:absolute;inset:0;width:100%;height:100%}
+.cds b{position:relative;font:700 12px/1 Inter;color:#f2f0ea;margin-top:5px;font-variant-numeric:tabular-nums}
+.cds.hot b{color:#ff8d8f}
+.cw{display:flex;flex-direction:column;align-items:center;gap:6px;transform-style:preserve-3d}
+.txq{min-width:22px;height:20px;padding:0 5px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.24);border-radius:4px;font:700 11px Inter;color:#ecebe6;background:#0d0e10;font-variant-numeric:tabular-nums}
+.txq.z{color:#5d6168;border-color:rgba(255,255,255,.1)}
+#stk{right:calc(var(--cw)*2.4 + 80px);top:calc(var(--seat) + 34px);--w:calc(var(--cw)*1.85);width:calc(var(--w)*2.6)}
+.atk .face{transform:translate(-50%,-57%) rotate(0deg)}
+.row.opp .atk .face{transform:translate(-50%,-43%) rotate(0deg)}
+.blkr .face{transform:translate(-50%,-55%) rotate(0deg)}
+.mrow{--w:min(250px,15.5vw);margin:4px 0 46px}
+.mrow .mc2{margin:0 calc(var(--w)*-.14)}
+.f img{pointer-events:none;-webkit-user-drag:none;user-select:none}
+#hand .card{touch-action:none}
+.fly.drag{z-index:80;filter:drop-shadow(0 26px 30px rgba(0,0,0,.65));will-change:transform}
+body.dragging #hand .card{pointer-events:none}
+body.drop-ok #matM{box-shadow:inset 0 0 0 1.5px rgba(236,235,230,.6),0 0 60px rgba(236,235,230,.08),0 24px 60px rgba(0,0,0,.55)}
+#matM{transition:box-shadow .25s}
+.btn{transition:background .2s,color .2s,border-color .2s}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
 </head>
@@ -259,7 +291,7 @@ html,body{background:#0a0b0c}
  <div class="board" id="board">
   <div class="floor"></div>
   <div class="mat" id="matO" style="grid-column:1/4;grid-row:1/3"></div>
-  <div class="mat" style="grid-column:1/4;grid-row:4/6"></div>
+  <div class="mat" id="matM" style="grid-column:1/4;grid-row:4/6"></div>
   <div class="zs opp" id="oL" style="grid-column:1;grid-row:1/3"></div>
   <div class="zs opp" id="oR" style="grid-column:3;grid-row:1/3"></div>
   <div class="zs" id="mL" style="grid-column:1;grid-row:4/6"></div>
@@ -267,17 +299,16 @@ html,body{background:#0a0b0c}
   <div class="lane" style="grid-row:1"></div><div class="lane" style="grid-row:2"></div><div class="lane" style="grid-row:4"></div><div class="lane" style="grid-row:5"></div>
   <div class="row opp" id="oBack" style="grid-row:1"></div>
   <div class="row opp" id="oFront" style="grid-row:2"></div>
-  <div class="mid"><div class="plate opp" id="oPlate"><div class="ring" id="spotRing"><b></b></div><div class="who"><b id="spotName"></b><small id="spotCd"></small></div></div><div class="phases" id="phases"></div><div class="plate" id="mMed"><div class="ring" style="--pg:radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 55%,#1b1220)"><b id="mLife">40</b></div><div class="who"><b>You</b><small id="myCd">Teysa aristocrats</small></div></div></div>
+  <div class="mid"><div class="plate opp" id="oPlate"><div class="ring" id="spotRing"><b></b></div><div class="who"><b id="spotName"></b><small id="spotDeck"></small></div><div class="cdw" id="spotCdw"></div></div><div class="phases" id="phases"></div><div class="plate" id="mMed"><div class="ring" style="--pg:radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 55%,#1b1220)"><b id="mLife">40</b></div><div class="who"><b>You</b><small>Teysa aristocrats</small></div><div class="cdw" id="myCdw"></div></div></div>
   <div class="row mine" id="mFront" style="grid-row:4"></div>
   <div class="row mine" id="mBack" style="grid-row:5"></div>
  </div>
 </div>
 <div class="spotlab" id="spotlab"></div>
 <div class="seats" id="seats"></div>
-<div class="tools"><button class="btn" id="snd" aria-pressed="false">Sound on</button></div>
+<div class="tools"><button class="btn" id="snd" aria-pressed="false">Sound on</button><button class="btn" id="fcb" aria-pressed="false" title="Stop on every stack item, like Arena's full control">Full control off</button></div>
 <div id="hand"></div>
 <div id="stk"></div>
-<div class="log" id="log"></div>
 <div class="banner" id="banner"></div>
 <div class="bar"><div class="status" id="status"></div><div class="btns"><button class="btn" id="b2"></button><button class="btn go" id="b1"></button></div></div>
 <div id="peek"></div>
@@ -352,7 +383,7 @@ const P={me:{name:'You',life:40},
  o2:{name:'Krenko',life:40,pg:'radial-gradient(circle at 35% 30%,#ffb08a,#a3341f 60%,#3a0d08)',deck:'Mono-red goblins'},
  o3:{name:'Thalia',life:40,pg:'radial-gradient(circle at 35% 30%,#fff4d2,#b89a55 60%,#3d3218)',deck:'Mono-white hatebears'}};
 const ORDER=['me','o1','o2','o3'],OPPS=['o1','o2','o3'];
-P.o1.mc='rgba(111,200,170,.3)';P.o2.mc='rgba(255,120,90,.3)';P.o3.mc='rgba(240,220,160,.3)';ORDER.forEach(p=>P[p].cd={});
+P.me.rc='#b9a3d6';P.o1.rc='#5fc4a8';P.o2.rc='#ff7a5c';P.o3.rc='#e9cf8f';P.o1.mc='rgba(111,200,170,.3)';P.o2.mc='rgba(255,120,90,.3)';P.o3.mc='rgba(240,220,160,.3)';ORDER.forEach(p=>P[p].cd={});
 const cdText=p=>{const e=Object.entries(P[p].cd).filter(([k,v])=>v>0);return e.length?'<span class="cd">Commander damage: '+e.map(([k,v])=>`${P[k].name} ${v}`).join(' · ')+'</span>':''};
 let uid=0,imgOK=false,muted=false,busy=false;
 const S={cards:[],turn:0,active:'me',phase:0,mode:'',landPlayed:false,pend:null,pool:0,first:'me',over:false,spot:'o1',pin:false,stack:[],hold:false,resolving:false,taken:0,atkT:null,blocks:{},bsel:null};
@@ -395,7 +426,7 @@ function faceHTML(name,extra=''){
  return `<div class="face"><div class="f${d.tok?' tok':''}" style="--fr:${FR[fr]}"><div class="nb"><b>${name}</b><span class="mc">${pips(d.c)}</span></div>`+
  `<div class="art" style="background:radial-gradient(circle at 30% 25%,${a[0]},${a[1]})"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" fill="rgba(255,255,255,.28)">${GL[d.k]}</svg></div>`+
  `<div class="tl">${d.t}</div><div class="tx">${sym(d.x)}</div>${d.pt?`<div class="pt">${d.pt[0]}/${d.pt[1]}</div>`:''}`+
- `${imgOK&&!d.tok?`<img alt="" src="${url(name)}" onload="this.classList.add('ok')" onerror="this.remove()">`:''}</div>${extra}</div>`}
+`${imgOK&&!d.tok?`<img alt="" draggable="false" src="${url(name)}" onload="this.classList.add('ok')" onerror="this.remove()">`:''}</div>${extra}</div>`}
 const abHTML=(name,text)=>faceHTML(name,`<div class="abl"><b>Ability</b><span>${sym(text)}</span></div>`);
 const backHTML='<div class="face"><div class="back"></div></div>';
 // ---------- elements ----------
@@ -415,15 +446,15 @@ function rows(o,fr,bk){
  for(const c of S.cards)if(EL[c.id]&&!(D(c).tok&&c.zone==='bf'))EL[c.id].classList.remove('hid');
  sync(fr,fnodes);sync(bk,[...stacks,...back]);fit(fr,fnodes.length);fit(bk,stacks.length+back.length)}
 function deckHTML(n){const k=Math.min(24,Math.max(2,Math.ceil(n*.7)));let h='<div class="shad"></div>';for(let i=0;i<k;i++)h+=`<div class="lay" style="transform:translateZ(${i*1.1}px)"></div>`;
- return h+`<div class="top" style="transform:translateZ(${k*1.1}px)">${backHTML}</div><em style="transform:translateZ(${k*1.1+1}px)">${n}</em>`}
+ return h+`<div class="top" style="transform:translateZ(${k*1.1}px)">${backHTML}</div>`}
 function gyHTML(cards){const n=cards.length,k=Math.min(10,n);let h='';for(let i=0;i<k-1;i++)h+=`<div class="lay g" style="transform:translateZ(${i*1.1}px) rotate(${(i%3-1)*2}deg)"></div>`;
  return h+`<div class="top" style="transform:translateZ(${(k-1)*1.1}px)">${faceHTML(cards[n-1].name)}</div><em style="transform:translateZ(${k*1.1+1}px)">${n}</em>`}
 function zoneCol(o,pz,cz){
  if(pz.dataset.o!==o){pz.dataset.o=o;pz.innerHTML='<div class="zg"><div class="zi lb"><div class="pile deck" data-z="lib"></div><div class="zl">Library</div></div><div class="zi ex"><div class="pile" data-z="exile"></div><div class="zl">Exile</div></div><div class="zi gy"><div class="pile gyp" data-z="gy"></div><div class="zl">Graveyard</div></div></div>'}
- if(cz.dataset.o!==o){cz.dataset.o=o;cz.innerHTML='<div class="zl">Command zone</div><div class="cmdz"><div class="cs"></div><div class="cs"></div></div><div class="tax"></div>'}
+ if(cz.dataset.o!==o){cz.dataset.o=o;cz.innerHTML='<div class="zl">Command zone</div><div class="cmdz"><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax">0</b></div><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax (partner)">0</b></div></div>'}
  const cm=S.cards.filter(c=>c.owner===o&&c.cmdr);const slots=cz.querySelectorAll('.cs');
  cm.forEach((c,i)=>{if(c.zone==='cmd')sync(slots[i],[el(c)]);else if(slots[i].firstChild&&slots[i].firstChild.dataset.id===c.id)slots[i].innerHTML=''});
- cz.querySelector('.tax').textContent=cm[0]&&cm[0].casts?`Commander tax +${2*cm[0].casts}`:'';
+ cz.querySelectorAll('.txq').forEach((q,i)=>{const v=cm[i]?2*cm[i].casts:0;if(q.textContent!==String(v)){q.textContent=v;q.classList.toggle('z',!v);if(v)q.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'})}});
  const pile=(z,cards,label)=>{const e=pz.querySelector(`[data-z="${z}"]`),n=cards.length;const k=n+'|'+(n?cards[n-1].name:'')+'|'+imgOK;if(e.dataset.k===k)return;e.dataset.k=k;
   if(!n){e.innerHTML=`<div class="lab">${label}</div>`;return}
   e.innerHTML=z==='lib'?deckHTML(n):z==='gy'?gyHTML(cards):faceHTML(cards[n-1].name)+`<em>${n}</em>`};
@@ -435,9 +466,9 @@ function render(){
  rows(S.spot,$('oFront'),$('oBack'));
  if(lastSpot!==S.spot){lastSpot&&['oFront','oBack'].forEach(i=>$(i).animate([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:280,easing:'ease-out'}));lastSpot=S.spot}
  zoneCol('me',$('mL'),$('mR'));zoneCol(S.spot,$('oR'),$('oL'));
- const so=P[S.spot];$('spotRing').style.setProperty('--pg',so.pg);$('spotRing').querySelector('b').textContent=Math.round(so.life);$('spotName').textContent=so.name;$('spotCd').innerHTML=cdText(S.spot)||so.deck;$('myCd').innerHTML=cdText('me')||'Teysa aristocrats';
+ const so=P[S.spot];$('spotRing').style.setProperty('--pg',so.pg);$('spotRing').querySelector('b').textContent=Math.round(so.life);$('spotName').textContent=so.name;$('spotDeck').textContent=so.deck;shields($('spotCdw'),S.spot);shields($('myCdw'),'me');
  $('matO').style.setProperty('--mc',so.mc);
- $('spotlab').innerHTML=`Spotlight: <b>${P[S.spot].name}</b> · ${S.pin?'pinned until the next turn — click the seat again to follow the action':'following the action'}`;
+ 
  seats();
  const h=inZ('me','hand'),n=h.length,hw=px('--hw');const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(n,1));
  h.forEach((c,i)=>{const m=i-(n-1)/2,e=el(c);e.style.setProperty('--x',m*sp+'px');e.style.setProperty('--y',m*m*hw*.022+'px');e.style.setProperty('--r',m*2.8+'deg')});sync($('hand'),h.map(el));
@@ -450,16 +481,20 @@ function render(){
  $('mLife').textContent=Math.round(P.me.life);
  $('phases').innerHTML=`<i>${nm(S.active)}</i>`+PH.map((p,i)=>`<span class="${i===S.phase?'on':''}">${p}</span>`).join('');$('phases').classList.toggle('opp',S.active!=='me');
  stackUI();hud()}
-function seats(){const box=$('seats');if(!box.firstChild)box.innerHTML=OPPS.map(o=>`<div class="seat" data-seat="${o}"><div class="ring" style="--pg:${P[o].pg}"><b></b></div><div class="sinfo"><b>${P[o].name}</b><small class="s1"></small><small class="s2"></small></div><div class="minis"></div><span class="chip"></span></div>`).join('');
+function seats(){const box=$('seats');if(!box.firstChild)box.innerHTML=OPPS.map(o=>`<div class="seat" data-seat="${o}"><div class="ring" style="--pg:${P[o].pg}"><b></b></div><div class="sinfo"><b>${P[o].name}</b><small class="s1"></small></div><div class="cdw"></div><span class="chip"></span></div>`).join('');
  for(const o of OPPS){const s=box.querySelector(`[data-seat="${o}"]`),p=P[o];s.classList.toggle('spot',S.spot===o);s.classList.toggle('act',S.active===o);s.classList.toggle('out',!!p.out);s.classList.toggle('tgt',S.mode==='atk'&&S.atkT===o);
   s.querySelector('.ring b').textContent=p.out?'✕':Math.round(p.life);
-  const lands=inZ(o,'bf').filter(c=>D(c).k==='land');
-  s.querySelector('.s1').textContent=p.out?'Eliminated':`Hand ${inZ(o,'hand').length} · ${lands.filter(c=>!c.tapped).length}/${lands.length} lands`;
-  s.querySelector('.s2').innerHTML=cdText(o)||p.deck;
+  const lands=inZ(o,'bf').filter(c=>D(c).k==='land').length;
+  s.querySelector('.s1').textContent=p.out?'Eliminated':`Hand ${inZ(o,'hand').length} · ${lands} land${lands===1?'':'s'}`;
   s.querySelector('.chip').textContent=S.spot===o&&S.pin?'Pinned':'';
-  const perms=inZ(o,'bf').filter(c=>D(c).k!=='land'),max=Math.max(2,Math.floor((s.clientWidth-200)/49));
-  const html=perms.slice(0,max).map(c=>`<div class="mini${c.tapped?' t':''}${c.atk?' atk':''}" data-pk="${c.name}">${faceHTML(c.name)}</div>`).join('')+(perms.length>max?`<span class="more">+${perms.length-max}</span>`:'')+(perms.length?'':'<span class="more">No permanents yet</span>');
-  const m=s.querySelector('.minis');if(m.dataset.h!==html){m.dataset.h=html;m.innerHTML=html}}}
+  shields(s.querySelector('.cdw'),o)}}
+const SHIELD='<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 7 34 11v11c0 10-6.5 16.5-14 20C12.5 38.5 6 32 6 22V11z" fill="#0d0e10" stroke="currentColor" stroke-width="2"/><path d="M13.5 8.5 15 3.5l3 3 2-4 2 4 3-3 1.5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+function tweenNum(el,a,b,ms=480){const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(a+(b-a)*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+// commander damage: one shield per enemy commander that has hit this player, number animates on change
+function shields(box,p){if(box.dataset.p!==p){box.dataset.p=p;box.innerHTML=''}
+ for(const[k,v]of Object.entries(P[p].cd)){if(!v)continue;let e=box.querySelector(`[data-cs="${k}"]`);
+  if(!e){e=document.createElement('span');e.className='cds';e.dataset.cs=k;e.dataset.v='0';e.style.color=P[k].rc;e.title=`Commander damage from ${P[k].name} — 21 is lethal`;e.innerHTML=SHIELD+'<b>0</b>';box.append(e);e.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}
+  const old=+e.dataset.v;if(old!==v){e.dataset.v=v;tweenNum(e.querySelector('b'),old,v);e.classList.toggle('hot',v>=15);e.animate([{transform:'scale(1)'},{transform:'scale(1.28)',filter:'drop-shadow(0 0 8px currentColor)',offset:.35},{transform:'scale(1)'}],{duration:560,easing:'cubic-bezier(.2,.8,.2,1)'})}}}
 const SKE={};
 function stackUI(){const s=$('stk'),n=S.stack.length,cw=px('--cw');
  let lbl=s.querySelector('.lbl');if(n){if(!lbl){lbl=document.createElement('div');lbl.className='lbl';lbl.dataset.stk=1;s.prepend(lbl)}lbl.textContent=`Stack · ${n} — click to read`}else if(lbl)lbl.remove();
@@ -470,6 +505,8 @@ function stackUI(){const s=$('stk'),n=S.stack.length,cw=px('--cw');
 function hud(){
  const b1=$('b1'),b2=$('b2'),mine=S.active==='me';b2.style.display='';b1.className='btn go';
  if(S.mode==='blk'){const n=Object.keys(S.blocks).length;$('status').innerHTML=`Declare blockers<small>${n?`${n} blocker${n>1?'s':''} assigned`:'Click your creature, then the attacker'}</small>`;b1.disabled=false;b1.className='btn blkb';b1.textContent=n?'Confirm blocks':'No blocks';b2.style.display='none';return}
+ if(S.prio&&S.mode!=='tgt'){const t=S.stack[S.stack.length-1];$('status').innerHTML=`${t?t.name:'Stack'}${t&&t.kind==='ab'?' ability':''} on the stack<small>${S.prio==='wait'?'You have priority — cast an instant, or resolve':'You have no responses — passing'}</small>`;b1.disabled=false;b2.style.display='none';
+  if(S.prio==='wait'){b1.className='btn go';b1.textContent='Resolve'}else{b1.className='btn';b1.textContent='Hold'}return}
  $('status').innerHTML=mine?`Your turn<small>Turn ${S.turn} · ${PH[S.phase]} · ${myMana()} mana available${S.pool?` (${S.pool} floating)`:''}</small>`:`${nm(S.active)}'s turn<small>Turn ${S.turn} · ${PH[S.phase]}</small>`;
  b1.disabled=b2.disabled=!mine||busy||S.over;
  if(!mine){b1.textContent='Opponent acting…';b2.style.display='none';return}
@@ -488,7 +525,7 @@ function sfx(t){if(muted)return;try{actx=actx||new (window.AudioContext||window.
  const Q={slam:['sine',150,45,.5,.22],land:['sine',110,60,.3,.15],tap:['triangle',900,700,.08,.05],orb:['sine',520,980,.12,.18],hit:['sawtooth',120,40,.18,.25],draw:['triangle',300,520,.06,.12],stk:['sine',660,440,.1,.12]}[t];
  o.type=Q[0];o.frequency.setValueAtTime(Q[1],n);o.frequency.exponentialRampToValueAtTime(Q[2],n+Q[4]);g.gain.setValueAtTime(Q[3],n);g.gain.exponentialRampToValueAtTime(.001,n+Q[4]);o.start(n);o.stop(n+Q[4]+.02)}catch(e){}}
 const note=Object.assign(document.createElement('div'),{className:'note',textContent:'Sample pod vs scripted opponents · mana colors not checked'});
-function log(t){const L=$('log'),d=document.createElement('div');d.textContent=t;L.prepend(d);while(L.children.length>3)L.lastChild.remove()}
+function log(t){}
 function banner(t,red){const b=$('banner');b.textContent=t||'';b.classList.toggle('show',!!t);b.classList.toggle('r',!!red)}
 const flash=(t,ms=1600)=>{banner(t);setTimeout(()=>{if($('banner').textContent===t)banner('')},ms)};
 function shock(r,big){const[x,y]=ctr(r);const g=document.createElement('div');g.className='ring2';g.style.left=x+'px';g.style.top=y+'px';document.body.append(g);
@@ -544,16 +581,26 @@ function stackRect(){const t=$('stk').querySelector('.sk.top');return t?unrot(t)
 async function push(it,fromR){it.id='s'+(++uid);it.incoming=!!fromR;S.stack.push(it);sfx('stk');render();const e=SKE[it.id];if(!e)return;
  if(fromR){const tr=unrot(e);await flyFace(it.kind==='ab'?abHTML(it.name,it.text):faceHTML(it.name),tr.width,fromR,tr,{mode:it.kind==='ab'?'pop':(fromR.top>tr.top+20?'lift':'direct')});it.incoming=false;e.style.visibility=''}
  else e.animate([{opacity:0,scale:.9},{opacity:1,scale:1}],{duration:220,easing:'ease-out'})}
+// priority: before each resolution every player, active player first, gets the chance to respond; it resolves only when all pass in a row
 async function resolveAll(){if(S.resolving)return;S.resolving=true;
- while(S.stack.length){await sleep(S.stack.length>1?380:300);await waitHold();const it=S.stack[S.stack.length-1],e=SKE[it.id];
-  if(e){sfx('tap');await e.animate([{transform:e.style.transform},{transform:e.style.transform+' translateY(-14px) scale(1.05)'}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).finished}
+ while(S.stack.length){const topId=S.stack[S.stack.length-1].id;
+  if(await priorityRound()==='changed')continue;
+  await waitHold();const it=S.stack[S.stack.length-1];if(!it||it.id!==topId)continue;const e=SKE[it.id];
+  if(e){sfx('tap');await e.animate([{transform:e.style.transform},{transform:e.style.transform+' translateY(-14px) scale(1.05)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).finished}
   const r=e?unrot(e):stackRect();S.stack.pop();render();await it.run(r);render();if(S.over)break}
- S.resolving=false;render()}
+ S.resolving=false;S.prio='';render()}
+async function priorityRound(){const al=alive();let st=al.indexOf(S.active);if(st<0)st=0;
+ for(let i=0;i<al.length;i++){const p=al[(st+i)%al.length];if(p==='me'){if(await myPriority()==='changed')return'changed'}else await sleep(40)}
+ return'pass'}
+const canRespond=()=>inZ('me','hand').some(c=>D(c).k==='instant'&&cost(c)<=myMana()&&(D(c).tg!=='cre'||BF().some(cre)));
+function myPriority(){return new Promise(res=>{const done=v=>{if(S.prioRes!==done)return;S.prioRes=null;S.prio='';clearTimeout(S.prioT);render();res(v)};S.prioRes=done;
+ if(S.fc||canRespond()){S.prio='wait';sfx('stk')}else{S.prio='auto';S.prioT=setTimeout(()=>done('pass'),1000)}render()})}
 // cast: pay first, then the spell sits on the stack, then resolves
 async function cast(c,fromR,target){
  const who=c.owner;if(c.cmdr)c.casts++;
  c.zone='stack';log(`${nm(who)} cast${who==='me'?'':'s'} ${c.name}`);
  await push({kind:'spell',name:c.name,ctrl:who,run:r=>resolveSpell(c,r,target)},fromR);
+ if(S.prioRes)S.prioRes('changed');
  for(const rs of BF().filter(x=>x.name==='Rhystic Study'&&x.owner!==who))await push({kind:'ab',name:'Rhystic Study',ctrl:rs.owner,text:`${nm(who)} doesn't pay {1}, so ${P[rs.owner].name} draws a card.`,run:async()=>{await drawCard(rs.owner)}},rOf(rs));
  await resolveAll()}
 async function resolveSpell(c,r,target){
@@ -686,7 +733,7 @@ function dealHand(){lib('me').slice(0,7).forEach(x=>x.zone='mull');showMull()}
 function showMull(pick){const h=inZ('me','mull'),M=$('mull'),bn=bottomN();M.classList.add('show');
  $('mullT').textContent=pick?`Put ${bn} on the bottom`:(S.first==='me'?'You go first':`${P[S.first].name} goes first`);
  $('mullS').textContent=pick?'Tap cards to choose, then Done':(S.mull===1?'Free mulligan — your first one in a multiplayer game costs nothing':S.mull?`Mulligan ${S.mull} — keeping means putting ${bn} on the bottom`:'Keep this opening hand?');
- $('mullCards').innerHTML=h.map((c,i)=>{const m=i-(h.length-1)/2;return `<div class="mc2${c.pick?' pick':''}" data-m="${c.id}" style="--r:${m*4.2}deg;--y:${m*m*7}px;z-index:${i}">${faceHTML(c.name)}</div>`}).join('');
+ $('mullCards').innerHTML=h.map((c,i)=>{const m=i-(h.length-1)/2;return `<div class="mc2${c.pick?' pick':''}" data-m="${c.id}" style="--r:${m*4.6}deg;--y:${m*m*10}px;z-index:${i}">${faceHTML(c.name)}</div>`}).join('');
  const n=h.filter(c=>c.pick).length;
  $('mullBtns').innerHTML=pick?`<button class="btn go" id="mDone" ${n===bn?'':'disabled'}>Done (${n}/${bn})</button>`:`<button class="btn" id="mMull" ${S.mull>=6?'disabled':''}>Mulligan</button><button class="btn go" id="mKeep">Keep ${7-bn}</button>`;
  M.dataset.pick=pick?1:'';
@@ -706,23 +753,37 @@ function pay(n){if(myMana()<n)return false;let need=n;const u=Math.min(S.pool,ne
  for(const c of bf){if(need<=0)break;if(D(c).k==='land'&&!c.tapped){c.tapped=true;need--}}
  if(need>0&&sol&&!sol.tapped){sol.tapped=true;S.pool+=2-need;need=0}
  if(n)sfx('tap');render();return true}
-async function play(c){
- const d=D(c),r=rOf(c);
- if(d.k==='land'){if(S.landPlayed){flash("You've already played a land this turn");return}S.landPlayed=true;busy=true;c.zone='bf';log(`You play ${c.name}`);await fly(c,r,{path:'lift'});busy=false;render();return}
+async function play(c,fromR){
+ const d=D(c),r=fromR||rOf(c);
+ if(d.k==='land'){if(S.landPlayed){flash("You've already played a land this turn");return}S.landPlayed=true;busy=true;c.zone='bf';log(`You play ${c.name}`);await fly(c,r,{path:fromR?'direct':'lift'});busy=false;render();return}
  const n=cost(c);if(myMana()<n)return noMana(n);
  if(d.tg==='cre'){if(!BF().some(cre)){flash('No creatures to target');return}S.mode='tgt';S.pend=c.id;banner('Choose a creature to exile — any board, including the spotlight');render();return}
- pay(n);busy=true;await cast(c,c.zone==='cmd'?rect(pileEl('me','lib')):r);busy=false;render()}
+ pay(n);const was=busy;busy=true;await cast(c,c.zone==='cmd'&&!fromR?rOf(c):r);busy=was;render()}
 function tapMana(c){const k=D(c).k;if(k==='land'||c.name==='Sol Ring'){if(c.tapped)return;c.tapped=true;S.pool+=c.name==='Sol Ring'?2:1;sfx('tap');manaBurst(rOf(c),c.name==='Sol Ring'?'CC':(D(c).col[0]||'C'));render();return}
  c.tapped=!c.tapped;sfx('tap');render()}
 async function myAttack(){busy=true;const list=S.cards.filter(c=>c.atk);const def=S.atkT;list.forEach(c=>c.atk=null);S.mode='';banner('');await combat('me',list,def);busy=false;render()}
 function endTurn(){S.pool=0;S.mode='';S.cards.forEach(c=>c.atk=null);banner('');S.phase=6;render();nextTurn()}
 // ---------- input ----------
-let lp=null,lpFired=false;
+let lp=null,lpFired=false,drag=null,dragFired=false;
+const canDrag=c=>c&&c.owner==='me'&&c.zone==='hand'&&!S.over&&!S.mode&&((S.active==='me'&&!busy)||(S.prio&&D(c).k==='instant'));
+document.addEventListener('dragstart',e=>e.preventDefault());
+document.addEventListener('pointerdown',e=>{const ce=e.target.closest('#hand .card');if(!ce||e.button>0)return;drag={ce,c:byEl(ce),x0:e.clientX,y0:e.clientY,on:false,vx:0,lx:e.clientX}});
+document.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+ if(!drag.on){if(Math.hypot(dx,dy)<9)return;if(!canDrag(drag.c)){drag=null;return}drag.on=true;clearTimeout(lp);
+  const W=px('--hw')*1.05,f=document.createElement('div');f.className='fly drag';f.style.cssText=`width:${W}px;height:${W*1.4}px;--w:${W}px`;f.innerHTML=`<div class="in"><div>${faceHTML(drag.c.name)}</div></div>`;document.body.append(f);drag.f=f;drag.W=W;drag.ce.style.visibility='hidden';document.body.classList.add('dragging');sfx('draw')}
+ drag.vx=drag.vx*.75+(e.clientX-drag.lx)*.25;drag.lx=e.clientX;const tilt=Math.max(-14,Math.min(14,drag.vx*.9));
+ drag.f.style.transform=`translate(${e.clientX-drag.W/2}px,${e.clientY-drag.W*.7}px) rotate(${tilt}deg)`;
+ document.body.classList.toggle('drop-ok',e.clientY<innerHeight-px('--hw')*.85)});
+const endDrag=e=>{if(!drag)return;const d=drag;drag=null;if(!d.on)return;dragFired=true;setTimeout(()=>dragFired=false,60);document.body.classList.remove('dragging','drop-ok');
+ const ok=e.type==='pointerup'&&e.clientY<innerHeight-px('--hw')*.85,fr=unrot(d.f);
+ if(ok){d.f.remove();d.ce.style.visibility='';play(d.c,fr)}
+ else{const tr=rect(d.ce.querySelector('.face'));d.f.animate([{transform:d.f.style.transform},{transform:`translate(${tr.left+tr.width/2-d.W/2}px,${tr.top+tr.height/2-d.W*.7}px) scale(${tr.width/d.W})`}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'}).finished.then(()=>{d.f.remove();d.ce.style.visibility=''})}};
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 const byEl=e=>S.cards.find(c=>c.id===e.dataset.id);
 document.addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if(!c)return;lpFired=false;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;inspect(byEl(c))},520)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lp)));
 document.addEventListener('contextmenu',e=>{const c=e.target.closest('.card');if(c){e.preventDefault();clearTimeout(lp);inspect(byEl(c))}});
-document.addEventListener('click',e=>{if(lpFired){lpFired=false;return}
+document.addEventListener('click',e=>{if(lpFired){lpFired=false;return}if(dragFired){dragFired=false;return}
  if(e.target.closest('[data-stk]'))return openStack();
  const pile=e.target.closest('.pile');if(pile&&pile.dataset.z!=='lib'){const o=pile.closest('.zs').dataset.o;return openZone(o,pile.dataset.z)}
  const seat=e.target.closest('[data-seat]');if(seat){const o=seat.dataset.seat;if(P[o].out)return;if(S.mode==='blk'){flash('Blocking — the attacker stays in the spotlight');return}
@@ -732,15 +793,18 @@ document.addEventListener('click',e=>{if(lpFired){lpFired=false;return}
  if(S.mode==='blk'){
   if(c.owner==='me'&&ce.classList.contains('can')){if(S.blocks[c.id]){delete S.blocks[c.id];S.bsel=null}else S.bsel=S.bsel===c.id?null:c.id;sfx('tap');render();return}
   if(c.atk==='me'&&S.bsel){const b=S.cards.find(x=>x.id===S.bsel);if(canBlock(b,c)){S.blocks[b.id]=c.id;S.bsel=null;sfx('tap');render()}else flash(UNBL.has(c.name)?`${c.name} can't be blocked`:`${c.name} has flying`)}return}
+ if(S.mode==='tgt'){if(c.zone==='bf'&&cre(c)){const sp=S.cards.find(x=>x.id===S.pend);S.mode='';S.pend=null;banner('');pay(cost(sp));const was=busy;busy=true;cast(sp,rOf(sp),c).then(()=>{busy=was;render()})}return}
+ if(S.prio&&c.owner==='me'&&c.zone==='hand'&&D(c).k==='instant'){if(S.prio==='auto'){clearTimeout(S.prioT);S.prio='wait'}return play(c)}
  if(busy||S.active!=='me')return;
- if(S.mode==='tgt'){if(c.zone==='bf'&&cre(c)){const sp=S.cards.find(x=>x.id===S.pend);S.mode='';S.pend=null;banner('');pay(cost(sp));busy=true;cast(sp,rOf(sp),c).then(()=>{busy=false;render()})}return}
  if(S.mode==='atk'){if(ce.classList.contains('can')||c.atk){c.atk=c.atk?null:S.atkT;sfx('tap');render()}return}
  if(c.owner!=='me')return;
  if(c.zone==='hand'||c.zone==='cmd')return play(c);
  if(c.zone==='bf'){const st=ce.parentElement.dataset.stack;if(st&&D(c).k==='land'){c=inZ('me','bf').find(x=>x.name===c.name&&!x.tapped);if(!c)return}tapMana(c)}});
-$('b1').onclick=()=>{if(S.mode==='blk'){blkDone&&blkDone();return}if(busy)return;if(S.mode==='atk')return myAttack();
+$('b1').onclick=()=>{if(S.mode==='blk'){blkDone&&blkDone();return}
+ if(S.prio==='wait'&&S.mode!=='tgt'){S.prioRes&&S.prioRes('pass');return}if(S.prio==='auto'){clearTimeout(S.prioT);S.prio='wait';render();return}if(busy)return;if(S.mode==='atk')return myAttack();
  if($('b1').textContent==='Attack'){S.mode='atk';S.atkT=P[S.spot].out?others('me')[0]:S.spot;banner('Click creatures to attack — click a seat to choose who');render();return}endTurn()};
 $('b2').onclick=()=>{if(busy)return;if(S.mode){S.cards.forEach(c=>c.atk=null);S.mode='';S.pend=null;banner('');render();return}endTurn()};
+$('fcb').onclick=()=>{S.fc=!S.fc;$('fcb').textContent=S.fc?'Full control on':'Full control off';$('fcb').setAttribute('aria-pressed',S.fc);$('fcb').classList.toggle('on',S.fc)};
 $('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'Sound off':'Sound on';$('snd').setAttribute('aria-pressed',muted)};
 function inspect(c){if(!c||c.zone==='mull'||(c.zone==='hand'&&c.owner!=='me'))return;$('inspCard').innerHTML=faceHTML(c.name);const A=$('inspActs'),acts=[];
  const mine=c.owner==='me'&&S.active==='me'&&!busy&&!S.mode&&!S.over,k=D(c).k;
@@ -761,7 +825,7 @@ let pt=null;
 document.addEventListener('mouseover',e=>{const c=e.target.closest('.card,[data-pk]');clearTimeout(pt);if(!c||c.closest('#hand')){$('peek').classList.remove('show');return}
  const name=c.dataset.pk||(byEl(c)||{}).name;if(!name)return;const k=byEl(c);if(k&&k.zone==='hand'&&k.owner!=='me')return;pt=setTimeout(()=>{$('peek').innerHTML=faceHTML(name);$('peek').classList.add('show')},300)});
 document.addEventListener('mouseout',e=>{if(e.target.closest('.card,[data-pk]')){clearTimeout(pt);$('peek').classList.remove('show')}});
-function size(){const W=innerWidth,H=innerHeight,seat=W<900?96:112;const hw=Math.max(70,Math.min(W*.092,H*.155,170));const cw=Math.max(38,Math.min(W*.068,(H-seat-40-hw*.9)/5.9,120));
+function size(){const W=innerWidth,H=innerHeight,seat=W<900?60:66;const hw=Math.max(70,Math.min(W*.092,H*.155,170));const cw=Math.max(38,Math.min(W*.068,(H-seat-40-hw*.9)/5.9,120));
  const r=document.documentElement.style;r.setProperty('--cw',cw+'px');r.setProperty('--hw',hw+'px');r.setProperty('--seat',seat+'px');r.setProperty('--persp',Math.round(H*1.55)+'px');render()}
 addEventListener('resize',size);
 // real card art loads only where the browser is allowed to reach Scryfall
