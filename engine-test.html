@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engine check</title>
+<style>
+/* VOICE: a plain diagnostic sheet — calm, legible, one job
+   IDEA: a pre-flight checklist before the engine drives the table
+   PICTURE: the checklist itself, each line turning green or red as it runs
+   COLOUR and TYPE: the table's near-black, off-white text, green/red status; Inter-like system stack
+   LAYOUT: one centered column of steps, then the deck report */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0b0c;color:#ecebe6;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:clamp(20px,5vw,56px) max(4vw,16px)}
+main{max-width:760px;margin:0 auto}
+h1{font-size:32px;letter-spacing:-.02em;margin:0 0 4px;line-height:1.1}
+.sub{color:#8b9097;margin:0 0 26px}
+ol{list-style:none;padding:0;margin:0 0 26px;display:flex;flex-direction:column;gap:8px}
+li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:#111214;border:1px solid #24262a;border-radius:12px}
+li i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #3a3d42;margin-top:1px}
+li.run i{border-color:#ecebe6;border-right-color:transparent;animation:spin .8s linear infinite}
+li.ok i{background:#3fb66b;border-color:#3fb66b}
+li.bad i{background:#e5484d;border-color:#e5484d}
+li small{display:block;color:#8b9097;font-size:13.5px;overflow-wrap:anywhere}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rep{background:#111214;border:1px solid #24262a;border-radius:12px;padding:16px;display:none}
+.rep h2{font-size:18px;margin:0 0 8px}
+.rep p{margin:6px 0;color:#c9c7c1}
+.miss{color:#ffb3b5}
+a{color:#8fc3ea}
+@media (prefers-reduced-motion:reduce){li.run i{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Engine check</h1>
+<p class="sub">Confirms the phase.rs rules engine boots on this device, then checks your saved decks against its card database.</p>
+<ol id="steps"></ol>
+<div class="rep" id="rep"></div>
+<p><a href="./">Back to the table</a> · <a href="decks.html">Decks</a></p>
+</main>
+<script type="module">
+const S=document.getElementById('steps'),R=document.getElementById('rep');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function step(t){const li=document.createElement('li');li.className='run';li.innerHTML=`<i></i><div><span></span><small></small></div>`;li.querySelector('span').textContent=t;S.append(li);
+ return{ok:m=>{li.className='ok';li.querySelector('small').textContent=m||''},bad:m=>{li.className='bad';li.querySelector('small').textContent=m||''}}}
+const mb=n=>(n/1048576).toFixed(1)+' MB';
+async function main(){
+ let s=step('Engine version');let ver=null;
+ try{const r=await fetch('engine/version.json',{cache:'no-store'});if(!r.ok)throw new Error('engine/version.json not found — the build Action has not published yet');ver=await r.json();s.ok(`phase ${ver.phase_ref} · ${ver.phase_sha.slice(0,8)} · built ${ver.built}`)}catch(e){s.bad(e.message);return}
+ s=step('Load the WebAssembly engine');let E;
+ try{const t=performance.now();E=await import('./engine/engine_wasm.js');await E.default();try{E.init_panic_hook()}catch(_){};s.ok(`${E.ping()} in ${Math.round(performance.now()-t)} ms`)}catch(e){s.bad(String(e.message||e));return}
+ s=step('Download the card database');let txt;
+ try{const t=performance.now(),r=await fetch('engine/card-data.json');if(!r.ok)throw new Error('HTTP '+r.status);txt=await r.text();s.ok(`${mb(txt.length)} in ${((performance.now()-t)/1000).toFixed(1)} s`)}catch(e){s.bad(String(e.message||e));return}
+ s=step('Load cards into the engine');
+ try{const t=performance.now(),n=E.load_card_database(txt);txt=null;s.ok(`${n.toLocaleString()} cards in ${((performance.now()-t)/1000).toFixed(1)} s`)}catch(e){s.bad(String(e.message||e));return}
+ s=step('Check your saved decks');let decks=[];
+ try{decks=JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch(_){}
+ if(!decks.length){s.ok('No saved decks yet — import one on the Decks page, then reload this page');return}
+ const out=[];
+ for(const d of decks){const names=[...new Set(d.cards.filter(e=>e.card&&e.section!=='side').map(e=>e.card.name))];let canon=[];
+  try{canon=E.canonicalCardNames(names)}catch(e){out.push(`<h2>${esc(d.name)}</h2><p class="miss">Could not check: ${esc(e.message||e)}</p>`);continue}
+  const missing=names.filter((n,i)=>canon[i]==null),support=names.length-missing.length;
+  out.push(`<h2>${esc(d.name)}</h2><p>${support} of ${names.length} cards are in the engine's database.</p>`+(missing.length?`<p class="miss">Not in the engine yet: ${missing.map(esc).join(', ')}</p>`:'<p>Every card is known to the engine.</p>'))}
+ s.ok(`${decks.length} deck${decks.length>1?'s':''} checked`);R.innerHTML=out.join('');R.style.display='block'}
+main();
+</script>
+</body>
+</html>
