@@ -120,19 +120,17 @@ jobs:
       - name: Generate the card database
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
-        # phase's own generator. RUSTFLAGS is left empty on purpose: setting it
-        # would override phase's .cargo/config.toml (which sets the engine's
-        # 16 MiB stack).
-        env:
-          RUSTFLAGS: ""
+        # phase's own generator. Never set RUSTFLAGS anywhere in this workflow:
+        # even an empty value overrides phase's .cargo/config.toml, which gives
+        # the engine its 16 MiB stack.
         run: ./scripts/gen-card-data.sh
 
       - name: Build the engine (WebAssembly, release)
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
-        env:
-          RUSTFLAGS: ""
-        run: ./scripts/build-wasm.sh release
+        run: |
+          unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+          ./scripts/build-wasm.sh release
 
       - name: Collect engine files
         if: steps.engine-cache.outputs.cache-hit != 'true'
