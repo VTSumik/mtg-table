@@ -10,7 +10,7 @@ on:
         required: false
         default: "v0.138.0"
   schedule:
-    # Weekly refresh so new cards from MTGJSON land without you doing anything.
+  
     - cron: "17 9 * * 1"
 
 permissions:
@@ -51,8 +51,6 @@ jobs:
           echo "bindgen=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/,""); print; exit}' Cargo.lock)" >> "$GITHUB_OUTPUT"
           echo "week=$(date -u +%Y-W%V)" >> "$GITHUB_OUTPUT"
 
-      # If this exact phase commit was already built this week, reuse it and
-      # skip the long compile. Changing only the table redeploys in about a minute.
       - name: Reuse a previous engine build
         id: engine-cache
         uses: actions/cache@v4
@@ -63,8 +61,7 @@ jobs:
       - name: Install the Rust toolchain phase pins
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
-        # rust-toolchain.toml in the phase checkout names the exact nightly,
-        # its components and the wasm32 target; rustup installs all of it.
+
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup show
@@ -111,9 +108,7 @@ jobs:
       - name: Generate the card database
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
-        # phase's own generator. Never set RUSTFLAGS anywhere in this workflow:
-        # even an empty value overrides phase's .cargo/config.toml, which gives
-        # the engine its 16 MiB stack.
+
         run: ./scripts/gen-card-data.sh
 
       - name: Build the engine (WebAssembly, release)
@@ -138,9 +133,6 @@ jobs:
             "$PHASE_REF" "${{ steps.phase.outputs.sha }}" "$(date -u +%FT%TZ)" > engine-out/version.json
           ls -la engine-out
 
-      # Combo knowledge from Commander Spellbook (commanderspellbook.com), refreshed
-      # on every build. Best effort: if their file can't be fetched, the table
-      # keeps last week's copy or simply runs without combo awareness.
       - name: Fetch Commander Spellbook combos
         continue-on-error: true
         run: |
@@ -148,12 +140,9 @@ jobs:
           python3 -m pip install --quiet --break-system-packages ijson
           curl -fsSL --retry 3 -A "mtg-table (github.com/${{ github.repository }})" \
             -o variants.json.gz https://json.commanderspellbook.com/variants.json.gz
-          python3 site/tools/build_combos.py variants.json.gz engine-out/combos.json
+          S=site/tools/build_combos.py; [ -f "$S" ] || S=site/build_combos.py; python3 "$S" variants.json.gz engine-out/combos.json
           ls -la engine-out/combos.json
 
-      # Keep a copy of the engine on the "engine-build" branch so tools that can
-      # only read raw GitHub files (like Claude's test sandbox) can run it too.
-      # The card database is gzipped there to stay well under GitHub's file limit.
       - name: Publish engine copy to the engine-build branch
         env:
           GH_TOKEN: ${{ github.token }}
