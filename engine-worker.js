@@ -4,6 +4,19 @@
 import init, * as E from './engine/engine_wasm.js';
 
 let ver = -1;
+// Interaction and choice ids are minted per engine instance ("wasm-<hash>.0.12",
+// choices "<that>.c3"), so a click from the page's engine is re-stamped with the id
+// this engine currently shows for the same decision before it is applied here.
+function restamp(actor, sub) {
+  const theirs = sub && sub.interactionId;
+  if (typeof theirs !== 'string') return sub;
+  const vi = E.get_viewer_snapshot_js(actor).viewerInteraction;
+  const ops = (vi && vi.opportunities) || [];
+  if (!ops.length) return sub;
+  const tail = theirs.split('.').slice(1).join('.');
+  const mine = (ops.find((o) => o.interactionId.split('.').slice(1).join('.') === tail) || ops[0]).interactionId;
+  return mine === theirs ? sub : JSON.parse(JSON.stringify(sub).split(theirs).join(mine));
+}
 
 (async () => {
   try {
@@ -27,7 +40,7 @@ onmessage = (e) => {
     if (m.op === 'i' || m.op === 'a') {
       if (ver < 0) return;
       if (ver + 1 !== m.ver) { ver = -1; return; }
-      const r = m.op === 'i' ? E.submit_interaction_js(m.actor, m.sub) : E.submit_action(m.actor, m.action);
+      const r = m.op === 'i' ? E.submit_interaction_js(m.actor, restamp(m.actor, m.sub)) : E.submit_action(m.actor, m.action);
       ver = r && r.status === 'applied' ? m.ver : -1;
       return;
     }
