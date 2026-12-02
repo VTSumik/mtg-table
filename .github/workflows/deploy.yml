@@ -1,12 +1,3 @@
-# Builds phase.rs's rules engine (WebAssembly) and card database, then publishes
-# them to GitHub Pages next to the table. Runs entirely on GitHub's servers.
-#
-# One-time setup in the repo: Settings -> Pages -> Build and deployment ->
-# Source: "GitHub Actions".
-#
-# The engine and the card data are always built from the same phase commit,
-# because the card-data format is tied to the engine version.
-
 name: Build engine and deploy site
 
 on:
