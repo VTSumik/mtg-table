@@ -366,8 +366,6 @@ body.fc .bar .btns .btn.go{box-shadow:0 0 0 2px #8fd0ff,0 0 18px rgba(143,208,25
 #vhb{position:fixed;left:18px;bottom:18px;z-index:75;padding:6px 14px;border-radius:999px;background:rgba(10,14,12,.88);border:1px solid #3d4945;font:700 12px Inter;color:#ecebe6;cursor:pointer}
 #pool{position:fixed;left:50%;bottom:calc(var(--hw)*1.08);transform:translateX(-50%);z-index:16;display:flex;gap:9px;pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))}
-#pool span{display:flex;align-items:center;gap:2px;font:800 12px Inter;color:#fff;text-shadow:0 2px 6px #000;animation:pin .35s cubic-bezier(.2,1.4,.4,1)}
-#pool .ms{font-size:16px;filter:drop-shadow(0 0 7px rgba(255,240,200,.45)) drop-shadow(0 2px 4px #000)}
 @keyframes pin{from{transform:scale(.3);opacity:0}}
 #menu{position:fixed;z-index:95;display:none;flex-direction:column;gap:4px;padding:6px;border-radius:12px;background:rgba(12,14,13,.97);border:1px solid #33363b;box-shadow:0 12px 40px rgba(0,0,0,.6);min-width:190px}
 #menu button{text-align:left;padding:9px 12px;border-radius:8px;font:600 14px Inter;color:#ecebe6;background:none;border:0;cursor:pointer}
@@ -395,6 +393,38 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 .lbar{height:4px;border-radius:2px;background:#1d1f22;overflow:hidden}.lbar i{display:block;height:100%;width:0;background:var(--amber);transition:width .2s}
 #startB{width:100%;min-height:48px;font-size:16px}
 .seat{flex:0 1 380px;max-width:380px}
+.row .tgap{margin-left:calc(var(--w)*.55)!important}
+#stk{--w:min(13.5vw,22vh)!important;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#stk.away{transform:translateX(calc(var(--w)*1.05 + 2vw))}
+#stkT{position:fixed;right:0;top:calc(25.5vh + min(13.5vw,22vh)*.6);z-index:31;padding:10px 12px;border-radius:12px 0 0 12px;background:rgba(10,14,12,.9);border:1px solid #3d4945;border-right:0;color:#ecebe6;font:700 14px Inter;cursor:pointer}
+.vrow{--w:min(200px,14vw)!important}
+.vc{margin-left:calc(var(--w)*-.48)!important;transform:none!important;box-shadow:-8px 0 18px rgba(0,0,0,.55)}
+.vc:hover,.vc.focus{transform:translateY(-18px) scale(1.1)!important;z-index:999!important}
+#viewSl{-webkit-appearance:none;appearance:none;width:min(760px,72vw);height:30px;background:transparent;cursor:pointer}
+#viewSl::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+#viewSl::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+#viewSl::-webkit-slider-thumb{-webkit-appearance:none;width:64px;height:26px;margin-top:-10px;border-radius:999px;background:#d9d6cc;box-shadow:0 2px 8px rgba(0,0,0,.6),inset 0 0 0 2px #fff}
+#viewSl::-moz-range-thumb{width:64px;height:26px;border-radius:999px;background:#d9d6cc;border:2px solid #fff}
+.back .bkimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.back:has(.bkimg)::after,.back:has(.bkimg)::before{display:none!important}
+#pool{gap:14px!important;align-items:flex-end}
+#pool .mp{position:relative;display:grid;place-items:center;width:34px;height:34px;animation:pin .35s cubic-bezier(.2,1.4,.4,1)}
+#pool .mp i{font-size:28px;line-height:1}
+#pool .mp b{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font:800 14px Inter;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill}
+#pool .mp.w i{color:#fff4cf;filter:drop-shadow(0 0 6px #ffe9a3) drop-shadow(0 0 2px #fff)}
+#pool .mp.u i{color:#8fd3ff;filter:drop-shadow(0 0 6px #4fb4ff)}
+#pool .mp.b i{color:#d7c9e6;filter:drop-shadow(0 0 6px #9b7bc4) drop-shadow(0 1px 2px #000)}
+#pool .mp.r i{color:#ff9b7a;filter:drop-shadow(0 0 6px #ff5a32)}
+#pool .mp.g i{color:#8fe39a;filter:drop-shadow(0 0 6px #3fbf5a)}
+#pool .mp.c i{color:#d9dde2;filter:drop-shadow(0 0 6px #aab3bb)}
+#pool .mp.sp{padding:0 4px;border-radius:10px;background:radial-gradient(ellipse at 50% 60%,rgba(240,180,76,.22),transparent 70%);box-shadow:0 0 0 1.5px rgba(240,180,76,.65),0 0 14px rgba(240,180,76,.35)}
+#pool .mp em{position:absolute;top:-8px;right:-6px;font:normal 800 11px Inter;color:var(--amber);text-shadow:0 0 6px rgba(240,180,76,.8)}
+#pool{pointer-events:auto!important}
+.cbl{display:flex;flex-direction:column;gap:8px;width:min(860px,92vw);max-height:58vh;overflow:auto;text-align:left;margin:0 auto}
+.cb{padding:10px 14px;border-radius:12px;background:#141518;border:1px solid #2a2c30}
+.cb.ready{border-color:var(--amber);box-shadow:0 0 14px rgba(240,180,76,.3)}
+.cb b{display:block;font:600 14px Inter;color:#9aa0a6}.cb b .h{color:#ecebe6}
+.cb small{display:block;color:var(--mute);margin-top:3px;font-size:12px}.cb a{color:var(--amber)}
 </style>
 </head>
 <body>
@@ -422,7 +452,7 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 <div id="stk"></div>
 <div class="banner" id="banner"></div>
 <div class="bar"><button class="mega" id="lp" style="display:none"></button><div class="status" id="status"></div><div class="pb" id="pb"></div><div class="btns"><button class="btn" id="b2"></button><button class="btn go" id="b1"></button></div><button class="apb" id="apb">Auto-passing ⏩</button></div>
-<div id="pool"></div><button id="vhb" style="display:none"></button><div id="menu"></div><div id="mn"></div><div id="toast"></div>
+<div id="pool"></div><button id="stkT" style="display:none"></button><button id="vhb" style="display:none"></button><div id="menu"></div><div id="mn"></div><div id="toast"></div>
 <div id="peek"></div>
 <div class="insp" id="insp"><div class="big" id="inspCard"></div><div class="acts" id="inspActs"></div></div>
 <div class="ovl show" id="intro"><div class="bx">
@@ -447,7 +477,7 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 // snapshot, draws it with the prototype renderer, animates the differences,
 // and turns the engine's prompts into table interactions.
 // ============================================================================
-const EMBED={"opp": [{"id": "BundledCedh_HeliodBallista_Demo", "name": "Heliod Combo", "commander": ["Heliod, Sun-Crowned"], "main": ["Walking Ballista", "Sol Ring", "Mana Crypt", "Mox Diamond", "Lotus Petal", "Arcane Signet", "Mind Stone", "Swords to Plowshares", "Path to Exile", "Generous Gift", "Enlightened Tutor", "Sensei's Divining Top", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"]}, {"id": "BundledCedh_InallaThoracle_Demo", "name": "Inalla Thoracle Combo", "commander": ["Inalla, Archmage Ritualist"], "main": ["Thassa's Oracle", "Demonic Consultation", "Demonic Tutor", "Vampiric Tutor", "Mystical Tutor", "Imperial Seal", "Grim Tutor", "Force of Will", "Mana Drain", "Counterspell", "Swan Song", "Pact of Negation", "Mindbreak Trap", "Brainstorm", "Ponder", "Preordain", "Sensei's Divining Top", "Sol Ring", "Mana Crypt", "Mox Diamond", "Mana Vault", "Lotus Petal", "Chrome Mox", "Toxic Deluge", "Dismember", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"]}, {"id": "BundledCedh_WinotaKikiFelidar_Demo", "name": "Winota Kiki-Felidar Combo", "commander": ["Winota, Joiner of Forces"], "main": ["Kiki-Jiki, Mirror Breaker", "Felidar Guardian", "Sol Ring", "Mana Crypt", "Mox Diamond", "Lotus Petal", "Chrome Mox", "Mana Vault", "Swords to Plowshares", "Path to Exile", "Generous Gift", "Enlightened Tutor", "Faithless Looting", "Wheel of Fortune", "Skullclamp", "Red Elemental Blast", "Pyroblast", "Grand Abolisher", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"]}], "helga": {"name": "Helga (built-in)", "commander": ["Helga, Skittish Seer"], "main": ["Birds of Paradise", "An Offer You Can't Refuse", "Ancestral Statue", "Appa, Steadfast Guardian", "Arbor Elf", "Arid Mesa", "Avacyn's Pilgrim", "Badgermole Cub", "Bloom Tender", "Boseiju, Who Endures", "Breeding Pool", "Briarhorn", "Carpet of Flowers", "Chakram Retriever", "Chameleon, Master of Disguise", "Chord of Calling", "Chrome Mox", "City of Brass", "Cloud of Faeries", "Command Tower", "Crop Rotation", "Deafening Silence", "Delighted Halfling", "Dryad Arbor", "Eladamri's Call", "Elvish Mystic", "Elvish Spirit Guide", "Emiel the Blessed", "Ensign Pavel Chekov", "Felidar Guardian", "Fierce Guardianship", "Finale of Devastation", "Flickering Hound", "Flooded Strand", "Flusterstorm", "Force of Negation", "Force of Will", "Forest", "Fyndhorn Elves", "Gaea's Cradle", "Gemstone Caverns", "Giant-Sized Flying Ant", "Great Oak Guardian", "Green Sun's Zenith", "Hallowed Fountain", "Intruder Alarm", "Kinnan, Bonder Prodigy", "Last March of the Ents", "Legolas's Quick Reflexes", "Llanowar Elves", "Lotus Petal", "Mana Confluence", "Venser, Shaper Savant", "Mental Misstep", "Minamo, School at Water's Edge", "Mindbreak Trap", "Misty Rainforest", "Mox Amber", "Mox Diamond", "Nature's Rhythm", "Noble Hierarch", "Otawara, Soaring City", "Pact of Negation", "Palinchron", "Peregrine Drake", "Pia, Aether Ascetic", "Plagon, Lord of the Beach", "Polluted Delta", "Radagast the Brown", "Sakashima of a Thousand Faces", "Salinae, the Ocean Mother", "Savannah", "Scalding Tarn", "Shang-Chi, Master of Kung Fu", "Silence", "Snap", "Sol Ring", "Sowing Mycospawn", "Starfield Vocalist", "Subtlety", "Summoner's Pact", "Swan Song", "Sylvan Scrying", "Tarnished Citadel", "Temple Garden", "Tropical Island", "Tundra", "Undermountain Adventurer", "Utopia Sprawl", "Veil of Summer", "Verdant Catacombs", "Vizier of the Menagerie", "Wan Shi Tong, Librarian", "Wild Growth", "Windswept Heath", "Wistfulness", "Wooded Foothills", "Worldly Tutor", "Yavimaya, Cradle of Growth"]}};
+const EMBED={"opp": [{"id": "BundledCedh_HeliodBallista_Demo", "name": "Heliod Combo", "commander": ["Heliod, Sun-Crowned"], "main": ["Walking Ballista", "Sol Ring", "Mana Crypt", "Mox Diamond", "Lotus Petal", "Arcane Signet", "Mind Stone", "Swords to Plowshares", "Path to Exile", "Generous Gift", "Enlightened Tutor", "Sensei's Divining Top", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"]}, {"id": "BundledCedh_InallaThoracle_Demo", "name": "Inalla Thoracle Combo", "commander": ["Inalla, Archmage Ritualist"], "main": ["Thassa's Oracle", "Demonic Consultation", "Demonic Tutor", "Vampiric Tutor", "Mystical Tutor", "Imperial Seal", "Grim Tutor", "Force of Will", "Mana Drain", "Counterspell", "Swan Song", "Pact of Negation", "Mindbreak Trap", "Brainstorm", "Ponder", "Preordain", "Sensei's Divining Top", "Sol Ring", "Mana Crypt", "Mox Diamond", "Mana Vault", "Lotus Petal", "Chrome Mox", "Toxic Deluge", "Dismember", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"]}, {"id": "BundledCedh_WinotaKikiFelidar_Demo", "name": "Winota Kiki-Felidar Combo", "commander": ["Winota, Joiner of Forces"], "main": ["Kiki-Jiki, Mirror Breaker", "Felidar Guardian", "Sol Ring", "Mana Crypt", "Mox Diamond", "Lotus Petal", "Chrome Mox", "Mana Vault", "Swords to Plowshares", "Path to Exile", "Generous Gift", "Enlightened Tutor", "Faithless Looting", "Wheel of Fortune", "Skullclamp", "Red Elemental Blast", "Pyroblast", "Grand Abolisher", "Command Tower", "Mana Confluence", "City of Brass", "Reflecting Pool", "Exotic Orchard", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"]}], "helga": {"name": "Helga (built-in)", "commander": ["Helga, Skittish Seer"], "main": ["Birds of Paradise", "An Offer You Can't Refuse", "Ancestral Statue", "Appa, Steadfast Guardian", "Arbor Elf", "Arid Mesa", "Avacyn's Pilgrim", "Badgermole Cub", "Bloom Tender", "Boseiju, Who Endures", "Breeding Pool", "Briarhorn", "Carpet of Flowers", "Chakram Retriever", "Chameleon, Master of Disguise", "Chord of Calling", "Chrome Mox", "City of Brass", "Cloud of Faeries", "Command Tower", "Crop Rotation", "Deafening Silence", "Delighted Halfling", "Dryad Arbor", "Eladamri's Call", "Elvish Mystic", "Elvish Spirit Guide", "Emiel the Blessed", "Ensign Pavel Chekov", "Felidar Guardian", "Fierce Guardianship", "Finale of Devastation", "Flickering Hound", "Flooded Strand", "Flusterstorm", "Force of Negation", "Force of Will", "Forest", "Fyndhorn Elves", "Gaea's Cradle", "Gemstone Caverns", "Giant-Sized Flying Ant", "Great Oak Guardian", "Green Sun's Zenith", "Hallowed Fountain", "Intruder Alarm", "Kinnan, Bonder Prodigy", "Last March of the Ents", "Legolas's Quick Reflexes", "Llanowar Elves", "Lotus Petal", "Mana Confluence", "Venser, Shaper Savant", "Mental Misstep", "Minamo, School at Water's Edge", "Mindbreak Trap", "Misty Rainforest", "Mox Amber", "Mox Diamond", "Nature's Rhythm", "Noble Hierarch", "Otawara, Soaring City", "Pact of Negation", "Palinchron", "Peregrine Drake", "Pia, Aether Ascetic", "Plagon, Lord of the Beach", "Polluted Delta", "Radagast the Brown", "Sakashima of a Thousand Faces", "Salinae, the Ocean Mother", "Savannah", "Scalding Tarn", "Shang-Chi, Master of Kung Fu", "Silence", "Snap", "Sol Ring", "Sowing Mycospawn", "Starfield Vocalist", "Subtlety", "Summoner's Pact", "Swan Song", "Sylvan Scrying", "Tarnished Citadel", "Temple Garden", "Tropical Island", "Tundra", "Undermountain Adventurer", "Utopia Sprawl", "Veil of Summer", "Verdant Catacombs", "Vizier of the Menagerie", "Wan Shi Tong, Librarian", "Wild Growth", "Windswept Heath", "Wistfulness", "Wooded Foothills", "Worldly Tutor", "Yavimaya, Cradle of Growth"]}, "mine": [{"id": "samut", "name": "Samut Sphinx (Jamer)", "commander": ["Samut, Tyrant of Naktamun"], "main": ["Ancient Tomb", "Arcane Signet", "Brain Freeze", "Brainstorm", "Breakthrough", "Cephalid Coliseum", "Chain of Vapor", "Chrome Mox", "Fellwar Stone", "Fierce Guardianship", "Flooded Strand", "Force of Will", "Gemstone Caverns", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Laboratory Maniac", "Lotus Petal", "Mana Vault", "Mental Misstep", "Mental Note", "Misdirection", "Misty Rainforest", "Mox Amber", "Mox Diamond", "Mox Opal", "Mystic Remora", "Otawara, Soaring City", "Otherworldly Gaze", "Pact of Negation", "Polluted Delta", "Prismatic Vista", "Psychic Corrosion", "Quest for Ancient Secrets", "Scalding Tarn", "Sol Ring", "Sphinx of the Chimes", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Sphinx's Approach", "Springleaf Drum", "Thought Scour", "Tolarian Winds", "Turbulent Dreams", "Urza's Saga"]}, {"id": "witherbloom", "name": "Witherbloom Seasons Past (Jamer)", "commander": ["Witherbloom, the Balancer"], "main": ["Abrupt Decay", "Birds of Paradise", "Allosaurus Shepherd", "Ancient Tomb", "Assassin's Trophy", "Autumn's Veil", "Awaken the Woods", "Badgermole Cub", "Bayou", "Beseech the Queen", "Boseiju, Who Endures", "Boseiju, Who Shelters All", "Brain Maggot", "Cabal Ritual", "Chain of Smog", "Chord of Calling", "Chrome Mox", "City of Brass", "City of Traitors", "Collector Ouphe", "Command Tower", "Crop Rotation", "Culling the Weak", "Dark Ritual", "Dauthi Voidwalker", "Deathrite Shaman", "Delighted Halfling", "Demonic Tutor", "Devoted Druid", "Diabolic Intent", "Diabolic Revelation", "Dosan the Falling Leaf", "Dryad Arbor", "Elves of Deep Shadow", "Elvish Mystic", "Elvish Spirit Guide", "Emergence Zone", "Eternal Witness", "Exotic Orchard", "Fanatic of Rhonas", "Finale of Devastation", "Force of Vigor", "Forest", "Fyndhorn Elves", "Gaea's Cradle", "Gemstone Caverns", "Green Sun's Zenith", "Hoarding Broodlord", "Imp's Mischief", "Imperial Seal", "Increasing Ambition", "Inside Information", "Legolas's Quick Reflexes", "Life // Death", "Llanowar Elves", "Llanowar Wastes", "Lotus Petal", "Mana Confluence", "Metamorphosis", "Misty Rainforest", "Mox Diamond", "Necropotence", "Noxious Revival", "Opposition Agent", "Orcish Bowmasters", "Overgrown Tomb", "Phyrexian Tower", "Priest of Titania", "Return of the Wildspeaker", "Rude Awakening", "Sacrifice", "Saw in Half", "Seasons Past", "Shang-Chi, Master of Kung Fu", "Shifting Woodland", "Sol Ring", "Sprout Swarm", "Starting Town", "Stinging Study", "Swamp", "Sylvan Library", "Sylvan Safekeeper", "Tainted Pact", "Tainted Wood", "Tendrils of Agony", "Underground Mortuary", "Undergrowth Stadium", "Urborg, Tomb of Yawgmoth", "Vampiric Tutor", "Veil of Summer", "Verdant Catacombs", "Vexing Bauble", "Weaponcraft Enthusiast", "Windswept Heath", "Windswift Slice", "Wishclaw Talisman", "Witherbloom Apprentice", "Woodland Cemetery", "Worldly Tutor"]}, {"id": "rograkh", "name": "Rograkh / Silas (Jamer)", "commander": ["Rograkh, Son of Rohgahh", "Silas Renn, Seeker Adept"], "main": ["Ad Nauseam", "An Offer You Can't Refuse", "Ancient Tomb", "Arcane Signet", "Arid Mesa", "Badlands", "Beseech the Mirror", "Birgi, God of Storytelling", "Blood Crypt", "Bloodstained Mire", "Borne Upon a Wind", "Brain Freeze", "Cabal Ritual", "Chain of Vapor", "Chrome Mox", "City of Brass", "City of Traitors", "Command Tower", "Commandeer", "Copy Enchantment", "Culling the Weak", "Dark Ritual", "Daze", "Defense Grid", "Deflecting Swat", "Demonic Consultation", "Demonic Counsel", "Demonic Tutor", "Diabolic Intent", "Disrupting Shoal", "Exotic Orchard", "Faerie Mastermind", "Fellwar Stone", "Fierce Guardianship", "Final Fortune", "Flare of Duplication", "Flooded Strand", "Flusterstorm", "Force of Negation", "Force of Will", "Gamble", "Gemstone Caverns", "Grim Monolith", "Grinding Station", "Hexing Squelcher", "Imperial Seal", "Infernal Plunge", "Jeska's Will", "Lim-D\u00fbl's Vault", "Lion's Eye Diamond", "Lotus Petal", "Mana Confluence", "Mana Vault", "Marsh Flats", "Mental Misstep", "Mindbreak Trap", "Misdirection", "Misty Rainforest", "Mnemonic Betrayal", "Mockingbird", "Mox Amber", "Mox Diamond", "Mox Opal", "Mystic Remora", "Mystical Tutor", "Necrodominance", "Necropotence", "Otawara, Soaring City", "Pact of Negation", "Paradise Mantle", "Phyrexian Tower", "Polluted Delta", "Praetor's Grasp", "Pyroblast", "Ragavan, Nimble Pilferer", "Rain of Filth", "Red Elemental Blast", "Rhystic Study", "Rite of Flame", "Scalding Tarn", "Simian Spirit Guide", "Snapback", "Sol Ring", "Springleaf Drum", "Starting Town", "Swan Song", "Tainted Pact", "Thassa's Oracle", "Underground Sea", "Underworld Breach", "Valley Floodcaller", "Vampiric Tutor", "Verdant Catacombs", "Volcanic Island", "Watery Grave", "Wishclaw Talisman", "Wooded Foothills", "Yawgmoth's Will"]}]};
 const $=s=>document.getElementById(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const human=s=>String(s||'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -519,7 +549,9 @@ function faceHTML(name,extra=''){
  `<div class="tl">${esc(d.t)}</div><div class="tx">${sym(d.x)}</div>${d.pt?`<div class="pt">${d.pt[0]}/${d.pt[1]}</div>`:''}`+
  `${imgOK?`<img alt="" draggable="false" src="${url(name)}" onload="this.classList.add('ok')" onerror="this.remove()">`:''}</div>${extra}</div>`}
 const abHTML=(name,text)=>faceHTML(name,`<div class="abl"><b>Ability</b><span>${sym(text)}</span></div>`);
-const backHTML='<div class="face"><div class="back"></div></div>';
+const BACKURL='https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg';
+let backHTML='<div class="face"><div class="back"></div></div>';
+const setBacks=()=>{backHTML=`<div class="face"><div class="back"><img class="bkimg" alt="" draggable="false" src="${BACKURL}" onerror="this.remove()"></div></div>`};
 
 /* ---------- elements ---------- */
 const EL={},STK={};
@@ -528,7 +560,7 @@ function el(c){let e=EL[c.id];if(!e){e=document.createElement('div');e.className
 function sync(container,nodes){nodes.forEach((n,i)=>{if(container.children[i]!==n)container.insertBefore(n,container.children[i]||null)});while(container.children.length>nodes.length)container.lastChild.remove()}
 const px=v=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v));
 function units(n){if(!n.classList.contains('stack'))return n.classList.contains('tapped')?1.32:1;const cs=[...n.children].filter(e=>e.classList.contains('card')&&!e.classList.contains('hid')),tok=n.classList.contains('tok');let u=0;cs.forEach((e,i)=>{const t=e.classList.contains('tapped');u+=i===0?(t?1.32:1):(tok?.14:.26)+(t?.3:0)});return u||1}
-function fit(row){const ns=[...row.children];if(!ns.length)return;const U=ns.reduce((a,n)=>a+units(n),0)+.16*(ns.length-1)+.3;const w=Math.min(px('--cw'),row.clientWidth/U);row.style.setProperty('--w',w+'px')}
+function fit(row){const ns=[...row.children];if(!ns.length)return;const U=ns.reduce((a,n)=>a+units(n)+(n.classList.contains('tgap')?.55:0),0)+.16*(ns.length-1)+.3;const w=Math.min(px('--cw'),row.clientWidth/U);row.style.setProperty('--w',w+'px')}
 const GROUP={};
 function rows(o,fr,bk){
  const bf=inZ(o,'bf').filter(c=>!c.o.attached_to),front=[],back=[],tg={},groups={};
@@ -536,7 +568,8 @@ function rows(o,fr,bk){
  bf.filter(cre).forEach(c=>{const k=gk(c);if(!tg[k]){tg[k]=[];front.push(tg[k])}tg[k].push(c)});
  const fnodes=front.map(x=>{x.forEach(c=>GROUP[c.oid]=x.map(y=>y.oid));if(x.length===1)return el(x[0]);const k=o+'T'+gk(x[0]);let s=STK[k];if(!s){s=document.createElement('div');s.className='stack tok';s.dataset.stack=k;STK[k]=s}
   const nodes=x.map((c,i)=>{const e=el(c);e.classList.toggle('hid',i<x.length-4);return e});let b=s.querySelector('.cnt');if(!b){b=document.createElement('span');b.className='cnt'}b.textContent='×'+x.length;nodes.push(b);sync(s,nodes);return s});
- bf.filter(c=>!cre(c)).forEach(c=>{if(D(c).k==='land'&&!(c.o.attachments||[]).length&&!Object.keys(c.o.counters||{}).length)(groups[c.name]=groups[c.name]||[]).push(c);else back.push(c)});
+ const loose=[];bf.filter(c=>!cre(c)).forEach(c=>{if(D(c).k==='land'){if(!(c.o.attachments||[]).length&&!Object.keys(c.o.counters||{}).length)(groups[c.name]=groups[c.name]||[]).push(c);else loose.push(c)}else back.push(c)});
+ const tr=c=>isType(c.o,'Artifact')?1:isType(c.o,'Enchantment')?2:isType(c.o,'Planeswalker')?3:isType(c.o,'Battle')?4:5;back.sort((a,b)=>tr(a)-tr(b)||a.name.localeCompare(b.name));
  const stacks=Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,cs])=>{cs.forEach(c=>GROUP[c.oid]=cs.map(y=>y.oid));if(cs.length===1)return el(cs[0]);const k=o+n;let s=STK[k];if(!s){s=document.createElement('div');s.className='stack';s.dataset.stack=k;STK[k]=s}
   cs.sort((a,b)=>a.tapped-b.tapped);const nodes=cs.map(el);let b=s.querySelector('.cnt');if(!b){b=document.createElement('span');b.className='cnt'}b.textContent=`${cs.filter(c=>!c.tapped).length}/${cs.length}`;nodes.push(b);sync(s,nodes);return s});
  // auras / equipment ride on their host
@@ -544,7 +577,8 @@ function rows(o,fr,bk){
   const k='A'+c.id;let s=STK[k];if(!s){s=document.createElement('div');s.className='stack att';s.dataset.stack=k;STK[k]=s}sync(s,[...att.map(el),e]);return s};
  for(const c of S.cards)if(EL[c.id]&&!(c.zone==='bf'&&cre(c)))EL[c.id].classList.remove('hid');
  sync(fr,fnodes.map(n=>n.classList&&n.classList.contains('card')?withAtt(S.cards.find(c=>c.id===n.dataset.id)):n));
- sync(bk,[...back.map(withAtt),...stacks])}
+ const lands=[...stacks,...loose.map(withAtt)],others=back.map(withAtt);let prev=lands.length?0:-1;others.forEach((n,i)=>{const r=tr(back[i]);n.classList.toggle('tgap',r!==prev&&(prev!==-1||i>0));prev=r});lands.forEach(n=>n.classList.remove('tgap'));
+ sync(bk,[...lands,...others])}
 function deckHTML(n){const k=Math.min(24,Math.max(2,Math.ceil(n*.7)));let h='<div class="shad"></div>';for(let i=0;i<k;i++)h+=`<div class="lay" style="transform:translateZ(${i*1.1}px)"></div>`;
  return h+`<div class="top" style="transform:translateZ(${k*1.1}px)">${backHTML}</div>`}
 function gyHTML(cards){const n=cards.length,k=Math.min(10,n);let h='';for(let i=0;i<k-1;i++)h+=`<div class="lay g" style="transform:translateZ(${i*1.1}px) rotate(${(i%3-1)*2}deg)"></div>`;
@@ -601,7 +635,8 @@ function render(){
  $('phases').innerHTML=`<i>${S.active==='me'?'You':'Opponent'} · R${S.turn}</i>`+PH.map((p,i)=>`<span class="${i===S.phase?'on':''}">${p}</span>`).join('');$('phases').classList.toggle('opp',S.active!=='me');
  stackUI();drawPool()}
 const SKE={};
-function stackUI(){const s=$('stk'),n=S.stack.length;
+let STKAWAY=false;
+function stackUI(){const s=$('stk'),n=S.stack.length;const tg=$('stkT');tg.style.display=n?'':'none';tg.textContent=STKAWAY?`‹ Stack · ${n}`:'›';s.classList.toggle('away',STKAWAY);
  let lbl=s.querySelector('.lbl');if(n){if(!lbl){lbl=document.createElement('div');lbl.className='lbl';lbl.dataset.stk=1;s.prepend(lbl)}lbl.textContent=n>1?`Stack · ${n}`:'Stack'}else if(lbl)lbl.remove();
  const live=new Set(S.stack.map(i=>i.id));for(const id in SKE)if(!live.has(id)){SKE[id].remove();delete SKE[id]}
  const dx=innerWidth*.012,dy=innerHeight*.022;
@@ -631,8 +666,12 @@ function targets(){const live=new Set();
  for(const id in ARW)if(!live.has(id)){const g=ARW[id];delete ARW[id];g.animate([{opacity:1},{opacity:0}],{duration:200}).onfinish=()=>g.remove()}}
 const MC={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g',Colorless:'c'};
 function manaCls(s){s=String(s);return MC[s]||({white:'w',blue:'u',black:'b',red:'r',green:'g',colorless:'c'})[s.toLowerCase()]||s.toLowerCase()}
-function drawPool(){const cnt={};for(const m of G.players[ME].mana_pool?.mana||[]){const k=MC[m.color]||'c';cnt[k]=(cnt[k]||0)+1}
- const html='wubrgc'.split('').filter(k=>cnt[k]).map(k=>`<span><i class="ms ms-${k} ms-cost"></i>${cnt[k]>1?cnt[k]:''}</span>`).join('');
+function manaNote(m){const parts=[];const lab=x=>{if(x==null)return'';if(typeof x==='string')return human(x);const k=x.type||Object.keys(x)[0];const v=x.type?x.data:x[k];const val=v==null?'':typeof v==='string'?v:Array.isArray(v)?v.join(', '):Object.values(v).filter(y=>typeof y==='string').join(', ');return human(k).replace(/^Only For /,'Only for ')+(val?': '+human(val):'')};
+ (m.restrictions||[]).forEach(r=>parts.push(lab(r)));(m.grants||[]).forEach(g=>parts.push(lab(g)));if(m.expiry)parts.push('until '+human(typeof m.expiry==='string'?m.expiry:m.expiry.type||'').toLowerCase().replace(/^end of /,'end of '));
+ const src=obj(m.source_id);return(src&&!hiddenO(src)?src.name+': ':'')+parts.join(' · ')}
+function drawPool(){const groups=new Map();for(const m of G.players[ME].mana_pool?.mana||[]){const k=MC[m.color]||'c',sp=(m.restrictions||[]).length||(m.grants||[]).length||m.expiry;
+  const key=k+'|'+(sp?JSON.stringify([m.restrictions,m.grants,m.expiry,m.source_id]):'');let g=groups.get(key);if(!g){g={k,n:0,sp:!!sp,m};groups.set(key,g)}g.n++}
+ const html=[...groups.values()].sort((a,b)=>a.sp-b.sp||'wubrgc'.indexOf(a.k)-'wubrgc'.indexOf(b.k)).map(g=>`<span class="mp ${g.k}${g.sp?' sp':''}" title="${esc(g.sp?manaNote(g.m):'')}"><i class="ms ms-${g.k}"></i><b>${g.n>1||g.sp?g.n:''}</b>${g.sp?'<em>✦</em>':''}</span>`).join('');
  const pool=$('pool');if(pool.dataset.h!==html){pool.dataset.h=html;pool.innerHTML=html}}
 
 /* ---------- fx ---------- */
@@ -647,10 +686,11 @@ function shock(r,big){const[x,y]=ctr(r);const g=document.createElement('div');g.
  if(big)$('board').animate([{translate:'0 0'},{translate:'0 2px'},{translate:'0 0'}],{duration:200,easing:'ease-out'})}
 function pop(target,txt,good){const[x,y]=ctr(rect(target));const p=document.createElement('div');p.className='pop'+(good?' g':'');p.textContent=txt;p.style.left=x+'px';p.style.top=y+'px';document.body.append(p);
  p.animate([{opacity:0,translate:'0 0',scale:.5},{opacity:1,translate:'0 -26px',scale:1.2,offset:.25},{opacity:0,translate:'0 -60px',scale:1}],{duration:900,easing:'ease-out'}).onfinish=()=>p.remove()}
-function flyFace(html,W,fromR,toR,o={}){
+async function flyFace(html,W,fromR,toR,o={}){
  const flip=!!o.flip,mode=o.mode||'arc',dur=(o.dur||({lift:560,direct:430,arc:600,pop:420}[mode]))*Math.max(.5,Math.min(1,SPEED+.3));
  const H=W*1.4,f=document.createElement('div');f.className='fly';f.style.cssText=`width:${W}px;height:${H}px;--w:${W}px`;
- f.innerHTML=`<div class="in"><div>${html}</div><div class="bk">${backHTML}</div></div>`;document.body.append(f);
+ f.innerHTML=`<div class="in"><div>${html}</div><div class="bk">${backHTML}</div></div>`;
+ const im=imgOK?[...f.querySelectorAll('img')]:[];if(im.length){f.style.visibility='hidden';document.body.append(f);await Promise.race([Promise.all(im.map(i=>i.decode().then(()=>i.classList.add('ok')).catch(()=>{}))),sleep(160)]);f.style.visibility=''}else document.body.append(f);
  const[x0,y0]=ctr(fromR),[x1,y1]=ctr(toR),s0=fromR.width/W,s1=toR.width/W,T=(x,y,sc,r=0)=>`translate(${x-W/2}px,${y-H/2}px) rotate(${r}deg) scale(${sc})`;
  const sh=(b,y)=>`drop-shadow(0 ${y}px ${b}px rgba(0,0,0,.55))`;
  if(flip)f.firstChild.animate([{transform:'rotateY(180deg)'},{transform:'rotateY(180deg)',offset:.2},{transform:'rotateY(0)'}],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
@@ -778,8 +818,8 @@ function drawPrompt(op,t){
    b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>yes&&choose(yes);b2.style.display='';b2.className='btn dec';b2.textContent='Decline';b2.onclick=()=>no&&choose(no);
    const ay=$('ay'),an=$('an');if(ay){ay.onclick=e=>{e.preventDefault();YIELD[src]='true';save();yes&&choose(yes,true)};an.onclick=e=>{e.preventDefault();YIELD[src]='false';save();no&&choose(no,true)}}return}
   const cards=cs.filter(c=>objRef(c)&&!cardEl(objRef(c).reference)),btns=cs.filter(c=>!cards.includes(c));
-  if(cards.length){setStatus(title,'Choose a card');b1.style.display='none';openView(title,'',cards.map(c=>({name:refName(c),click:()=>choose(c)})),[...btns.map(c=>btn(choiceLabel(c,true),()=>choose(c))),btn('Engine pick',engineFor,'ghost')],'prompt');return}
-  setStatus(title,btns.some(c=>objRef(c))?'Click a highlighted card':'');b1.style.display='none';btns.filter(c=>!objRef(c)).forEach(c=>pb.append(btn(choiceLabel(c),()=>choose(c))));pb.append(btn('Engine pick',engineFor,'ghost'));return}
+  if(cards.length){setStatus(title,'Choose a card');b1.style.display='none';openView(title,'',cards.map(c=>({name:refName(c),click:()=>choose(c)})),[...btns.map(c=>btn(choiceLabel(c,true),()=>choose(c)))],'prompt');return}
+  setStatus(title,btns.some(c=>objRef(c))?'Click a highlighted card':'');b1.style.display='none';btns.filter(c=>!objRef(c)).forEach(c=>pb.append(btn(choiceLabel(c),()=>choose(c))));return}
  const spec=op.response.data.spec,cands=op.response.data.candidates;
  if(spec.type==='select'||spec.type==='sequence')return drawPick(title,spec,cands);
  if(spec.type==='relations')return drawRel(title,spec,cands);
@@ -791,26 +831,25 @@ function drawPrompt(op,t){
  if(spec.type==='manaGroups')return drawMana(title,spec,cands);
  if(spec.type==='shortcut')return drawLoopOffer(spec);
  if(spec.type==='shortcutReply'){setStatus('Opponent proposes a loop shortcut');b1.className='btn go';b1.textContent='Accept';b1.onclick=()=>submit({type:'shortcutReply',data:{reply:{type:'accept'}}});return}
- setStatus(title,`No custom screen for ${spec.type} yet`);b1.className='btn go';b1.textContent='Engine pick';b1.onclick=engineFor}
+ setStatus(title,'');b1.className='btn go';b1.textContent='Continue';b1.onclick=engineFor}
 function refName(c){const r=objRef(c);if(!r)return'';if(r.name&&r.name!=='Hidden Card')return r.name;const o=obj(+r.reference);return o&&!hiddenO(o)?o.name:''}
 function drawPick(title,spec,cands){
  const seq=spec.type==='sequence',d=spec.data;let min,max;
  if(seq){min=d.includeAll?cands.length:d.min;max=d.includeAll?cands.length:d.max}else{const c=d.constraint;min=c?.data?.min??0;max=c?.data?.max??cands.length}
- const conf=btn('Confirm',()=>{rec(seq?'sequence':'select',picked.map(id=>cands.find(c=>c.id===id)));submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})},'go');
- PK={seq,min,max,cands,conf};
+ const doConf=()=>{rec(seq?'sequence':'select',picked.map(id=>cands.find(c=>c.id===id)));submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})};
+ PK={seq,min,max,cands,conf:null};
  const off=cands.filter(c=>{const r=objRef(c);return r&&!cardEl(r.reference)}),nonObj=cands.filter(c=>!objRef(c));
  const sub=(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`);
  const allB=!seq&&max>=cands.length&&cands.length>1?[btn('All',()=>{picked=cands.map(c=>c.id);pkSync()})]:[];
  const nb=nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b});
  setStatus(title,sub+(off.length&&off.length<cands.length?' · cards on the table work too':off.length?'':' · click highlighted cards'));
- $('b1').style.display='none';
- if(off.length){openView(title.split(' · ')[0]==='Search Choice'?'Search your library'+(title.includes(' · ')?' · '+title.split(' · ')[1]:''):title,sub,off.map(c=>({name:refName(c),cid:c.id,click:()=>togglePick(c.id)})),[...nb,...allB,conf,btn('Engine pick',engineFor,'ghost')],'prompt')}
- else{closeView();[...nb,...allB,conf].forEach(b=>$('pb').append(b));$('pb').append(btn('Engine pick',engineFor,'ghost'))}
+ if(off.length){$('b1').style.display='none';const conf=btn('Confirm',doConf,'go');PK.conf=conf;openView(title.split(' · ')[0]==='Search Choice'?'Search your library'+(title.includes(' · ')?' · '+title.split(' · ')[1]:''):title,sub,off.map(c=>({name:refName(c),cid:c.id,click:()=>togglePick(c.id)})),[...nb,...allB,conf],'prompt')}
+ else{closeView();const b1=$('b1');b1.style.display='';b1.className='btn go';b1.onclick=doConf;PK.conf=b1;[...nb,...allB].forEach(b=>$('pb').append(b))}
  pkSync()}
 function togglePick(id){if(!PK)return;const i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else{if(picked.length>=PK.max){if(PK.max===1)picked=[];else return}picked.push(id)}
- if(PK.max===1&&PK.min===1&&picked.length===1){pkSync();return PK.conf.click()}pkSync()}
+ if(PK.max===1&&PK.min===1&&picked.length===1&&PK.conf){pkSync();return PK.conf.click()}pkSync()}
 function pkSync(){document.querySelectorAll('#pb [data-cid],#view [data-cid]').forEach(x=>{const i=picked.indexOf(x.dataset.cid);x.classList.toggle('sel',i>=0);x.querySelector('em')?.remove();if(i>=0&&PK.seq&&x.classList.contains('vc'))x.insertAdjacentHTML('beforeend',`<em>${i+1}</em>`)});
- const c=PK.conf;c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length?'Choose none':`Confirm${PK.max>1?` (${picked.length})`:''}`;marks()}
+ const c=PK.conf;if(!c)return;c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length?'Choose none':`Confirm${PK.max>1?` (${picked.length})`:''}`;marks()}
 function drawRel(title,spec,cands){
  const d=spec.data,byId=Object.fromEntries(cands.map(c=>[c.id,c])),block=/Block/i.test(G.waiting_for.type);RL={edges:d.edges,byId,min:d.min,max:d.max,block,bsel:null};
  S.mode=block?'blk':'atk';
@@ -849,7 +888,6 @@ function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed'
 function openView(title,sub,items,buttons,mode){VIEWMODE=mode||'zone';$('viewT').textContent=title;$('viewS').innerHTML=sub||'';const R=$('viewRow');
  R.innerHTML=items.length?'':'<p class="vempty">Empty</p>';const n=items.length;
  items.forEach((it,i)=>{const d=document.createElement('div');d.className='vc'+(it.on?' on':'');d.style.zIndex=i;if(it.cid)d.dataset.cid=it.cid;
-  const k=n>1?(i-(n-1)/2)/((n-1)/2):0;d.style.setProperty('--vy',(Math.abs(k)**2*Math.min(34,n*4))+'px');d.style.setProperty('--vr',(k*Math.min(5,n*.7))+'deg');
   d.innerHTML=it.name?faceHTML(it.name):backHTML;if(it.click){d.onclick=it.click;d.style.cursor='pointer'}R.append(d)});
  const B=$('viewBtns');B.innerHTML='';buttons.forEach(b=>B.append(b));$('view').classList.add('show');
  requestAnimationFrame(()=>{const sl=$('viewSl');sl.max=Math.max(0,R.scrollWidth-R.clientWidth);sl.value=R.scrollLeft;sl.parentElement.style.visibility=+sl.max>4?'visible':'hidden';focusView()});render()}
@@ -903,7 +941,7 @@ function refresh(){
  const quiet=!!LOOP||PASS?.mode==='hard'||SPEED===0;
  const now=performance.now();
  if(!LOOP||now-lastRender>260){render();lastRender=now;animateDiff(before,quiet)}else{PREV=new Map(S.cards.map(c=>[c.oid,c.zone]))}
- lifeFx();
+ lifeFx();comboWatch();
  const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey)turnBanner(G.active_player===ME?'Your turn':"Opponent's turn",G.active_player!==ME);lastTurnKey=tk}
  if(S.over){hud();marks();$('endT').textContent=G.waiting_for.data?.winner===ME?'Victory':G.waiting_for.data?.winner==null?'Draw':'Defeat';$('endS').textContent=`Round ${S.turn}`;$('end').classList.add('show');return}
  if(isMine()){
@@ -934,10 +972,59 @@ function mustStop(){const codes=opps()[0].response.data.choices.map(c=>surf(c,'a
  return !!(top&&top.controller!==ME)}
 const SHOW=new Set(['SpellCast','AttackersDeclared','BlockersDeclared','DamageDealt','LifeChanged','TokenCreated','StackResolved','LandPlayed','CounterAdded','Destroyed','Sacrificed']);
 function aiDelay(){if(LOOP||PASS?.mode==='hard')return 0;const big=(lastEv||[]).some(e=>SHOW.has(e.type)||e.type==='ZoneChanged'&&['Battlefield','Graveyard','Stack'].includes(e.data?.to));return big?(G.stack.length?800:500)*SPEED:0}
+
+/* ---------- combo knowledge (Commander Spellbook data, refreshed by the weekly build) ---------- */
+let CB=null;const DC={0:[],1:[]},ANN=new Set();
+const ckey=n=>String(n||'').split(' // ')[0].toLowerCase();
+async function loadCombos(){try{const r=await fetch('engine/combos.json');if(!r.ok)return 0;const d=await r.json();d.byCard=new Map();
+ d.combos.forEach((c,i)=>c[1].forEach(k=>{const key=ckey(d.cards[k]);let a=d.byCard.get(key);if(!a){a=[];d.byCard.set(key,a)}a.push(i)}));CB=d;return d.combos.length}catch{return 0}}
+function deckCombos(main,cmd){if(!CB)return[];const keys=new Set([...main,...cmd].map(ckey)),ck=new Set(cmd.map(ckey)),cand=new Set();
+ for(const k of keys)for(const i of CB.byCard.get(k)||[])cand.add(i);
+ return[...cand].filter(i=>{const c=CB.combos[i];return c[1].every((k,j)=>{const key=ckey(CB.cards[k]);return keys.has(key)&&(!(c[2]&(1<<j))||ck.has(key))})}).sort((a,b)=>a-b).slice(0,300)}
+const comboNames=c=>c[1].map(k=>CB.cards[k]);
+const comboText=c=>c[3].map(k=>CB.feats[k]).join(' · ');
+function piecesWhere(g,p,withHand){const s=new Set();for(const o of Object.values(g.objects)){if(!o.name||o.name==='Hidden Card')continue;
+ if((o.zone==='Battlefield'&&o.controller===p)||(o.zone==='Command'&&o.owner===p)||(withHand&&o.zone==='Hand'&&o.owner===p))s.add(ckey(o.name))}return s}
+function comboWatch(){if(!CB)return;
+ for(const p of [ME,OP]){const on=piecesWhere(G,p,false);
+  for(const ci of DC[p]){const c=CB.combos[ci];if(ANN.has(p+':'+c[0]))continue;if(c[1].every(k=>on.has(ckey(CB.cards[k])))){ANN.add(p+':'+c[0]);
+   const msg=`${p===ME?'Your combo is assembled':'Opponent combo on the board'}: ${comboNames(c).join(' + ')} → ${comboText(c)}${c[4].length?` (also needs ${c[4].map(k=>CB.tpls[k].toLowerCase()).join(', ')})`:''}`;
+   banner(msg,p!==ME);setTimeout(()=>{if($('banner').textContent===msg)banner('')},4200)}}}}
+function completesHumanCombo(name,g){const key=ckey(name),on=piecesWhere(g,ME,false);
+ return DC[ME].some(ci=>{const ks=CB.combos[ci][1].map(k=>ckey(CB.cards[k]));return ks.includes(key)&&ks.every(k=>k===key||on.has(k))})}
+function counterFits(desc,topObj){desc=desc||'';if(!/counter target/i.test(desc)||/mana value/i.test(desc))return false;const ts=topObj?types(topObj):[];
+ if(/counter target spell/i.test(desc))return true;if(/noncreature/i.test(desc))return!ts.includes('Creature');
+ if(/instant or sorcery|instant, or sorcery/i.test(desc))return ts.includes('Instant')||ts.includes('Sorcery')||(/enchantment/i.test(desc)&&ts.includes('Enchantment'));
+ if(/creature spell/i.test(desc))return ts.includes('Creature');return false}
+function aiSteer(){if(!CB)return false;let s1;try{s1=E.get_viewer_snapshot_js(OP)}catch{return false}
+ const G1=s1.state.state,v1=s1.viewerInteraction;if(!(v1&&v1.canSubmit&&v1.authorizedSubmitters.includes(OP)))return false;
+ const op=v1.opportunities[0];if(!op)return false;const t=G1.waiting_for.type,o1=id=>G1.objects[id]||G1.objects[String(id)];
+ const send=resp=>{try{const r=E.submit_interaction_js(OP,{interactionId:op.interactionId,response:resp});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}catch{}return false};
+ // tutors and digs: take the missing piece of the AI's closest combo
+ if(DC[OP].length&&op.response.type==='schema'&&op.response.data.spec.type==='select'&&/Search|Dig|Tutor|Library/i.test(t)){
+  const sp=op.response.data.spec.data,mx=sp.constraint?.data?.max??1,mn=sp.constraint?.data?.min??0;
+  if(mx>=1&&mn<=1){const have=piecesWhere(G1,OP,true),want=new Map();
+   for(const ci of DC[OP].slice(0,200)){const c=CB.combos[ci],ks=c[1].map(k=>ckey(CB.cards[k])),miss=ks.filter(k=>!have.has(k));
+    if(miss.length===1)want.set(miss[0],(want.get(miss[0])||0)+10+c[5]/1000);else if(miss.length===2)miss.forEach(m=>want.set(m,(want.get(m)||0)+1))}
+   let best=null,bs=0;for(const c of op.response.data.candidates){const r=objRef(c);if(!r)continue;const sc=want.get(ckey(r.name))||0;if(sc>bs){bs=sc;best=c}}
+   if(best&&send({type:'select',data:{choiceIds:[best.id]}}))return true}}
+ // the human is about to complete a combo: counter that spell if possible
+ if(DC[ME].length&&t==='Priority'&&op.response.type==='exactChoices'&&G1.stack.length){const top=G1.stack.at(-1);
+  if(top.controller===ME&&top.kind?.type==='Spell'){const so=o1(top.id);
+   if(so&&so.name&&completesHumanCombo(so.name,G1)){const c=op.response.data.choices.find(ch=>{if(surf(ch,'action')[0]?.code!=='castSpell'||surf(ch,'value').some(v=>v.value==='manual'))return false;
+     const r=objRef(ch),ob=r&&o1(+r.reference);return ob&&(ob.abilities||[]).some(ab=>ab.effect?.type==='Counter'&&counterFits(ab.description,so))});
+    if(c&&send({type:'choose',data:{choiceId:c.id}})){flash(`Opponent responds to your combo piece`);return true}}}}
+ return false}
+function showCombos(){if(!CB){toast('Combo data arrives with the next weekly build');return}
+ const on=piecesWhere(G,ME,true),list=DC[ME];
+ openView('Combos in your deck',`${list.length} found · data from Commander Spellbook`,[],[btn('Done',closeView,'go')],'zone');
+ const R=$('viewRow');R.innerHTML=`<div class="cbl">${list.length?list.map(ci=>{const c=CB.combos[ci],ns=comboNames(c),have=ns.filter(n=>on.has(ckey(n))).length;
+  return `<div class="cb${have===ns.length?' ready':''}"><b>${ns.map(n=>`<span class="${on.has(ckey(n))?'h':''}">${esc(n)}</span>`).join(' + ')}</b><small>${esc(comboText(c))}${c[4].length?' · also needs '+esc(c[4].map(k=>CB.tpls[k].toLowerCase()).join(', ')):''} · <a href="https://commanderspellbook.com/combo/${esc(c[0])}/" target="_blank" rel="noopener">how it works</a></small></div>`}).join(''):'<p class="vempty">No known combos — this deck may win another way</p>'}</div>`}
 let stuck=0;
 function aiStep(){snap();if(isMine()||G.waiting_for.type==='GameOver')return refresh();
+ if(aiSteer()){stuck=0;return refresh()}
  let p=null;try{p=E.get_ai_action_proposal(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}
- if(!p){if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+'). Try Engine pick.');stuck=0;return hud()}timer=setTimeout(aiStep,400);return}
+ if(!p){if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+').');stuck=0;return hud()}timer=setTimeout(aiStep,400);return}
  stuck=0;try{const r=E.submit_ai_action_proposal(p.token,p.actor??OP,p.action);lastEv=r?.result?.events||[]}catch(e){toast('AI move rejected: '+(e.message||e))}
  refresh()}
 
@@ -987,6 +1074,7 @@ $('viewRow').addEventListener('scroll',()=>{focusView();$('viewSl').value=$('vie
 $('viewSl').addEventListener('input',e=>{$('viewRow').scrollLeft=+e.target.value});
 $('viewRow').addEventListener('wheel',e=>{e.preventDefault();$('viewRow').scrollLeft+=e.deltaY+e.deltaX},{passive:false});
 $('vhb').onclick=viewHand;
+$('stkT').onclick=()=>{STKAWAY=!STKAWAY;stackUI()};
 let pt=null;
 document.addEventListener('mouseover',e=>{const c=e.target.closest('.card,.sk,.vc');clearTimeout(pt);if(!c||c.closest('#hand')||c.classList.contains('vc')){$('peek').classList.remove('show');return}
  let name=null;if(c.classList.contains('sk')){const it=S.stack.find(i=>i.oid===+c.dataset.oid);name=it?.name}else{const k=byEl(c);name=k&&k.name;if(k&&k.zone==='hand'&&k.owner!=='me')return}
@@ -1018,10 +1106,10 @@ function drawMenu(){const m=$('mn');m.innerHTML='';
  add('Order my triggers',AUTO_ORDER?'Automatic':'Ask me',()=>AUTO_ORDER=!AUTO_ORDER);
  const n=Object.keys(YIELD).length;add('Saved yes/no answers',n?`${n} · tap to clear`:'None',()=>YIELD={});
  add('Hand cards shown',HANDCAP,()=>HANDCAP=HANDCAP===12?9:HANDCAP===9?16:12);
- add('Engine pick this prompt','',()=>{if(G&&isMine())engineFor()});
+ add('Combos in my deck',CB?String(DC[ME].length):'—',()=>{$('mn').style.display='none';showCombos()});
  add('Keys','Space · Enter · ⇧Enter · Ctrl · QQ · L',()=>toast('Space: pass once · Enter: pass the turn (stops if the opponent acts) · Shift+Enter: pass the turn no matter what · hold Ctrl: full control · Ctrl+Shift: toggle full control · Q twice: tap all lands · hold Q + click: tap every land with that name · L: phase strip'));
  add('New game','',()=>location.reload())}
-function size(){const W=innerWidth,H=innerHeight,seat=W<900?60:66;const hw=Math.max(70,Math.min(W*.092,H*.155,170));const cw=Math.max(38,Math.min(W*.068,(H-seat-40-hw*.9)/5.9,120));
+function size(){const W=innerWidth,H=innerHeight,seat=W<900?60:66;const hw=Math.max(70,Math.min(W*.092,H*.155,170));const cw=Math.max(36,Math.min(W*.062,(H-seat-40-hw*.9)/6.3,110));
  const r=document.documentElement.style;r.setProperty('--cw',cw+'px');r.setProperty('--hw',hw+'px');r.setProperty('--seat',seat+'px');r.setProperty('--persp',Math.round(H*1.55)+'px');if(G)render()}
 addEventListener('resize',size);
 $('again').onclick=()=>location.reload();
@@ -1030,11 +1118,12 @@ $('again').onclick=()=>location.reload();
 const stepsEl=$('steps');
 function step(t,cls='run'){const d=document.createElement('div');d.className=cls;d.textContent=t;stepsEl.append(d);return{ok:x=>{d.className='ok';if(x)d.textContent=x},bad:x=>{d.className='bad';d.textContent=x}}}
 const saved=(()=>{try{return JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch{return[]}})();
-$('myDeck').innerHTML=[...saved.map((d,i)=>`<option value="s${i}">${esc(d.name)}</option>`),`<option value="helga">${esc(EMBED.helga.name)}</option>`].join('');
-$('oppDeck').innerHTML=EMBED.opp.map((o,i)=>`<option value="o${i}">${esc(o.name)}</option>`).join('')+saved.map((d,i)=>`<option value="s${i}">${esc(d.name)} (your deck)</option>`).join('');
+$('myDeck').innerHTML=[...saved.map((d,i)=>`<option value="s${i}">${esc(d.name)}</option>`),`<option value="helga">${esc(EMBED.helga.name)}</option>`,...(EMBED.mine||[]).map((d,i)=>`<option value="m${i}">${esc(d.name)}</option>`)].join('');
+$('oppDeck').innerHTML=(EMBED.mine||[]).map((o,i)=>`<option value="m${i}">${esc(o.name)}</option>`).join('')+EMBED.opp.map((o,i)=>`<option value="o${i}">${esc(o.name)}</option>`).join('')+saved.map((d,i)=>`<option value="s${i}">${esc(d.name)} (your deck)</option>`).join('');
 function deckFrom(key){
  if(key==='helga')return{name:'Helga',commander:EMBED.helga.commander,main:EMBED.helga.main};
  if(key[0]==='o'){const o=EMBED.opp[+key.slice(1)];return{name:o.name,commander:o.commander,main:o.main}}
+ if(key[0]==='m'){const o=EMBED.mine[+key.slice(1)];return{name:o.name,commander:o.commander,main:o.main}}
  const d=saved[+key.slice(1)],cm=[],mn=[];
  for(const e of d.cards){if(!e.card||e.section==='side')continue;const n=e.card.name;if(e.card.img){IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
   for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
@@ -1051,6 +1140,7 @@ async function boot(){
   try{cache=await caches.open('tt-engine');res=await cache.match(key)}catch{}const fromCache=!!res;
   if(!res){res=await fetch('engine/card-data.json');if(!res.ok)throw new Error('HTTP '+res.status);if(cache){try{await cache.put(key,res.clone());(await cache.keys()).forEach(k=>{if(!k.url.endsWith(key))cache.delete(k)})}catch{}}}
   let txt=await res.text();bar.style.width='70%';await sleep(30);const n=E.load_card_database(txt);txt=null;s.ok(`${Number(n).toLocaleString()} cards${fromCache?' (cached)':''}`)}catch(e){s.bad('Card data: '+(e.message||e));return}
+ s=step('Combo data');const nc=await loadCombos();nc?s.ok(`${nc.toLocaleString()} combos from Commander Spellbook`):s.ok('Combo data not built yet — arrives with the next weekly build');
  bar.style.width='100%';const b=$('startB');b.disabled=false;b.textContent='Start game';b.onclick=start}
 function start(){
  const me=deckFrom($('myDeck').value),op=deckFrom($('oppDeck').value);AI=$('aiLvl').value;
@@ -1062,10 +1152,11 @@ function start(){
  const br=AI==='CEDH'?{bracket_tier:'cedh'}:{};
  let r0;try{r0=E.initialize_game({player:{main_deck:a.out,commander:ac.out,sideboard:[],...br},opponent:{main_deck:o.out,commander:oc.out,sideboard:[],...br},ai_decks:[],ai_difficulties:[AI]},Math.floor(Math.random()*1e9),fmt,{match_type:'Bo1',loop_detection:{type:'Interactive'}},2,first);if(r0&&r0.error)throw new Error((r0.reasons||[]).join('; ')||r0.error)}
  catch(e){step('Could not start: '+(e.message||e),'bad');return}
+ DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
  P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:'Opponent';P.me.name='You';
  $('intro').classList.remove('show');$('seats').innerHTML='';refresh()}
 apbSync();size();
-const probe=new Image();probe.onload=()=>{imgOK=true;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
+const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
 window.__tt={get G(){return G},get VI(){return VI},get S(){return S},refresh,engineFor,choose,submit};
 boot();
 
