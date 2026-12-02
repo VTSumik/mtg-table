@@ -407,18 +407,12 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 #viewSl::-moz-range-thumb{width:64px;height:26px;border-radius:999px;background:#d9d6cc;border:2px solid #fff}
 .back .bkimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .back:has(.bkimg)::after,.back:has(.bkimg)::before{display:none!important}
-#pool{gap:14px!important;align-items:flex-end}
-#pool .mp{position:relative;display:grid;place-items:center;width:34px;height:34px;animation:pin .35s cubic-bezier(.2,1.4,.4,1)}
-#pool .mp i{font-size:28px;line-height:1}
-#pool .mp b{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font:800 14px Inter;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill}
-#pool .mp.w i{color:#fff4cf;filter:drop-shadow(0 0 6px #ffe9a3) drop-shadow(0 0 2px #fff)}
-#pool .mp.u i{color:#8fd3ff;filter:drop-shadow(0 0 6px #4fb4ff)}
-#pool .mp.b i{color:#d7c9e6;filter:drop-shadow(0 0 6px #9b7bc4) drop-shadow(0 1px 2px #000)}
-#pool .mp.r i{color:#ff9b7a;filter:drop-shadow(0 0 6px #ff5a32)}
-#pool .mp.g i{color:#8fe39a;filter:drop-shadow(0 0 6px #3fbf5a)}
-#pool .mp.c i{color:#d9dde2;filter:drop-shadow(0 0 6px #aab3bb)}
-#pool .mp.sp{padding:0 4px;border-radius:10px;background:radial-gradient(ellipse at 50% 60%,rgba(240,180,76,.22),transparent 70%);box-shadow:0 0 0 1.5px rgba(240,180,76,.65),0 0 14px rgba(240,180,76,.35)}
-#pool .mp em{position:absolute;top:-8px;right:-6px;font:normal 800 11px Inter;color:var(--amber);text-shadow:0 0 6px rgba(240,180,76,.8)}
+#pool{gap:10px!important;align-items:flex-end}
+#pool .mp{position:relative;display:grid;place-items:center;width:22px;height:22px;animation:pin .3s cubic-bezier(.2,1.3,.4,1)}
+#pool .mp i{font-size:19px;line-height:1;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.9))}
+#pool .mp b{position:absolute;right:-9px;bottom:-5px;font:700 11px/1 Inter;color:#fff;text-shadow:0 0 2px #000,0 1px 2px #000,0 0 1px #000;letter-spacing:-.02em}
+#pool .mp.w i{color:#f6eecf}#pool .mp.u i{color:#7cc4f2}#pool .mp.b i{color:#cdbfd9}#pool .mp.r i{color:#f2896a}#pool .mp.g i{color:#7fcf8a}#pool .mp.c i{color:#c9ced4}
+#pool .mp em{position:absolute;left:-6px;top:-6px;font:normal 700 9px/1 Inter;color:var(--amber);text-shadow:0 0 2px #000,0 1px 2px #000}
 #pool{pointer-events:auto!important}
 .cbl{display:flex;flex-direction:column;gap:8px;width:min(860px,92vw);max-height:58vh;overflow:auto;text-align:left;margin:0 auto}
 .cb{padding:10px 14px;border-radius:12px;background:#141518;border:1px solid #2a2c30}
@@ -671,7 +665,7 @@ function manaNote(m){const parts=[];const lab=x=>{if(x==null)return'';if(typeof 
  const src=obj(m.source_id);return(src&&!hiddenO(src)?src.name+': ':'')+parts.join(' · ')}
 function drawPool(){const groups=new Map();for(const m of G.players[ME].mana_pool?.mana||[]){const k=MC[m.color]||'c',sp=(m.restrictions||[]).length||(m.grants||[]).length||m.expiry;
   const key=k+'|'+(sp?JSON.stringify([m.restrictions,m.grants,m.expiry,m.source_id]):'');let g=groups.get(key);if(!g){g={k,n:0,sp:!!sp,m};groups.set(key,g)}g.n++}
- const html=[...groups.values()].sort((a,b)=>a.sp-b.sp||'wubrgc'.indexOf(a.k)-'wubrgc'.indexOf(b.k)).map(g=>`<span class="mp ${g.k}${g.sp?' sp':''}" title="${esc(g.sp?manaNote(g.m):'')}"><i class="ms ms-${g.k}"></i><b>${g.n>1||g.sp?g.n:''}</b>${g.sp?'<em>✦</em>':''}</span>`).join('');
+ const html=[...groups.values()].sort((a,b)=>a.sp-b.sp||'wubrgc'.indexOf(a.k)-'wubrgc'.indexOf(b.k)).map(g=>`<span class="mp ${g.k}${g.sp?' sp':''}" title="${esc(g.sp?manaNote(g.m):'')}"><i class="ms ms-${g.k}"></i><b>${g.n>1||g.sp?g.n:''}</b>${g.sp?'<em>◆</em>':''}</span>`).join('');
  const pool=$('pool');if(pool.dataset.h!==html){pool.dataset.h=html;pool.innerHTML=html}}
 
 /* ---------- fx ---------- */
@@ -760,15 +754,15 @@ function marks(){
 let PEND=null;
 function submit(resp,interactionId){
  const id=interactionId||opps()[0]?.interactionId;closeUI();
- let r;try{r=E.submit_interaction_js(ME,{interactionId:id,response:resp})}catch(e){PEND=null;toast('Engine said no: '+(e.message||e));refresh();return}
+ let r;try{r=doI(ME,{interactionId:id,response:resp})}catch(e){PEND=null;toast('Engine said no: '+(e.message||e));refresh();return}
  if(r&&r.status&&r.status!=='applied'){PEND=null;toast('Not accepted: '+(r.rejection?.message||JSON.stringify(r).slice(0,200)))}else commitRec();
  lastEv=r?.result?.events||[];refresh()}
 function choose(c,auto){if(!auto)rec('choose',[c]);submit({type:'choose',data:{choiceId:c.id}})}
 function engineFor(){
- try{if(VI.availability.type==='progressAvailable'&&G.waiting_for.type!=='Priority'){closeUI();const r=E.submit_interaction_js(ME,VI.availability.data.witness);lastEv=r?.result?.events||[];return refresh()}
-  const p=E.get_ai_action_proposal(AI,ME);if(p){closeUI();const r=E.submit_ai_action_proposal(p.token,p.actor??ME,p.action);lastEv=r?.result?.events||[];return refresh()}
+ try{if(VI.availability.type==='progressAvailable'&&G.waiting_for.type!=='Priority'){closeUI();const r=doI(ME,VI.availability.data.witness);lastEv=r?.result?.events||[];return refresh()}
+  const p=E.get_ai_action_proposal(AI,ME);if(p){closeUI();const r=doA(p.actor??ME,p.action);lastEv=r?.result?.events||[];return refresh()}
   toast('Engine has no suggestion here')}catch(e){toast(String(e.message||e))}}
-function cancelCast(){let r;try{r=E.submit_action(ME,{type:'CancelCast'})}catch(e){r={error:String(e.message||e)}}if(r&&(r.error||r.status&&r.status!=='applied'))toast("Can't cancel here");closeUI();refresh()}
+function cancelCast(){let r;try{r=doA(ME,{type:'CancelCast'})}catch(e){r={error:String(e.message||e)}}if(r&&(r.error||r.status&&r.status!=='applied'))toast("Can't cancel here");closeUI();refresh()}
 function passChoice(){const op=opps()[0];if(!op||op.response.type!=='exactChoices')return null;return op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority')}
 function closeUI(){PROMPT=null;$('pb').innerHTML='';$('menu').style.display='none';picked=[];rel={};if(VIEWMODE&&VIEWMODE!=='hand'&&VIEWMODE!=='zone')closeView()}
 function btn(label,fn,cls=''){const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=label;b.onclick=fn;return b}
@@ -795,7 +789,7 @@ function onCardClick(c,ev){
 function setStatus(h,sub){$('status').innerHTML=h+(sub?`<small>${sub}</small>`:'')}
 function waitLabel(){return LOOP?'Looping…':PASS?(PASS.mode==='hard'?'Passing turn ⏩':'Passing turn'):G.active_player===ME?'Resolving…':"Opponent's turn"}
 function hud(){
- const b1=$('b1'),b2=$('b2');b1.onclick=null;b2.onclick=null;b2.style.display='none';b1.className='btn go';b1.disabled=false;$('pb').innerHTML='';
+ const b1=$('b1'),b2=$('b2');b1.onclick=null;b2.onclick=null;b2.style.display='none';b1.style.display='';b1.className='btn go';b1.disabled=false;$('pb').innerHTML='';
  const my=S.active==='me';
  if(S.over){const w=G.waiting_for.data?.winner;setStatus(w===ME?'You win':w==null?'Draw':'You lose');b1.textContent='Game over';b1.disabled=true;return}
  if(!isMine()){setStatus(my?'Your turn':"Opponent's turn",`Round ${S.turn} · ${PH[S.phase]}`);b1.className='btn';b1.textContent=waitLabel();b1.disabled=true;return}
@@ -803,7 +797,7 @@ function hud(){
  if(!op){setStatus(human(t));b1.textContent='Continue';b1.onclick=engineFor;return}
  if(t==='Priority'){const p=passChoice(),top=G.stack.at(-1);
   const n=G.stack.length;setStatus(n?`${esc(S.stack.at(-1).name)}${S.stack.at(-1).kind==='ab'?' ability':''} on the stack`:my?'Your turn':"Opponent's turn",n?'You have priority — respond, or resolve':`Round ${S.turn} · ${PH[S.phase]}${FC||fcHold?' · full control':''}`);
-  b1.textContent=n?'Resolve':my?(S.phase<4?'To combat':S.phase===4?'Next':'End turn'):'Pass';b1.onclick=()=>p&&choose(p);
+  b1.textContent=n?'Resolve':'Next';b1.onclick=()=>p&&choose(p);
   if(n>1&&top.controller===ME){b2.style.display='';b2.textContent='Resolve all';b2.onclick=()=>{RA=true;p&&choose(p,true)}}
   const loose=op.response.data.choices.filter(c=>!objRef(c)&&c!==p);loose.forEach(c=>$('pb').append(btn(choiceLabel(c),()=>choose(c))));return}
  b1.className='btn';b1.style.display='';
@@ -877,7 +871,7 @@ function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed'
  const pv=(d.preview||[]).at(-1),per=pv?.entries?.length?pv.entries.map(e=>`${e.amount>0?'+':''}${e.amount} ${e.family}`).join(' · '):'';
  const cl=opps()[0]?.response.data.candidates||[];
  const pins=(d.points||[]).filter(p=>!p.readOnly).map(p=>{let ids=p.candidateIds;if(p.kind==='mayChoice'){const y=ids.find(id=>{const x=cl.find(q=>q.id===id);return x&&x.surfaces.some(s=>s.type==='value'&&(s.data.value==='true'||/yes|accept/i.test(s.data.value)))});ids=[y||ids[0]]}else ids=ids.slice(0,Math.max(p.min,1));return{group:p.group,choiceIds:ids,amounts:[]}});
- const send=dec=>{closeUI();let r;try{r=E.submit_interaction_js(ME,{interactionId:opps()[0].interactionId,response:{type:'shortcut',data:{decision:dec,pins}}})}catch(e){r={status:String(e)}}
+ const send=dec=>{closeUI();let r;try{r=doI(ME,{interactionId:opps()[0].interactionId,response:{type:'shortcut',data:{decision:dec,pins}}})}catch(e){r={status:String(e)}}
   if(r&&r.status!=='applied')toast("The engine couldn't take this loop as offered — tap Not now, then use ⟳ Repeat loop");else lastEv=r?.result?.events||[];refresh()};
  const mega=btn('',()=>send({type:'fixed',data:{iterations:v}}),'mega');const upd=()=>mega.textContent=`⟳ Repeat × ${v}`;upd();
  const step=(l,n)=>btn(l,()=>{v=Math.max(mn,Math.min(mx,v+n));upd()},'xs');
@@ -905,7 +899,7 @@ function peekShow(name){$('peek').innerHTML=faceHTML(name);$('peek').classList.a
 const HIST=[],HB=[];let LOOPK=0,LOOP=null;
 function sigC(c){return c?c.surfaces.map(x=>x.type==='action'?x.data.code:x.type==='object'?'o:'+x.data.name:x.type==='player'?'p:'+(x.data.seat===ME?'me':'op'):x.type==='value'?'v:'+x.data.role+'='+x.data.value:x.type==='mana'?'m:'+x.data.symbols.join(''):'').filter(Boolean).join('|'):''}
 function boardSig(){return G.battlefield.map(obj).filter(o=>o&&o.controller===ME&&!o.is_token).map(o=>o.name+(o.tapped?'*':'')).sort().join('|')}
-function rec(k,cs,v){if(LOOP||!G)return;PEND={h:JSON.stringify({t:G.waiting_for.type,k,s:cs.map(sigC),v}),b:boardSig()}}
+function rec(k,cs,v){if(LOOP||!G)return;PEND={h:JSON.stringify({t:G.waiting_for.type,k,s:cs.map(sigC),v,d:G.stack.length}),b:boardSig()}}
 function commitRec(){if(!PEND)return;HIST.push(PEND.h);HB.push(PEND.b);PEND=null;if(HIST.length>300){HIST.shift();HB.shift()}
  LOOPK=0;for(let k=2;k<=30&&2*k<=HIST.length;k++){let ok=true;for(let i=1;i<=k;i++)if(HIST[HIST.length-i]!==HIST[HIST.length-i-k]){ok=false;break}
   if(ok&&HB[HB.length-k]===HB[HB.length-2*k]&&HIST.slice(-k).some(h=>!/passPriority|tapLandForMana/.test(h))){LOOPK=k;break}}drawLoopBtn()}
@@ -925,11 +919,31 @@ function applyStep(st,op){if(G.waiting_for.type!==st.t)return false;
   submit(st.k==='mana'?{type:'manaGroups',data:{choiceIds:used,count:1}}:{type:st.k,data:{choiceIds:used}});return true}
  return false}
 function runLoop(){snap();if(!LOOP||!isMine())return refresh();const op=opps()[0];if(!op)return stopLoop('Loop stopped: nothing to do');
+ {const st=LOOP.steps[LOOP.i];if(G.waiting_for.type==='Priority'&&st.d!=null&&G.stack.length>st.d&&passChoice()&&LOOP.miss++<40)return choose(passChoice(),true)}
  if(applyStep(LOOP.steps[LOOP.i],op)){LOOP.miss=0;if(++LOOP.i>=LOOP.steps.length){LOOP.i=0;LOOP.iter++;drawLoopBtn();if(LOOP&&LOOP.iter>=LOOP.max)stopLoop(null)}return}
  if(G.waiting_for.type==='Priority'&&passChoice()&&LOOP.miss++<8)return choose(passChoice(),true);
  stopLoop(`Loop stopped: step ${LOOP.i+1} of ${LOOP.steps.length} isn't possible anymore`)}
 
 /* ---------- main loop ---------- */
+/* ---------- background engine: AI thinks off the main thread ---------- */
+let VER=0;const WK={w:null,ready:false,ver:-1,seq:0,pending:null,failed:false};
+function wkStart(){if(WK.failed)return;try{const w=new Worker('engine-worker.js',{type:'module'});WK.w=w;WK.ready=false;WK.ver=-1;
+ w.onmessage=e=>{const m=e.data;if(m.type==='ready')WK.ready=true;else if(m.type==='fail'){WK.failed=true;WK.w=null;WK.ready=false}else if(m.type==='think'&&WK.pending&&WK.pending.id===m.id){const p=WK.pending;WK.pending=null;p.res(m)}};
+ w.onerror=()=>{WK.failed=true;WK.w=null;WK.ready=false}}catch{WK.failed=true;WK.w=null}}
+function wkPost(m){if(WK.w&&WK.ready&&WK.ver>=0&&WK.ver+1===m.ver){WK.w.postMessage(m);WK.ver=m.ver}else WK.ver=-1}
+function doI(actor,sub){const r=E.submit_interaction_js(actor,sub);if(r?.status==='applied'){VER++;wkPost({op:'i',actor,sub,ver:VER})}return r}
+function doA(actor,action){const r=E.submit_action(actor,action);if(r?.status==='applied'){VER++;wkPost({op:'a',actor,action,ver:VER})}return r}
+const LIMIT={VeryEasy:2500,Easy:2500,Medium:3500,Hard:5000,VeryHard:6500,CEDH:8000};
+async function wkThink(){if(!WK.w||!WK.ready)return null;
+ if(WK.ver!==VER){WK.w.postMessage({op:'sync',state:E.export_game_state_json(),ver:VER});WK.ver=VER}
+ const id=++WK.seq,ms=LIMIT[AI]||4000;
+ const r=await new Promise(res=>{WK.pending={id,res};setTimeout(()=>{if(WK.pending&&WK.pending.id===id){WK.pending=null;res({timeout:true})}},ms)});
+ if(r.timeout){try{WK.w.terminate()}catch{}WK.w=null;WK.ready=false;WK.ver=-1;setTimeout(wkStart,30);return r}
+ if(r.stale)WK.ver=-1;return r}
+function aiFallback(){let s1;try{s1=E.get_viewer_snapshot_js(OP)}catch{return false}const v1=s1.viewerInteraction,op=v1?.opportunities?.[0];if(!op)return false;
+ if(op.response.type==='exactChoices'){const pc=op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority');if(pc){const r=doI(OP,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:pc.id}}});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}}
+ if(v1.availability?.type==='progressAvailable'){const r=doI(OP,v1.availability.data.witness);if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}
+ return false}
 function snap(){SNAP=E.get_viewer_snapshot_js(ME);G=SNAP.state.state;VI=SNAP.viewerInteraction}
 let lastRender=0,lastTurnKey='';
 function refresh(){
@@ -948,7 +962,7 @@ function refresh(){
   const pc=passChoice(),t=G.waiting_for.type,op=opps()[0];
   if(op&&t==='OrderTriggers'&&AUTO_ORDER&&op.response.type==='schema'){const ids=op.response.data.candidates.map(c=>c.id);timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:ids}}),0);return}
   if(op&&t==='OptionalEffectChoice'){const k=ctxName(),a=k&&YIELD[k];if(a){const c=op.response.data.choices.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value===a));if(c){timer=setTimeout(()=>choose(c,true),40);return}}}
-  if(op&&t==='ManaPayment'){let pr=null;try{pr=E.get_ai_action_proposal(AI,ME)}catch{}if(pr){timer=setTimeout(()=>{try{const r=E.submit_ai_action_proposal(pr.token,pr.actor??ME,pr.action);lastEv=r?.result?.events||[]}catch(e){toast(String(e.message||e))}refresh()},0);return}}
+  if(op&&t==='ManaPayment'){let pr=null;try{pr=E.get_ai_action_proposal(AI,ME)}catch{}if(pr){timer=setTimeout(()=>{try{const r=doA(pr.actor??ME,pr.action);lastEv=r?.result?.events||[]}catch(e){toast(String(e.message||e))}refresh()},0);return}}
   if(op&&op.response.type==='schema'){const sp=op.response.data.spec,cs=op.response.data.candidates,mx=sp.data?.constraint?.data?.max,mn=sp.data?.constraint?.data?.min;
    if(sp.type==='select'&&mx===0){timer=setTimeout(()=>submit({type:'select',data:{choiceIds:[]}}),0);return}
    if(sp.type==='select'&&mn!=null&&mn>=cs.length&&cs.length){timer=setTimeout(()=>submit({type:'select',data:{choiceIds:cs.map(c=>c.id)}}),0);return}
@@ -996,12 +1010,19 @@ function counterFits(desc,topObj){desc=desc||'';if(!/counter target/i.test(desc)
  if(/counter target spell/i.test(desc))return true;if(/noncreature/i.test(desc))return!ts.includes('Creature');
  if(/instant or sorcery|instant, or sorcery/i.test(desc))return ts.includes('Instant')||ts.includes('Sorcery')||(/enchantment/i.test(desc)&&ts.includes('Enchantment'));
  if(/creature spell/i.test(desc))return ts.includes('Creature');return false}
-function aiSteer(){if(!CB)return false;let s1;try{s1=E.get_viewer_snapshot_js(OP)}catch{return false}
+function aiSteer(){const wt=G.waiting_for.type,top=G.stack.at(-1);
+ if(!/PayCost|Discard|Search|Dig|Tutor|Library/i.test(wt)&&!(CB&&DC[ME].length&&wt==='Priority'&&top&&top.controller===ME))return false;
+ let s1;try{s1=E.get_viewer_snapshot_js(OP)}catch{return false}
  const G1=s1.state.state,v1=s1.viewerInteraction;if(!(v1&&v1.canSubmit&&v1.authorizedSubmitters.includes(OP)))return false;
  const op=v1.opportunities[0];if(!op)return false;const t=G1.waiting_for.type,o1=id=>G1.objects[id]||G1.objects[String(id)];
- const send=resp=>{try{const r=E.submit_interaction_js(OP,{interactionId:op.interactionId,response:resp});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}catch{}return false};
+ const send=resp=>{try{const r=doI(OP,{interactionId:op.interactionId,response:resp});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}catch{}return false};
+ if(op.response.type==='schema'&&op.response.data.spec.type==='select'&&/PayCost|Discard/i.test(t)){const cs=op.response.data.candidates,need=G1.waiting_for.data?.count??op.response.data.spec.data?.constraint?.data?.max??1;
+  const by={};cs.forEach(c=>{const r=objRef(c);const n=r?.name||'';(by[n]=by[n]||[]).push(c)});
+  const groups=Object.values(by).sort((a,b)=>b.length-a.length);let pick=[];
+  if(groups[0]&&groups[0].length>=need)pick=groups[0].slice(0,need);else{const lands=cs.filter(c=>{const r=objRef(c),o=r&&o1(+r.reference);return o&&types(o).includes('Land')});pick=[...lands,...cs.filter(c=>!lands.includes(c))].slice(0,need)}
+  if(pick.length&&send({type:'select',data:{choiceIds:pick.map(c=>c.id)}}))return true}
  // tutors and digs: take the missing piece of the AI's closest combo
- if(DC[OP].length&&op.response.type==='schema'&&op.response.data.spec.type==='select'&&/Search|Dig|Tutor|Library/i.test(t)){
+ if(CB&&DC[OP].length&&op.response.type==='schema'&&op.response.data.spec.type==='select'&&/Search|Dig|Tutor|Library/i.test(t)){
   const sp=op.response.data.spec.data,mx=sp.constraint?.data?.max??1,mn=sp.constraint?.data?.min??0;
   if(mx>=1&&mn<=1){const have=piecesWhere(G1,OP,true),want=new Map();
    for(const ci of DC[OP].slice(0,200)){const c=CB.combos[ci],ks=c[1].map(k=>ckey(CB.cards[k])),miss=ks.filter(k=>!have.has(k));
@@ -1009,7 +1030,7 @@ function aiSteer(){if(!CB)return false;let s1;try{s1=E.get_viewer_snapshot_js(OP
    let best=null,bs=0;for(const c of op.response.data.candidates){const r=objRef(c);if(!r)continue;const sc=want.get(ckey(r.name))||0;if(sc>bs){bs=sc;best=c}}
    if(best&&send({type:'select',data:{choiceIds:[best.id]}}))return true}}
  // the human is about to complete a combo: counter that spell if possible
- if(DC[ME].length&&t==='Priority'&&op.response.type==='exactChoices'&&G1.stack.length){const top=G1.stack.at(-1);
+ if(CB&&DC[ME].length&&t==='Priority'&&op.response.type==='exactChoices'&&G1.stack.length){const top=G1.stack.at(-1);
   if(top.controller===ME&&top.kind?.type==='Spell'){const so=o1(top.id);
    if(so&&so.name&&completesHumanCombo(so.name,G1)){const c=op.response.data.choices.find(ch=>{if(surf(ch,'action')[0]?.code!=='castSpell'||surf(ch,'value').some(v=>v.value==='manual'))return false;
      const r=objRef(ch),ob=r&&o1(+r.reference);return ob&&(ob.abilities||[]).some(ab=>ab.effect?.type==='Counter'&&counterFits(ab.description,so))});
@@ -1021,11 +1042,17 @@ function showCombos(){if(!CB){toast('Combo data arrives with the next weekly bui
  const R=$('viewRow');R.innerHTML=`<div class="cbl">${list.length?list.map(ci=>{const c=CB.combos[ci],ns=comboNames(c),have=ns.filter(n=>on.has(ckey(n))).length;
   return `<div class="cb${have===ns.length?' ready':''}"><b>${ns.map(n=>`<span class="${on.has(ckey(n))?'h':''}">${esc(n)}</span>`).join(' + ')}</b><small>${esc(comboText(c))}${c[4].length?' · also needs '+esc(c[4].map(k=>CB.tpls[k].toLowerCase()).join(', ')):''} · <a href="https://commanderspellbook.com/combo/${esc(c[0])}/" target="_blank" rel="noopener">how it works</a></small></div>`}).join(''):'<p class="vempty">No known combos — this deck may win another way</p>'}</div>`}
 let stuck=0;
-function aiStep(){snap();if(isMine()||G.waiting_for.type==='GameOver')return refresh();
+let AIBUSY=false;
+async function aiStep(){if(AIBUSY)return;snap();if(isMine()||G.waiting_for.type==='GameOver')return refresh();
  if(aiSteer()){stuck=0;return refresh()}
- let p=null;try{p=E.get_ai_action_proposal(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}
- if(!p){if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+').');stuck=0;return hud()}timer=setTimeout(aiStep,400);return}
- stuck=0;try{const r=E.submit_ai_action_proposal(p.token,p.actor??OP,p.action);lastEv=r?.result?.events||[]}catch(e){toast('AI move rejected: '+(e.message||e))}
+ let act=null;
+ if(!WK.failed&&(!WK.w||!WK.ready)){if(!WK.w)wkStart();timer=setTimeout(aiStep,250);return}   // background engine still starting
+ if(WK.w&&WK.ready){AIBUSY=true;let r=await wkThink();for(let k=0;k<2&&r&&r.stale;k++)r=await wkThink();AIBUSY=false;
+  if(!r||r.timeout||r.stale){if(!aiFallback()){let p=null;try{p=E.get_ai_action_proposal('VeryEasy',OP)}catch{}if(p){const x=doA(p.actor??OP,p.action);lastEv=x?.result?.events||[]}}return refresh()}
+  if(r.action)act={action:r.action,actor:r.actor??OP}}
+ else if(WK.failed){let p=null;try{p=E.get_ai_action_proposal(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}if(p)act={action:p.action,actor:p.actor??OP}}
+ if(!act){if(aiFallback())return refresh();if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+').');stuck=0;return hud()}timer=setTimeout(aiStep,400);return}
+ stuck=0;try{const r=doA(act.actor,act.action);if(r?.status!=='applied'){if(!aiFallback())toast('AI move rejected')}else lastEv=r.result?.events||[]}catch(e){toast('AI move rejected: '+(e.message||e))}
  refresh()}
 
 /* ---------- quick mana: Q twice taps everything, hold Q + click taps the same land name ---------- */
@@ -1033,7 +1060,7 @@ let QHELD=false,lastQ=0;
 function tapWhere(pred,limit=60){if(!isMine())return;let n=0;
  for(;n<limit;n++){snap();const op=opps()[0];if(!op||op.response.type!=='exactChoices')break;
   const c=op.response.data.choices.find(c=>{if(surf(c,'action')[0]?.code!=='tapLandForMana')return false;const r=objRef(c);return r&&pred(obj(+r.reference))});if(!c)break;
-  try{const r=E.submit_interaction_js(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:c.id}}});if(r?.status!=='applied')break}catch{break}}
+  try{const r=doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:c.id}}});if(r?.status!=='applied')break}catch{break}}
  if(n){sfx('tap');refresh()}}
 const tapAllNamed=name=>tapWhere(o=>o&&o.name===name);
 
@@ -1154,10 +1181,10 @@ function start(){
  catch(e){step('Could not start: '+(e.message||e),'bad');return}
  DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
  P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:'Opponent';P.me.name='You';
- $('intro').classList.remove('show');$('seats').innerHTML='';refresh()}
+ $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;wkStart();refresh()}
 apbSync();size();
 const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
-window.__tt={get G(){return G},get VI(){return VI},get S(){return S},refresh,engineFor,choose,submit};
+window.__tt={get E(){return E},get WK(){return {ready:WK.ready,ver:WK.ver,VER,failed:WK.failed}},get G(){return G},get VI(){return VI},get S(){return S},refresh,engineFor,choose,submit};
 boot();
 
 </script>
