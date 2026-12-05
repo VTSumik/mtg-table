@@ -612,6 +612,15 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .pc .btn{width:100%;justify-content:center}
 .srcb{font:800 8.5px/1 var(--sans,Manrope,system-ui);letter-spacing:.04em;color:#cfd8ff;background:#1d2a5c;border:1px solid #33468f;border-radius:4px;padding:3px 4px}
 .pc .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;box-sizing:border-box;font-size:13px}.pc .btn .foilic{width:12px;height:12px}.pc .btn.on{background:rgba(240,179,90,.08);color:var(--amber);border-color:var(--amber)}
+
+/* --- v20 --- */
+.sico.noico{display:none}
+/* each card keeps its own layers, so a covered card's buttons can't show through the card on top */
+.tl{isolation:isolate}
+.gridv.compact .flip{top:3px!important;bottom:auto!important;left:auto;right:44px;transform:none;width:21px!important;height:21px!important;border-width:1px;opacity:0}
+.gridv.compact .flip svg{width:11px;height:11px}.gridv.compact .tl:hover .flip{opacity:1}
+/* prices start at the left edge of their button */
+.pv{justify-content:flex-start!important;padding-left:2px}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1077,7 +1086,7 @@ function ckBuy(es){navigator.clipboard.writeText(es.filter(e=>e.card).map(e=>`${
 
 /* ---------- right-click menu (and the ⋮ button on touch) ---------- */
 const SRC='<span class="srcb" aria-label="TCGplayer">TCG</span>';
-const FOILIC='<svg class="foilic" viewBox="0 0 24 24" aria-label="Foil" role="img"><path d="M12 2l2.6 6.9L22 12l-7.4 3.1L12 22l-2.6-6.9L2 12l7.4-3.1z" fill="url(#foilg)"/></svg>';
+const FOILIC='<svg class="foilic" viewBox="0 0 24 24" aria-label="Foil" role="img"><path d="M12 1.5C12.7 7.6 16.4 11.3 22.5 12 16.4 12.7 12.7 16.4 12 22.5 11.3 16.4 7.6 12.7 1.5 12 7.6 11.3 11.3 7.6 12 1.5Z" fill="url(#foilg)"/></svg>';
 const FLIPSVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg>';
 let CTX=null;
 function ctxShow(x,y,model){CTX=model;let M=$('ctx');if(!M){M=document.createElement('div');M.id='ctx';M.className='ctx';M.setAttribute('role','menu');document.body.appendChild(M)}
@@ -1428,8 +1437,14 @@ let SETICON={};loadSets().then(l=>l.forEach(x=>SETICON[x.code]=x.icon));
 const SVGTXT={};
 const setIcon=(code,rar)=>`<span class="sico rr r-${esc(rar||'common')}" data-seticon="${esc(code)}" aria-hidden="true">${SVGTXT[code]||''}</span>`;
 async function hydrateSetIcons(){for(const el of document.querySelectorAll('[data-seticon]:empty')){const code=el.dataset.seticon,url=SETICON[code]||`https://svgs.scryfall.io/sets/${code}.svg`;
-  if(SVGTXT[code]===undefined){try{const r=await fetch(url);const t=await r.text();SVGTXT[code]=/<svg[\s>]/.test(t)?t.replace(/<\?xml[^>]*>/,'').replace(/<svg/,'<svg aria-hidden="true" focusable="false"'):''}catch(e){SVGTXT[code]=`<img alt="" src="${url}">`}}
-  document.querySelectorAll(`[data-seticon="${CSS.escape(code)}"]:empty`).forEach(x=>x.innerHTML=SVGTXT[code])}}
+  if(SVGTXT[code]===undefined){SVGTXT[code]='';try{const r=await fetch(url);const ct=r.headers.get('content-type')||'';if(!r.ok||!/svg/.test(ct))throw 0;
+    const doc=new DOMParser().parseFromString(await r.text(),'image/svg+xml'),svg=doc.documentElement;
+    if(svg.nodeName!=='svg'||doc.querySelector('parsererror'))throw 0;
+    svg.querySelectorAll('script,style,foreignObject,a,image,use[href^="http"]').forEach(n=>n.remove());
+    [...svg.querySelectorAll('*')].concat(svg).forEach(n=>[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||a.name==='style'||a.name==='class')n.removeAttribute(a.name)}));
+    svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.removeAttribute('width');svg.removeAttribute('height');
+    SVGTXT[code]=new XMLSerializer().serializeToString(svg)}catch(e){SVGTXT[code]=''}}
+  document.querySelectorAll(`[data-seticon="${CSS.escape(code)}"]:empty`).forEach(x=>{if(SVGTXT[code])x.innerHTML=SVGTXT[code];else x.classList.add('noico')})}}
 function advOpen(){let O=$('adv');if(!O){O=document.createElement('div');O.id='adv';O.className='ovl';document.body.appendChild(O)}
  const ops=id=>`<select class="sel" id="${id}o">${[['=','Equals'],['<','Less than'],['<=','At most'],['>','Greater than'],['>=','At least'],['!=','Not']].map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input class="tagin" id="${id}" inputmode="numeric">`;
  const cols=id=>`<div class="cks">${'WUBRGC'.split('').map(c=>`<label class="ctog" title="${COL[c]}"><input type="checkbox" data-${id}="${c}" aria-label="${COL[c]}"><i class="ms ms-${c.toLowerCase()} ms-cost"></i></label>`).join('')}</div>`;
