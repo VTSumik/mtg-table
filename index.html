@@ -505,8 +505,8 @@ let imgOK=false,muted=false;
 
 /* ---------- settings ---------- */
 const ST=(()=>{try{return JSON.parse(localStorage.getItem('tt.play')||'{}')}catch{return{}}})();
-let SPEED=ST.speed??1,AUTO_ORDER=ST.order??true,YIELD=ST.yield||{},autoPass=ST.auto??true,FC=false,fcHold=false,PASS=null,RA=false,lastEv=[],timer=0;
-function save(){try{localStorage.setItem('tt.play',JSON.stringify({speed:SPEED,order:AUTO_ORDER,yield:YIELD,auto:autoPass,perf:PERF.on}))}catch{}}
+let SPEED=ST.speed??1,ORDMODE=ST.order===false?'ask':typeof ST.order==='string'?ST.order:'remember',ORD=ST.ord||{},YIELD=ST.yield||{},autoPass=ST.auto??true,FC=false,fcHold=false,PASS=null,RA=false,lastEv=[],timer=0;
+function save(){try{localStorage.setItem('tt.play',JSON.stringify({speed:SPEED,order:ORDMODE,ord:ORD,yield:YIELD,auto:autoPass,perf:PERF.on}))}catch{}}
 
 /* ---------- view model (shape the prototype renderer expects) ---------- */
 const P={me:{name:'You',life:40,cd:{},rc:'#b9a3d6',pg:'radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 55%,#1b1220)'},
@@ -830,13 +830,13 @@ function marks(){
  document.querySelectorAll('.pile.play').forEach(p=>p.classList.remove('play'));
  if(prio)for(const ref of Object.keys(byRef)){const c=S.cards.find(x=>x.oid===+ref);if(!c||!['gy','exile'].includes(c.zone)||!castable(+ref))continue;const z=pileEl(c.owner,c.zone);if(z)z.classList.add('play')}}
 function castable(id){return(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'&&a!=='passPriority'})}
-let PEND=null;
+
 async function submit(resp,interactionId){
- if(BUSY)return;const id=interactionId||opps()[0]?.interactionId;closeUI();
- let r;try{r=await doI(ME,{interactionId:id,response:resp})}catch(e){PEND=null;toast('Engine said no: '+(e.message||e));refresh();return}
- if(r&&r.status&&r.status!=='applied'){PEND=null;toast('Not accepted: '+(r.rejection?.message||JSON.stringify(r).slice(0,200)))}else commitRec();
+ if(BUSY)return;if(G?.waiting_for.type==='OrderTriggers'&&resp.type==='sequence'){const o=opps()[0];if(o?.response.type==='schema')rememberOrder(o.response.data.candidates,resp.data.choiceIds)}const id=interactionId||opps()[0]?.interactionId;closeUI();
+ let r;try{r=await doI(ME,{interactionId:id,response:resp})}catch(e){toast('Engine said no: '+(e.message||e));refresh();return}
+ if(r&&r.status&&r.status!=='applied')toast('Not accepted: '+(r.rejection?.message||JSON.stringify(r).slice(0,200)));
  lastEv=r?.result?.events||[];refresh()}
-function choose(c,auto){if(!auto)rec('choose',[c]);submit({type:'choose',data:{choiceId:c.id}})}
+function choose(c,auto){submit({type:'choose',data:{choiceId:c.id}})}
 async function engineFor(){if(BUSY)return;
  try{if(VI.availability.type==='progressAvailable'&&G.waiting_for.type!=='Priority'){closeUI();const r=await doI(ME,VI.availability.data.witness);lastEv=r?.result?.events||[];return refresh()}
   const p=await propose(AI,ME);if(p){closeUI();const r=await doA(p.actor??ME,p.action);lastEv=r?.result?.events||[];return refresh()}
@@ -918,12 +918,12 @@ function drawPrompt(op,t){
   setStatus('Loop result',`How many times should the loop count? You agreed to up to ${d.max}.${ax?' ('+esc(human(ax)).toLowerCase()+')':''}`);
   [...new Set([10,20,50,100,d.max].filter(n=>n>=d.min&&n<=d.max))].forEach(n=>pb.append(btn(n===d.max?`All ${n}`:String(n),()=>submit({type:'number',data:{value:n}}),n===Math.min(20,d.max)?'go':'')));return}
  if(spec.type==='number'){const d=spec.data;let v=d.max;const isX=/XValue/.test(t);b1.style.display='none';
-  const pay=btn('',()=>{rec('number',[],v);submit({type:'number',data:{value:v}})},'go xpay');const upd=()=>pay.textContent=isX?`Pay · X = ${v}`:`Choose ${v}`;upd();
+  const pay=btn('',()=>{submit({type:'number',data:{value:v}})},'go xpay');const upd=()=>pay.textContent=isX?`Pay · X = ${v}`:`Choose ${v}`;upd();
   const step=(l,n)=>btn(l,()=>{v=Math.max(d.min,Math.min(d.max,v+n));upd()},'xs');
   setStatus(isX?'Select a value for X'+(src?' · '+esc(src):''):title,isX?`Your mana covers X up to ${d.max}`:`From ${d.min} to ${d.max}`);
   pb.append(step('−5',-5),step('−',-1),pay,step('+',1),step('+5',5));if(isX)pb.append(btn('Cancel',cancelCast,'dec'));if(src)peekShow(src);return}
  if(spec.type==='manaGroups')return drawMana(title,spec,cands);
- if(spec.type==='shortcut')return drawLoopOffer(spec);
+ if(spec.type==='shortcut'){if(!LOOP){submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}});return}return drawLoopOffer(spec)}
  if(spec.type==='shortcutReply'){setStatus('Opponent proposes a loop shortcut');b1.className='btn go';b1.textContent='Accept';b1.onclick=()=>submit({type:'shortcutReply',data:{reply:{type:'accept'}}});return}
  setStatus(title,'');b1.className='btn go';b1.textContent='Continue';b1.onclick=engineFor}
 function refName(c){const r=objRef(c);if(!r)return'';if(r.name&&r.name!=='Hidden Card')return r.name;const o=obj(+r.reference);return o&&!hiddenO(o)?o.name:''}
@@ -940,12 +940,12 @@ function drawPick(title,spec,cands){
  if(TQ&&TQ.src===wd.source_id&&TQ.sent===curSlot)return;   // already answered this slot; waiting on the engine
  if(TQ){const q=TQ;TQ=null;if(q.src===wd.source_id&&/Target/.test(wf.type)&&q.left>0){
   const nx=q.q.shift(),c=nx!=null&&cands.find(c=>String(objRef(c)?.reference)===String(nx));
-  if(c){TQ=q.q.length||q.left>1?{...q,left:q.left-1,sent:curSlot,t:performance.now()}:{src:q.src,left:0,q:[],sent:curSlot,t:performance.now()};rec('sequence',[c]);setTimeout(()=>submit({type:'sequence',data:{choiceIds:[c.id]}}),0);return}
-  if(nx==null&&min===0){TQ={src:q.src,left:0,q:[],sent:curSlot,t:performance.now()};rec('sequence',[]);setTimeout(()=>submit({type:'sequence',data:{choiceIds:[]}}),0);return}}}
+  if(c){TQ=q.q.length||q.left>1?{...q,left:q.left-1,sent:curSlot,t:performance.now()}:{src:q.src,left:0,q:[],sent:curSlot,t:performance.now()};setTimeout(()=>submit({type:'sequence',data:{choiceIds:[c.id]}}),0);return}
+  if(nx==null&&min===0){TQ={src:q.src,left:0,q:[],sent:curSlot,t:performance.now()};setTimeout(()=>submit({type:'sequence',data:{choiceIds:[]}}),0);return}}}
  if(group>1)max=group;
  const doConf=()=>{const ch=picked.map(id=>cands.find(c=>c.id===id));AIMKEEP=/Target/.test(wf.type);
-  if(group>1&&ch.length){TQ={src:wd.source_id,q:ch.slice(1).map(c=>objRef(c)?.reference),left:group-1,sent:curSlot,t:performance.now()};rec('sequence',[ch[0]]);return submit({type:'sequence',data:{choiceIds:[ch[0].id]}})}
-  rec(seq?'sequence':'select',ch);submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})};
+  if(group>1&&ch.length){TQ={src:wd.source_id,q:ch.slice(1).map(c=>objRef(c)?.reference),left:group-1,sent:curSlot,t:performance.now()};return submit({type:'sequence',data:{choiceIds:[ch[0].id]}})}
+  submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})};
  PK={seq,min,max,cands,conf:null};
  const off=cands.filter(c=>{const r=objRef(c);if(!r||cardEl(r.reference))return false;const o=obj(+r.reference);return!(o&&o.zone==='Battlefield')}),nonObj=cands.filter(c=>!objRef(c));
  const sub=group>1?`Click every target you want (up to ${group}), then Confirm`:(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`);
@@ -1001,7 +1001,7 @@ function drawRel(title,spec,cands){
  const b1=$('b1'),b2=$('b2');b1.style.display='';b2.style.display='';
  const sync_=()=>{const n=Object.keys(rel).length;b1.className=block?'btn blkb':'btn atkb';b1.textContent=n?(block?`Confirm ${n} block${n>1?'s':''}`:`Attack with ${n}`):(block?'No blocks':'No attacks');
   setStatus(block?'Declare blockers':'Declare attackers',block?'Click your creature, then the attacker it blocks':'Click creatures to attack — click again to change target');marks();applyRelClasses()};
- b1.onclick=()=>{rec('rel',[],Object.keys(rel).length);submit({type:'relations',data:{relations:Object.entries(rel).map(([s,t])=>({sourceId:s,targetId:t,group:null}))}})};
+ b1.onclick=()=>{submit({type:'relations',data:{relations:Object.entries(rel).map(([s,t])=>({sourceId:s,targetId:t,group:null}))}})};
  b2.className='btn';b2.textContent=block?'Clear':'Attack all';b2.onclick=()=>{if(block)rel={};else for(const e of d.edges)rel[e.sourceId]=e.targetIds[0];sync_()};
  RL.sync=sync_;sync_()}
 function relClick(ids,ev){const srcC=id=>(byRef[id]||[]).find(c=>RL.edges.some(e=>e.sourceId===c.id));
@@ -1014,7 +1014,7 @@ function applyRelClasses(){if(!RL)return;for(const [src,tg] of Object.entries(re
 function drawMana(title,spec,cands){const d=spec.data,ex=d.escape,opts=cands.filter(c=>c.id!==ex),groups=d.groups||[{group:0}],pick={};
  const grp=c=>surf(c,'mana')[0]?.index??0;
  const lab=c=>{const m=surf(c,'mana')[0],v=surf(c,'value')[0];if(v&&v.value==='life')return'Pay 2 life';const s=(m?.symbols||[]).map(s=>`<i class="ms ms-${manaCls(s)} ms-cost" style="font-size:22px"></i>`).join(' ');return s||choiceLabel(c)};
- const send=ids=>{rec('mana',ids.map(id=>cands.find(c=>c.id===id)));submit({type:'manaGroups',data:{choiceIds:ids,count:1}})};
+ const send=ids=>{submit({type:'manaGroups',data:{choiceIds:ids,count:1}})};
  const bs=opts.map(c=>{const b=btn(lab(c),()=>{if(groups.length<=1)return send([c.id]);pick[grp(c)]=c.id;bs.forEach(x=>x.classList.toggle('go',Object.values(pick).includes(x.dataset.cid)));if(Object.keys(pick).length>=groups.length)send(Object.values(pick))},'mc');b.dataset.cid=c.id;return b});
  setStatus(/Color/.test(G.waiting_for.type)?'Choose a color'+(ctxName()?' · '+esc(ctxName()):''):title,groups.length>1?`One for each of ${groups.length} symbols`:'');
  $('b1').style.display='none';bs.forEach(b=>$('pb').append(b));if(ex)$('pb').append(btn('Cancel',()=>send([ex]),'dec'))}
@@ -1027,7 +1027,7 @@ function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed'
  const mega=btn('',()=>send({type:'fixed',data:{iterations:v}}),'mega');let upd=()=>mega.textContent=`⟳ Instant × ${v}`;upd();
  const step=(l,n)=>btn(l,()=>{v=Math.max(mn,Math.min(mx,n==='max'?mx:v+n));upd()},'xs');
  setStatus('Loop found',(per?`Each repeat: ${esc(per)} · `:'')+(LOOPK?'Instant: the engine skips ahead, new tokens appear at the end of this step · Play it out: repeats it for real, tokens appear as it goes':'Instant: the engine skips ahead — new tokens appear at the end of this step, after you pick how many'));$('b1').style.display='none';
- const real=LOOPK?btn('',()=>{const steps=HIST.slice(-LOOPK).map(x=>JSON.parse(x));LOOP={steps,i:0,iter:0,max:v,miss:0};closeUI();drawLoopBtn();refresh()},'go'):null;const updR=()=>{if(real)real.textContent=`▶ Play it out × ${v}`};const upd0=upd;upd=()=>{upd0();updR()};updR();
+ const real=LOOPK?btn('',()=>{const steps=loopSteps();LOOP={orders:loopOrders(),steps,i:0,iter:0,max:v,miss:0};closeUI();drawLoopBtn();refresh()},'go'):null;const updR=()=>{if(real)real.textContent=`▶ Play it out × ${v}`};const upd0=upd;upd=()=>{upd0();updR()};updR();
  $('pb').append(step('−10',-10),step('−',-1),mega,...(real?[real]:[]),step('+',1),step('+10',10),step('Max','max'),btn('Not now',()=>submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}}),'dec'))}
 
 /* ---------- card browser (prototype view, steadier motion) ---------- */
@@ -1048,22 +1048,78 @@ function openStack(){const n=S.stack.length;if(!n)return;const W=$('viewRow');op
  W.innerHTML='';S.stack.forEach((it,i)=>{const d=document.createElement('div');d.className='vc';d.style.zIndex=i;d.innerHTML=it.kind==='ab'?abHTML(it.name,it.text):faceHTML(it.name);W.append(d)})}
 function peekShow(name){$('peek').innerHTML=faceHTML(name);$('peek').classList.add('show')}
 
-/* ---------- loop recorder ---------- */
-const HIST=[],HB=[];let LOOPK=0,LOOP=null;
+/* ---------- loop recorder ----------
+   Every decision of yours reaches the engine through doI() — clicked, or answered
+   for you (auto-pay, trigger order, saved "may" answers, auto-pass) — so it's recorded
+   there, from the exact prompt it answered, and nothing is left for a replay to guess.
+   Cards are remembered by what they are, not by engine id: name, zone, whose, and
+   which copy counting from the newest. A Saproling made this round, or a creature that
+   died and came back, is a new object to the engine but still the same thing here. */
+const HIST=[];let LOOPK=0,LOOP=null;
 function sigC(c){return c?c.surfaces.map(x=>x.type==='action'?x.data.code:x.type==='object'?'o:'+x.data.name:x.type==='player'?'p:'+(x.data.seat===ME?'me':'op'):x.type==='value'?'v:'+x.data.role+'='+x.data.value:x.type==='mana'?'m:'+x.data.symbols.join(''):'').filter(Boolean).join('|'):''}
+// triggerIndex is just a position in the prompt; the trigger is identified by its card
+const normSig=c=>sigC(c).replace(/\|?v:triggerIndex=\d+/g,'');
 function boardSig(){return G.battlefield.map(obj).filter(o=>o&&o.controller===ME&&!o.is_token).map(o=>o.name+(o.tapped?'*':'')).sort().join('|')}
-function rec(k,cs,v){if(LOOP||!G)return;PEND={h:JSON.stringify({t:G.waiting_for.type,k,s:cs.map(sigC),v,d:G.stack.length}),b:boardSig()}}
-function commitRec(){if(!PEND)return;if(G&&ENGINE_LOOP.includes(G.waiting_for.type)){PEND=null;return}HIST.push(PEND.h);HB.push(PEND.b);PEND=null;if(HIST.length>300){HIST.shift();HB.shift()}
- LOOPK=0;for(let k=2;k<=30&&2*k<=HIST.length;k++){let ok=true;for(let i=1;i<=k;i++)if(HIST[HIST.length-i]!==HIST[HIST.length-i-k]){ok=false;break}
-  if(ok&&HB[HB.length-k]===HB[HB.length-2*k]&&HIST.slice(-k).some(h=>!/passPriority|tapLandForMana/.test(h))){LOOPK=k;break}}drawLoopBtn()}
+// which copy: 0 = the newest of the identical candidates, 1 = the one before, ...
+function copyRank(list,c){const r=objRef(c);if(!r)return 0;const k=normSig(c);return Math.max(0,list.filter(x=>normSig(x)===k).map(x=>+(objRef(x)?.reference??0)).sort((a,b)=>b-a).indexOf(+r.reference))}
+const ACT=/^(castSpell|activateAbility|playLand)/;
+function stepOf(sub){if(!G)return null;const t=G.waiting_for.type;if(ENGINE_LOOP.includes(t))return null;
+ const op=opps().find(o=>o.interactionId===sub.interactionId)||opps()[0];if(!op)return null;
+ const R=sub.response,list=op.response.type==='exactChoices'?op.response.data.choices:op.response.data.candidates||[],byId=id=>list.find(c=>c.id===id);
+ const base={t,d:G.stack.length,tn:G.turn_number,ph:G.phase,b:boardSig()};let k,ids=[],v;
+ if(R.type==='choose'){k='choose';ids=[R.data.choiceId]}
+ else if(R.type==='select'||R.type==='sequence'){k=R.type;ids=R.data.choiceIds||[]}
+ else if(R.type==='manaGroups'){k='mana';ids=R.data.choiceIds||[]}
+ else if(R.type==='number'){k='number';v=R.data.value}
+ else if(R.type==='text'){k='text';v=R.data.values}
+ else if(R.type==='relations'){k='rel';v=(R.data.relations||[]).length}
+ else return null;
+ const picks=ids.map(byId).filter(Boolean);
+ // a card from the library (scry, surveil, a search) is whatever happens to be on top:
+ // the loop remembers the choice you made, not that card's name
+ const hid=picks.map(c=>objRef(c)?.zone==='library'?1:0);
+ return{...base,k,s:picks.map(normSig),r:picks.map(c=>copyRank(list,c)),h:hid.some(x=>x)?hid:undefined,v,act:picks.some(c=>ACT.test(normSig(c)))?1:0}}
+const stepKey=s=>[s.t,s.k,s.s.map((x,i)=>s.h&&s.h[i]?x.replace(/o:[^|]*/g,'o:*'):x).join(','),JSON.stringify(s.v??''),s.d].join('#');
+function pushStep(st){st.key=stepKey(st);HIST.push(st);if(HIST.length>300)HIST.shift();if(st.t!=='OrderTriggers')findLoop()}
+// trigger ordering isn't a step of the loop: the engine sometimes reuses an order on its
+// own and skips the prompt, so ordering is carried as remembered orders instead
+const seqH=()=>HIST.filter(x=>x.t!=='OrderTriggers');
+// A loop is the last k decisions repeating the k before them, where both rounds happen
+// inside one step of one turn, the round casts or activates something, and your
+// permanents come back to the same state. Spamming Next across turns, or passing with
+// nothing happening, never counts.
+function findLoop(){LOOPK=0;const H=seqH(),n=H.length;
+ for(let k=2;k<=40&&2*k<=n;k++){let ok=true;for(let i=1;i<=k;i++)if(H[n-i].key!==H[n-i-k].key){ok=false;break}if(!ok)continue;
+  const two=H.slice(-2*k);if(!two.every(x=>x.tn===two[0].tn&&x.ph===two[0].ph))continue;
+  if(!H.slice(-k).some(x=>x.act))continue;
+  if(H[n-k].b!==H[n-2*k].b)continue;
+  LOOPK=k;break}
+ drawLoopBtn()}
+/* ---------- remembered trigger order ----------
+   Triggers from different cards that go off together (Possibility Storm + Void Mirror,
+   Blood Artist + Junji) are ordered once and the order is kept for that set of cards:
+   every later time they trigger together — in a loop or not — it's applied for you.
+   Copies of one card (four Smothering Tithe triggers) never need asking. */
+const trigNames=cs=>cs.map(c=>objRef(c)?.name||choiceLabel(c));
+const trigKey=cs=>trigNames(cs).slice().sort().join(' + ');
+function orderBy(cs,names){const left=[...cs],out=[];for(const n of names){const i=left.findIndex(c=>(objRef(c)?.name||choiceLabel(c))===n);if(i>=0)out.push(left.splice(i,1)[0].id)}return[...out,...left.map(c=>c.id)]}
+// ids to submit without asking, or null to show the prompt
+function trigOrder(cs){const saved=ORD[trigKey(cs)];
+ if(saved&&ORDMODE!=='ask'){flash('Your saved trigger order');return orderBy(cs,saved)}
+ if(ORDMODE==='auto'||new Set(trigNames(cs)).size<2)return cs.map(c=>c.id);
+ return null}
+function rememberOrder(cs,ids){if(ORDMODE==='auto'||new Set(trigNames(cs)).size<2)return;ORD[trigKey(cs)]=ids.map(id=>cs.find(c=>c.id===id)).filter(Boolean).map(c=>objRef(c)?.name||choiceLabel(c));save()}
+const loopSteps=()=>seqH().slice(-LOOPK).map(({b,key,...x})=>x);
+// remembered orders plus every order chosen while the loop was being played
+function loopOrders(){const o={...ORD};for(const x of HIST.slice(-6*Math.max(LOOPK,1)))if(x.t==='OrderTriggers'){const names=x.s.map(g=>(g.match(/o:([^|]*)/)||[])[1]||g);o[names.slice().sort().join(' + ')]=names}return o}
 function drawLoopBtn(){const b=$('lp');
  if(LOOP){b.style.display='';b.textContent=`■ Stop loop · ${LOOP.iter}${LOOP.max<1e8?' / '+LOOP.max:''}`;b.onclick=()=>stopLoop('Loop stopped')}
  else if(LOOPK){b.style.display='';b.textContent='⟳ Repeat loop';b.onclick=askLoop}else b.style.display='none'}
 let LOOPASK=false;
-function askLoop(){clearTimeout(timer);LOOPASK=true;closeUI();const go=n=>()=>{LOOPASK=false;LOOP={steps:HIST.slice(-LOOPK).map(x=>JSON.parse(x)),i:0,iter:0,max:n,miss:0};closeUI();drawLoopBtn();refresh()};
+function askLoop(){clearTimeout(timer);LOOPASK=true;closeUI();const go=n=>()=>{LOOPASK=false;LOOP={orders:loopOrders(),steps:loopSteps(),i:0,iter:0,max:n,miss:0};closeUI();drawLoopBtn();refresh()};
  setStatus('Repeat this loop',`${LOOPK} actions per loop, copied from what you just did twice`);$('b1').style.display='none';
  [['× 10',10],['× 50',50],['× 100',100],['Until I stop',1e9]].forEach(([l,n])=>$('pb').append(btn(l,go(n),'mega sm')));$('pb').append(btn('Cancel',()=>{LOOPASK=false;refresh()},'dec'))}
-function stopLoop(msg,silent){if(silent){LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;drawLoopBtn();return}LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;drawLoopBtn();if(msg)toast(msg);else flash('Loop done');refresh()}
+function stopLoop(msg,silent){if(silent){LOOP=null;LOOPK=0;HIST.length=0;drawLoopBtn();return}LOOP=null;LOOPK=0;HIST.length=0;drawLoopBtn();if(msg)toast(msg);else flash('Loop done');refresh()}
 function applyStep(st,op){if(G.waiting_for.type!==st.t)return false;
  const list=op.response.type==='exactChoices'?op.response.data.choices:op.response.data.candidates,used=[];
  const find=sg=>list.find(c=>!used.includes(c.id)&&sigC(c)===sg);
@@ -1078,7 +1134,7 @@ const ENGINE_LOOP=['LoopShortcut','RespondToShortcut','PayAmountChoice'];
 // routine priority along the way, and the board is redrawn once per batch.
 async function runLoop(){if(!LOOP||BUSY)return;if(!isMine())return refresh();
  if(G.waiting_for.type!=='LoopShortcut'&&ENGINE_LOOP.includes(G.waiting_for.type)){stopLoop(null,true);return refresh()}
- BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:LOOP.max-LOOP.iter,level:AI,opp:OP,budget:250,autoOrder:AUTO_ORDER,yields:YIELD,declineEngine:true,paid:LOOP.paid||[]})}finally{BUSY--}
+ BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:LOOP.max-LOOP.iter,level:AI,opp:OP,budget:LOOP.iter||LOOP.i?700:250,autoOrder:true,orders:LOOP.orders||ORD,yields:YIELD,declineEngine:true,paid:LOOP.paid||[]})}finally{BUSY--}
  if(m.error){stopLoop('Loop stopped: '+m.error);return}
  takeView(m);if(m.loopMs!=null)PERF.mark('loop',m.loopMs);if(window.__engLog)console.log('LOOPTRACE',m.stop,(m.trace||[]).join(' '));
  if(!LOOP)return refresh();   // stopped while the batch ran
@@ -1103,9 +1159,9 @@ const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:fa
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=7');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=8');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('engine-worker.js?v=7',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('engine-worker.js?v=8',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};
@@ -1115,7 +1171,7 @@ function eng(op,data={}){const id=++ENG.seq,t0=performance.now();if(window.__eng
  return new Promise(res=>{ENG.pend.set(id,{res,t0});ENG.w.postMessage({id,op,...data})})}
 function takeView(m){if(!m||!m.view)return;SNAP=m.view;G=SNAP.state.state;VI=SNAP.viewerInteraction;VER++;if(m.readMs!=null)PERF.mark('read',m.readMs)}
 // Every change to the game goes through these two, one at a time.
-async function doI(actor,sub){BUSY++;try{const m=await eng('i',{actor,sub});if(m.error)throw new Error(m.error);takeView(m);return m.r}finally{BUSY--}}
+async function doI(actor,sub){const st=actor===ME&&!LOOP?stepOf(sub):null;BUSY++;try{const m=await eng('i',{actor,sub});if(m.error)throw new Error(m.error);takeView(m);if(st&&m.r?.status==='applied')pushStep(st);return m.r}finally{BUSY--}}
 async function doA(actor,action){BUSY++;try{const m=await eng('a',{actor,action});if(m.error)throw new Error(m.error);takeView(m);return m.r}finally{BUSY--}}
 async function propose(level,player){const m=await eng('propose',{level,player});if(m.thinkMs!=null&&player===OP)PERF.mark('ai',m.thinkMs,ENG.mode);if(m.error)throw new Error(m.error);return m.p}
 async function opView(){const m=await eng('opview',{player:OP});return m.error?null:m.opv}
@@ -1144,7 +1200,7 @@ function refresh0(){
  if(BUSY){hud();marks();return}
  if(isMine()){
   const pc=passChoice(),t=G.waiting_for.type,op=opps()[0];
-  if(op&&t==='OrderTriggers'&&AUTO_ORDER&&op.response.type==='schema'){const ids=op.response.data.candidates.map(c=>c.id);timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:ids}}),0);return}
+  if(op&&t==='OrderTriggers'&&op.response.type==='schema'){const ids=trigOrder(op.response.data.candidates);if(ids){timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:ids}}),0);return}}
   if(op&&t==='OptionalEffectChoice'){const k=ctxName(),a=k&&YIELD[k];if(a){const c=op.response.data.choices.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value===a));if(c){timer=setTimeout(()=>choose(c,true),40);return}}}
   if(op&&t==='ManaPayment'&&PAYHOLD!==VER&&G.pending_cast?.payment_mode?.type!=='Manual'){timer=setTimeout(autoPay,0);return}
   if(op&&op.response.type==='schema'){const sp=op.response.data.spec,cs=op.response.data.candidates,mx=sp.data?.constraint?.data?.max,mn=sp.data?.constraint?.data?.min;
@@ -1265,7 +1321,7 @@ let QHELD=false,lastQ=0;
 async function tapLands(names){if(!isMine()||BUSY)return;const wt=G.waiting_for.type;BUSY++;let m;try{m=await eng('tapAll',{names})}finally{BUSY--}
  if(m.error)return toast(m.error);
  // part of a loop you're doing by hand? record it so "Repeat loop" taps lands too
- if(m.tapped&&wt==='Priority'&&!LOOP){PEND={h:JSON.stringify({t:wt,k:'tapAll',s:[],v:names,d:G.stack.length}),b:boardSig()};takeView(m);commitRec()}else takeView(m);
+ const st=m.tapped&&wt==='Priority'&&!LOOP?{t:wt,k:'tapAll',s:[],r:[],v:names,d:G.stack.length,tn:G.turn_number,ph:G.phase,b:boardSig(),act:1}:null;takeView(m);if(st)pushStep(st);
  if(m.tapped)sfx('tap');refresh()}
 const tapAllNamed=name=>tapLands([name]);
 
@@ -1357,7 +1413,8 @@ function perfDraw(){const now=performance.now();PERF.longs=PERF.longs.filter(x=>
 function drawMenu(){const m=$('mn');m.innerHTML='';
  const add=(l,v,fn)=>{const b=document.createElement('button');b.innerHTML=`<span>${l}</span><em>${v}</em>`;b.onclick=()=>{fn();save();drawMenu();if(G)refresh()};m.append(b)};
  add('Opponent speed',{1:'Normal',0.4:'Fast',0:'Instant'}[SPEED],()=>SPEED=SPEED===1?.4:SPEED===.4?0:1);
- add('Order my triggers',AUTO_ORDER?'Automatic':'Ask me',()=>AUTO_ORDER=!AUTO_ORDER);
+ add('Order my triggers',{remember:'Ask once, then remember',auto:'Automatic',ask:'Always ask'}[ORDMODE],()=>ORDMODE={remember:'auto',auto:'ask',ask:'remember'}[ORDMODE]);
+ {const n=Object.keys(ORD).length;add('Saved trigger orders',n?`${n} · tap to clear`:'None',()=>{ORD={}})}
  const n=Object.keys(YIELD).length;add('Saved yes/no answers',n?`${n} · tap to clear`:'None',()=>YIELD={});
  add('Hand cards shown',HANDCAP,()=>HANDCAP=HANDCAP===12?9:HANDCAP===9?16:12);
  add('Combos in my deck',CB?String(DC[ME].length):'—',()=>{$('mn').style.display='none';showCombos()});
@@ -1398,7 +1455,7 @@ async function boot(){
 // Card numbers restart every game, so anything drawn for the last game (cards,
 // piles, command-zone slots, the background engine) has to go before the next one.
 function resetTable(){for(const k in EL){EL[k].remove();delete EL[k]}for(const k in STK){STK[k].remove();delete STK[k]}for(const k in SKE){SKE[k].remove();delete SKE[k]}for(const k in GROUP)delete GROUP[k];
- PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;PEND=null;PASS=null;ANN.clear();
+ PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;PASS=null;ANN.clear();
  document.querySelectorAll('.cs').forEach(e=>e.innerHTML='');document.querySelectorAll('[data-o]').forEach(e=>{delete e.dataset.o});}
 let STARTING=false;
 async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.disabled=true;
@@ -1418,7 +1475,7 @@ async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.di
  finally{STARTING=false;b.disabled=false}}
 apbSync();size();if(PERF.on)perfStart();
 const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
-window.__tt={run:async code=>{const m=await eng('run',{code});if(m.error)throw new Error(m.error);return m.value},reload:async()=>{const m=await eng('view');takeView(m);refresh()},call:eng,get ENG(){return{mode:ENG.mode,ready:ENG.ready,failed:ENG.failed,st:ENG.st,busy:BUSY}},get G(){return G},get VI(){return VI},get S(){return S},engineFor,choose,submit};
+window.__tt={run:async code=>{const m=await eng('run',{code});if(m.error)throw new Error(m.error);return m.value},reload:async()=>{const m=await eng('view');takeView(m);refresh()},call:eng,get ENG(){return{mode:ENG.mode,ready:ENG.ready,failed:ENG.failed,st:ENG.st,busy:BUSY}},get G(){return G},get VI(){return VI},get S(){return S},engineFor,choose,submit,get LOOPK(){return LOOPK},get HIST(){return HIST},get LOOP(){return LOOP},get ORD(){return ORD}};
 boot();
 
 </script>

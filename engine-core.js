@@ -94,17 +94,28 @@ const rawView = () => (LITE ? E.get_viewer_lite_snapshot_js(ME) : E.get_viewer_s
 function passOf(op) {
   return op && op.response.type === 'exactChoices' ? op.response.data.choices.find(c => surf(c, 'action')[0]?.code === 'passPriority') : null;
 }
+// Same identity rules as the page's recorder (beta.js stepOf): triggerIndex is only a
+// position, and a card is "which copy, counting from the newest" among identical ones.
+const normSig = c => sigC(c).replace(/\|?v:triggerIndex=\d+/g, '');
+const refOf = c => +(surf(c, 'object')[0]?.reference ?? 0);
+const shape = sg => sg.replace(/o:[^|]*/g, 'o:*');
 function stepResponse(st, op) {
   const list = op.response.type === 'exactChoices' ? op.response.data.choices : op.response.data.candidates, used = [];
-  const find = sg => list.find(c => !used.includes(c.id) && sigC(c) === sg);
-  if (st.k === 'choose') { const c = find(st.s[0]); return c ? { type: 'choose', data: { choiceId: c.id } } : null; }
+  // the recorded copy if it's there, else the nearest one; hidden library cards
+  // (scry, surveil) match any card in the same position
+  const pick = (sg, rank, hidden) => {
+    const same = list.filter(c => !used.includes(c.id) && (hidden ? shape(normSig(c)) === shape(sg) : normSig(c) === sg)).sort((a, b) => refOf(b) - refOf(a));
+    return same.length ? same[Math.min(rank || 0, same.length - 1)] : null;
+  };
+  if (st.k === 'choose') { const c = pick(st.s[0], st.r?.[0]); return c ? { type: 'choose', data: { choiceId: c.id } } : null; }
   if (st.k === 'number') { const d = op.response.data.spec.data; return { type: 'number', data: { value: Math.max(d.min, Math.min(d.max, st.v)) } }; }
+  if (st.k === 'text') return { type: 'text', data: { values: st.v } };
   if (['select', 'sequence', 'mana'].includes(st.k)) {
-    // exact cards first; if one isn't available this time round (e.g. a different
-    // land got tapped), take another candidate of the same kind instead
-    const shape = sg => sg.replace(/o:[^|]*/g, 'o:*');
-    for (const sg of st.s) {
-      const c = find(sg) || list.find(c => !used.includes(c.id) && shape(sigC(c)) === shape(sg));
+    for (let j = 0; j < st.s.length; j++) {
+      const sg = st.s[j], hidden = !!(st.h && st.h[j]);
+      // exact card first; if it isn't there this time round (a different land got
+      // tapped), another candidate of the same kind
+      const c = pick(sg, st.r?.[j], hidden) || list.find(c => !used.includes(c.id) && shape(normSig(c)) === shape(sg));
       if (!c) {
         // fewer candidates than last time: still fine if the prompt allows fewer
         const min = op.response.data.spec?.data?.constraint?.data?.min ?? op.response.data.spec?.data?.min ?? st.s.length;
@@ -116,6 +127,15 @@ function stepResponse(st, op) {
     return st.k === 'mana' ? { type: 'manaGroups', data: { choiceIds: used, count: 1 } } : { type: st.k, data: { choiceIds: used } };
   }
   return null;
+}
+// a saved order for this set of triggers (page: remembered trigger order), else as offered
+function orderIds(cands, orders) {
+  const names = cands.map(c => surf(c, 'object')[0]?.name || '');
+  const saved = orders && orders[names.slice().sort().join(' + ')];
+  if (!saved) return cands.map(c => c.id);
+  const left = [...cands], out = [];
+  for (const n of saved) { const i = left.findIndex(c => (surf(c, 'object')[0]?.name || '') === n); if (i >= 0) out.push(left.splice(i, 1)[0].id); }
+  return [...out, ...left.map(c => c.id)];
 }
 function tapLands(names) {
   let n = 0;
@@ -141,16 +161,37 @@ function loopRun(m) {
   let i = m.i || 0, iter = 0, miss = m.miss || 0, done = 0, stop = null, oppMoves = 0, declined = 0, payN = 0;
   const paidWith = new Set(m.paid || []), trace = [];
   const T = x => { if (trace.length < 60) trace.push(x); };
-  const choose = (op, c) => E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'choose', data: { choiceId: c.id } } });
+  // every submit of ours notes whose decision comes next (see `next` below)
+  let next = null;
+  const prof = { view: 0, sub: 0, ai: 0, views: 0, subs: 0, ais: 0 }, tick = (k, t) => { prof[k] += ms() - t; prof[k + 's']++; };
+  const sub = (op, response) => { const t1 = ms(); const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response }); tick('sub', t1); if (r && r.status === 'applied') next = r.result?.waiting_for || null; return r; };
+  const choose = (op, c) => sub(op, { type: 'choose', data: { choiceId: c.id } });
+  // one recorded step done; true when that was the last round asked for
+  const adv = () => { miss = 0; done++; if (++i >= steps.length) { i = 0; iter++; return iter >= m.maxIter; } return false; };
+  // whose decision is next, from the engine's last answer: the opponent's routine passes
+  // are answered without reading the whole board (a board read grows with every loop
+  // round, because the engine keeps this turn's history of zone changes)
   while (ms() - t0 < budget) {
-    const v = rawView(), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction;
-    if (wf !== 'ManaPayment') { paidWith.clear(); payN = 0; }
+    if (next && next.type !== 'GameOver' && typeof next.data?.player === 'number' && next.data.player !== ME) {
+      const t1 = ms(); const p = E.get_ai_action_proposal(m.level, next.data.player);
+      if (p) { const r = E.submit_action(p.actor ?? next.data.player, p.action); tick('ai', t1); if (r && r.status === 'applied') { oppMoves++; next = r.result?.waiting_for || null; continue; } }
+      next = null;
+    }
+    next = null;
+    const tv = ms(), v = rawView(), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction; tick('view', tv);
+    if (wf !== 'ManaPayment') {
+      paidWith.clear(); payN = 0;
+      // the payment finished (perhaps paid differently than recorded): skip its leftover steps
+      let skipped = false;
+      while (steps[i]?.t === 'ManaPayment' && steps.length > 1) { if (adv()) { skipped = true; break; } }
+      if (skipped) { stop = 'finished'; break; }
+    }
     T(wf + '@' + i);
     if (wf === 'GameOver') { stop = 'over'; break; }
     // the engine spotted the loop and offers its own shortcut; when the player
     // asked our repeater to play it out, say "not now" and keep going for real
     if (wf === 'LoopShortcut' && m.declineEngine && vi.opportunities?.[0]) {
-      const r = E.submit_interaction_js(ME, { interactionId: vi.opportunities[0].interactionId, response: { type: 'shortcut', data: { decision: { type: 'decline' }, pins: [] } } });
+      const r = sub(vi.opportunities[0], { type: 'shortcut', data: { decision: { type: 'decline' }, pins: [] } });
       if (r && r.status === 'applied') { declined++; continue; }
     }
     if (ENGINE_LOOP.includes(wf)) { stop = 'engine-loop'; break; }
@@ -169,7 +210,12 @@ function loopRun(m) {
     if (!op) { stop = 'nothing'; break; }
     // mana payments inside a loop: floating mana first (confirm), then a land,
     // otherwise stop and let the player choose (e.g. which creatures to convoke)
-    if (wf === 'ManaPayment' && steps[i]?.t !== 'ManaPayment') {
+    if (wf === 'ManaPayment') {
+      // pay the way it was recorded when that still fits
+      if (steps[i]?.t === 'ManaPayment') {
+        const resp = stepResponse(steps[i], op);
+        if (resp) { const r = sub(op, resp); T('rec-pay:' + (r && r.status)); if (r && r.status === 'applied') { if (adv()) { stop = 'finished'; break; } continue; } }
+      }
       const cs = op.response.data.choices || [], code = c => surf(c, 'action')[0]?.code;
       if (payN++ > 40) { stop = 'pay'; break; }
       const fin = cs.find(c => code(c) === 'passPriority');
@@ -197,7 +243,7 @@ function loopRun(m) {
     // prompts the page answers for you by your settings (and so never records):
     // automatic trigger ordering, and saved yes/no answers for "may" abilities
     if (wf === 'OrderTriggers' && m.autoOrder && op.response.type === 'schema' && steps[i]?.t !== 'OrderTriggers') {
-      const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'sequence', data: { choiceIds: op.response.data.candidates.map(c => c.id) } } });
+      const r = sub(op, { type: 'sequence', data: { choiceIds: orderIds(op.response.data.candidates, m.orders) } });
       if (r && r.status === 'applied') continue;
     }
     if (wf === 'OptionalEffectChoice' && m.yields && steps[i]?.t !== 'OptionalEffectChoice') {
@@ -209,8 +255,7 @@ function loopRun(m) {
     // a recorded "tap lands for mana" (QQ / hold Q + click): tap what's untapped and move on
     if (step.k === 'tapAll' && wf === 'Priority') {
       tapLands(step.v);
-      miss = 0; done++;
-      if (++i >= steps.length) { i = 0; iter++; if (iter >= m.maxIter) { stop = 'finished'; break; } }
+      if (adv()) { stop = 'finished'; break; }
       continue;
     }
     // let the stack shrink back to where this step was recorded
@@ -218,12 +263,8 @@ function loopRun(m) {
     if (wf === step.t) {
       const resp = stepResponse(step, op);
       if (resp) {
-        const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: resp });
-        if (r && r.status === 'applied') {
-          miss = 0; done++;
-          if (++i >= steps.length) { i = 0; iter++; if (iter >= m.maxIter) { stop = 'finished'; break; } }
-          continue;
-        }
+        const r = sub(op, resp);
+        if (r && r.status === 'applied') { if (adv()) { stop = 'finished'; break; } continue; }
       }
     }
     // only pass to let something on the stack resolve — passing on an empty
@@ -231,7 +272,7 @@ function loopRun(m) {
     if (wf === 'Priority' && pass && st.stack.length > 0 && miss++ < 8) { choose(op, pass); continue; }
     stop = 'blocked'; break;
   }
-  return { i, iter, miss, done, oppMoves, declined, stop, trace, paid: [...paidWith], loopMs: ms() - t0, ...view() };
+  return { i, iter, miss, done, oppMoves, declined, stop, trace, prof, paid: [...paidWith], loopMs: ms() - t0, ...view() };
 }
 
 export function handle(m) {
@@ -243,7 +284,10 @@ export function handle(m) {
       case 'start': {
         const fmt = E.getFormatRegistry().find(x => x.format === 'FreeformCommander').default_config;
         const r0 = E.initialize_game(m.decks, m.seed, fmt,
-          { match_type: 'Bo1', loop_detection: { type: 'Interactive' } }, 2, m.first);
+          // Loops are ours (beta.js recorder + loopRun below). Phase's own detector re-plays
+          // your play history at every repeat to prove a loop, and counts how many times one
+          // can run by replaying it until it fails: slow at best, a freeze with big totals.
+          { match_type: 'Bo1', loop_detection: { type: 'Off' } }, 2, m.first);
         if (r0 && r0.error) return { error: (r0.reasons || []).join('; ') || r0.error };
         return view();
       }
