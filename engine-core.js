@@ -1,3 +1,11 @@
+// The table's rules engine (phase.rs compiled to WebAssembly) behind one small
+// message interface. engine-worker.js runs this in the background so the page
+// never freezes; if a browser can't run module workers, the page imports this
+// same file directly, so both paths behave identically.
+//
+// Every request is {op, ...data}; every reply is a plain object. Requests that
+// change the game also return the new view for the player at seat 0, so the
+// page can redraw from a single reply.
 import init, * as E from './engine/engine_wasm.js';
 
 const ME = 0;
@@ -14,6 +22,8 @@ export async function bootEngine(progress = () => {}) {
   try { E.init_panic_hook && E.init_panic_hook(); } catch {}
   progress({ stage: 'wasm' });
 
+  // The card database is ~30 MB of JSON; keep it in the browser's Cache API
+  // (keyed by engine build) so later visits skip the download.
   const key = new URL('engine/card-data.json?v=' + ver.phase_sha, base).href;
   let cache = null, res = null;
   try { cache = await caches.open('tt-engine'); res = await cache.match(key); } catch {}
@@ -33,12 +43,17 @@ export async function bootEngine(progress = () => {}) {
   const n = E.load_card_database(txt);
   txt = null;
   progress({ stage: 'cards', n: Number(n), fromCache });
-  return { ver, cards: Number(n), fromCache };
+  return { ver, cards: Number(n), fromCache, view: viewKind() };
 }
 
+// The table's engine build adds get_viewer_lite_snapshot_js (phase-patches/
+// viewer-lite.rs): the same view without legacy fields the table never reads,
+// which skips about 40% of the work. Older engine builds fall back to the full one.
+const LITE = typeof E.get_viewer_lite_snapshot_js === 'function';
+export const viewKind = () => (LITE ? 'lean' : 'full');
 function view() {
   const t = ms();
-  const v = E.get_viewer_snapshot_js(ME);
+  const v = LITE ? E.get_viewer_lite_snapshot_js(ME) : E.get_viewer_snapshot_js(ME);
   return { view: v, readMs: ms() - t };
 }
 
@@ -105,6 +120,8 @@ export function handle(m) {
         return { p: p ? { action: p.action, actor: p.actor } : null, thinkMs: ms() - t };
       }
 
+      // Test hook: run a snippet with the engine in scope (used by the automated
+      // browser tests to set up board positions). Same-origin only, like the page.
       case 'run': {
         const f = new Function('E', m.code);
         return { value: f(E) };
