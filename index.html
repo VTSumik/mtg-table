@@ -388,6 +388,8 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 .cxi .dmk{position:absolute;width:12%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:#f0b44c;box-shadow:0 0 0 2px #000,0 0 10px #f0b44c;z-index:2}
 .cxi.em{outline:1.5px solid rgba(160,140,255,.6)}
 #pb input.tin{min-width:180px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#15181c;color:#fff;font:500 14px Inter}
+@property --rc{syntax:'<color>';inherits:true;initial-value:#ff4500}
+#fx .rib{transition:--rc .45s ease,opacity .2s}#fx .rib.cur{opacity:.5}#fx .rib.cur.hit{opacity:1}
 #aim{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:150;color:#ffb74d;overflow:visible}
 #aim path{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(255,160,60,.7));opacity:.85}
 #aim #aimL{stroke-dasharray:10 8;animation:aimDash .6s linear infinite}#aim #aimL.hit{stroke-dasharray:none;stroke-width:5;opacity:1;color:#ffd54d}
@@ -542,9 +544,10 @@ function build(){
    atk:atk[o.id]?(o.controller===ME?'o1':'me'):null,blocking:String(o.id) in blk,cmdr:CM.has(o.id),casts:+(cc[o.id]??cc[String(o.id)]??0),dmg:o.damage_marked||0,tok:!!o.is_token,ord:order.get(o.id)??999})}
  cards.sort((a,b)=>a.ord-b.ord);S.cards=cards;
  S.stack=G.stack.map(it=>{const spell=it.kind?.type==='Spell',src=obj(spell?it.id:it.source_id)||obj(it.source_id);const ab=it.kind?.data?.ability;
-  let tgt=null;const js=JSON.stringify(ab?.targets??it.kind?.data?.targets??'');const mo=js.match(/"Object":(\d+)/),mp=js.match(/"Player":(\d+)/);
-  if(mo){const c=cards.find(x=>x.oid===+mo[1]);if(c)tgt=c}else if(mp)tgt={player:KEY(+mp[1])};
-  return{id:'s'+it.id,oid:it.id,name:src&&!hiddenO(src)?src.name:'Hidden card',kind:spell?'sp':'ab',text:ab?.description||human(ab?.effect?.type||''),ctrl:KEY(it.controller??src?.controller),tgt,harm:tgt?(tgt.player?tgt.player!==KEY(it.controller):tgt.ctrl!==KEY(it.controller)):true}});
+  const js=JSON.stringify(ab?.targets??it.kind?.data?.targets??''),tgts=[];
+  for(const m of js.matchAll(/"(Object|Player)":(\d+)/g)){if(m[1]==='Object'){const c=cards.find(x=>x.oid===+m[2]);if(c&&!tgts.includes(c))tgts.push(c)}else if(!tgts.some(t=>t.player===KEY(+m[2])))tgts.push({player:KEY(+m[2])})}
+  const tgt=tgts[0]||null;
+  return{id:'s'+it.id,oid:it.id,name:src&&!hiddenO(src)?src.name:'Hidden card',kind:spell?'sp':'ab',text:ab?.description||human(ab?.effect?.type||''),ctrl:KEY(it.controller??src?.controller),tgt,tgts,harm:tgt?(tgt.player?tgt.player!==KEY(it.controller):tgt.ctrl!==KEY(it.controller)):true}});
  for(const p of ORDER){P[p].life=G.players[p==='me'?0:1].life;P[p].cd={}}
  for(const e of G.commander_damage||[]){const t=KEY(e.player),so=obj(e.commander);if(e.damage>0)P[t].cd[so?KEY(so.owner):'o1']=(P[t].cd[so?KEY(so.owner):'o1']||0)+e.damage}
  S.active=KEY(G.active_player);S.phase=phaseIx(G.phase);S.turn=Math.ceil(G.turn_number/2);S.over=G.waiting_for.type==='GameOver'}
@@ -689,8 +692,8 @@ function stackUI(){const s=$('stk'),n=S.stack.length;const tg=$('stkT');tg.style
  targets()}
 const ARW={};
 const arcD=(p0,p2)=>{const d=Math.hypot(p2[0]-p0[0],p2[1]-p0[1]),mx=(p0[0]+p2[0])/2,my=Math.min(p0[1],p2[1])-d*.4;return `M${p0[0]} ${p0[1]}Q${mx} ${my} ${p2[0]} ${p2[1]}`};
-function ribbon(p0,p2,col){const ns='http://www.w3.org/2000/svg',dd=arcD(p0,p2),g=document.createElementNS(ns,'g');g.dataset.col=col;
- g.innerHTML=`<path d="${dd}" stroke="${col}" stroke-opacity=".28" stroke-width="22" fill="none" filter="url(#gl)" stroke-linecap="round"/><path d="${dd}" stroke="${col}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="#e0f7ff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/><path class="pulse" d="${dd}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#gl2)"/><g class="tip"><circle r="11" fill="${col}" opacity=".35" filter="url(#gl)"/><path d="M-9 -9 L9 0 L-9 9 L-4 0Z" fill="#e0f7ff" stroke="${col}" stroke-width="2" stroke-linejoin="round"/></g>`;
+function ribbon(p0,p2,col){const ns='http://www.w3.org/2000/svg',dd=arcD(p0,p2),g=document.createElementNS(ns,'g');g.dataset.col=col;g.setAttribute('class','rib');g.style.setProperty('--rc',col);
+ g.innerHTML=`<path d="${dd}" style="stroke:var(--rc)" stroke-opacity=".28" stroke-width="22" fill="none" filter="url(#gl)" stroke-linecap="round"/><path d="${dd}" style="stroke:var(--rc)" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="#e0f7ff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/><path class="pulse" d="${dd}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#gl2)"/><g class="tip"><circle r="11" style="fill:var(--rc)" opacity=".35" filter="url(#gl)"/><path d="M-9 -9 L9 0 L-9 9 L-4 0Z" fill="#e0f7ff" style="stroke:var(--rc)" stroke-width="2" stroke-linejoin="round"/></g>`;
  placeTip(g,dd);return g}
 function placeTip(g,dd){const q=g.querySelector('path'),L=q.getTotalLength(),a=q.getPointAtLength(L),b=q.getPointAtLength(Math.max(0,L-6));g.querySelector('.tip').setAttribute('transform',`translate(${a.x} ${a.y}) rotate(${Math.atan2(a.y-b.y,a.x-b.x)*180/Math.PI})`);const pu=g.querySelector('.pulse');pu.style.strokeDasharray=`70 ${L+70}`;pu.style.setProperty('--L',-(L+140)+'px')}
 function setRibbon(g,p0,p2){const dd=arcD(p0,p2);g.querySelectorAll(':scope>path').forEach(q=>q.setAttribute('d',dd));placeTip(g,dd)}
@@ -700,13 +703,19 @@ const rect=e=>e.getBoundingClientRect(),ctr=r=>[r.left+r.width/2,r.top+r.height/
 const seatEl=p=>document.querySelector(`[data-seat="${p}"]`);
 const ringEl=p=>p==='me'?$('mMed').querySelector('.ring'):$('spotRing');
 const faceOf=c=>EL[c.id]&&EL[c.id].isConnected&&EL[c.id].offsetParent?EL[c.id].querySelector('.face'):null;
-const rOf=c=>{const f=faceOf(c);if(f)return rect(f);return c.owner==='me'?rect($('mMed')):rect(seatEl(c.owner))};
+const rOf=c=>{const f=faceOf(c)||(c.zone==='bf'&&[...document.querySelectorAll('.card')].find(x=>x.dataset.n===c.name&&x.offsetParent&&S.cards.find(y=>y.id===x.dataset.id)?.zone==='bf')?.querySelector('.face'));if(f)return rect(f);return c.owner==='me'?rect($('mMed')):rect(seatEl(c.owner))};
 const unrot=e=>{const r=rect(e),w=e.offsetWidth,h=e.offsetHeight,[x,y]=ctr(r);return{left:x-w/2,top:y-h/2,width:w,height:h}};
 const tgtPoint=t=>t.player?ctr(rect(ringEl(t.player))):ctr(rOf(t));
-function targets(){const live=new Set();
- for(const it of S.stack.slice(-1)){if(!it.tgt)continue;const e=SKE[it.id];if(!e||(it.tgt.zone&&it.tgt.zone!=='bf'))continue;live.add(it.id);
-  const r=unrot(e),p0=[r.left-16,r.top+r.height*.4],p2=tgtPoint(it.tgt);
-  if(!ARW[it.id]){ARW[it.id]=ribbon(p0,p2,it.harm===false?'#1e90ff':'#ff4500');$('fx').append(ARW[it.id]);drawIn(ARW[it.id],p2)}else setRibbon(ARW[it.id],p0,p2)}
+const tKey=t=>t.player?'p'+t.player:'o'+t.oid;
+function targets(){const live=new Set(),now=performance.now();
+ for(const it of S.stack.slice(-1)){const e=SKE[it.id];if(!e)continue;const r=unrot(e),p0=[r.left-16,r.top+r.height*.4],col=it.ctrl==='me'?'#1e90ff':'#ff4500';
+  for(const t of it.tgts||[]){if(t.zone&&t.zone!=='bf')continue;const k=it.id+'|'+tKey(t),p2=tgtPoint(t);live.add(k);let g=ARW[k];
+   if(!g){const h=HANDOFF[tKey(t)];delete HANDOFF[tKey(t)];
+    if(h&&now-h.t<6000){g=ARW[k]=h.g&&h.g.isConnected?h.g:ribbon(h.p0,p2,AIMC);if(!g.isConnected)$('fx').append(g);   // the arrow you aimed simply settles: slides to the stack and turns blue
+     requestAnimationFrame(()=>g.style.setProperty('--rc',col));const a=h.p0,t0=now;g._tw=t0+260;
+     const step=()=>{const f=Math.min(1,(performance.now()-t0)/260),ez=1-(1-f)**3,q=tgtPoint(t);setRibbon(g,[a[0]+(p0[0]-a[0])*ez,a[1]+(p0[1]-a[1])*ez],q);if(f<1&&g.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
+    else{g=ARW[k]=ribbon(p0,p2,col);$('fx').append(g);drawIn(g,p2)}}
+   else if(!(g._tw>now))setRibbon(g,p0,p2)}}
  for(const id in ARW)if(!live.has(id)){const g=ARW[id];delete ARW[id];g.animate([{opacity:1},{opacity:0}],{duration:200}).onfinish=()=>g.remove()}}
 const MC={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g',Colorless:'c'};
 function manaCls(s){s=String(s);return MC[s]||({white:'w',blue:'u',black:'b',red:'r',green:'g',colorless:'c'})[s.toLowerCase()]||s.toLowerCase()}
@@ -921,10 +930,25 @@ function refName(c){const r=objRef(c);if(!r)return'';if(r.name&&r.name!=='Hidden
 function drawPick(title,spec,cands){
  const seq=spec.type==='sequence',d=spec.data;let min,max;
  if(seq){min=d.includeAll?cands.length:d.min;max=d.includeAll?cands.length:d.max}else{const c=d.constraint;min=c?.data?.min??0;max=c?.data?.max??cands.length}
- const doConf=()=>{rec(seq?'sequence':'select',picked.map(id=>cands.find(c=>c.id===id)));submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})};
+ // "any number of target ..." arrives as one prompt per target slot. Count the run of
+ // optional slots that share these legal targets so all of them can be picked in one go.
+ const wf=G.waiting_for,wd=wf.data||{};let group=1;
+ if(seq&&max===1&&/Target/.test(wf.type)&&Array.isArray(wd.target_slots)&&wd.selection){const cur=wd.selection.current_slot|0,key=x=>JSON.stringify((x?.legal_targets||[]).map(y=>JSON.stringify(y)).sort());
+  for(let j=cur+1;j<wd.target_slots.length&&wd.target_slots[j].optional&&key(wd.target_slots[j])===key(wd.target_slots[cur]);j++)group++}
+ const curSlot=wd.selection?.current_slot;
+ if(TQ&&performance.now()-TQ.t>8000)TQ=null;
+ if(TQ&&TQ.src===wd.source_id&&TQ.sent===curSlot)return;   // already answered this slot; waiting on the engine
+ if(TQ){const q=TQ;TQ=null;if(q.src===wd.source_id&&/Target/.test(wf.type)&&q.left>0){
+  const nx=q.q.shift(),c=nx!=null&&cands.find(c=>String(objRef(c)?.reference)===String(nx));
+  if(c){TQ=q.q.length||q.left>1?{...q,left:q.left-1,sent:curSlot,t:performance.now()}:{src:q.src,left:0,q:[],sent:curSlot,t:performance.now()};rec('sequence',[c]);setTimeout(()=>submit({type:'sequence',data:{choiceIds:[c.id]}}),0);return}
+  if(nx==null&&min===0){TQ={src:q.src,left:0,q:[],sent:curSlot,t:performance.now()};rec('sequence',[]);setTimeout(()=>submit({type:'sequence',data:{choiceIds:[]}}),0);return}}}
+ if(group>1)max=group;
+ const doConf=()=>{const ch=picked.map(id=>cands.find(c=>c.id===id));AIMKEEP=/Target/.test(wf.type);
+  if(group>1&&ch.length){TQ={src:wd.source_id,q:ch.slice(1).map(c=>objRef(c)?.reference),left:group-1,sent:curSlot,t:performance.now()};rec('sequence',[ch[0]]);return submit({type:'sequence',data:{choiceIds:[ch[0].id]}})}
+  rec(seq?'sequence':'select',ch);submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})};
  PK={seq,min,max,cands,conf:null};
  const off=cands.filter(c=>{const r=objRef(c);if(!r||cardEl(r.reference))return false;const o=obj(+r.reference);return!(o&&o.zone==='Battlefield')}),nonObj=cands.filter(c=>!objRef(c));
- const sub=(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`);
+ const sub=group>1?`Click every target you want (up to ${group}), then Confirm`:(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`);
  const allB=!seq&&max>=cands.length&&cands.length>1?[btn('All',()=>{picked=cands.map(c=>c.id);pkSync()})]:[];
  const nb=nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b});
  setStatus(title,sub+(off.length&&off.length<cands.length?' · cards on the table work too':off.length?'':' · click highlighted cards'));
@@ -942,26 +966,33 @@ function drawPick(title,spec,cands){
    While a target prompt is answered on the board, an arrow runs from the source
    (the spell or the card whose trigger it is) to your pointer, snaps onto valid
    targets as you hover them, and stays on each target you've picked. */
-let AIM=null;
+let AIM=null,AIMKEEP=false,CUR=null,TQ=null;const AIMR={},HANDOFF={},AIMC='#ffb74d';
 function ctxId(){const d=G.waiting_for.data;if(!d||typeof d!=='object')return null;let id=null;
  (function walk(x,depth){if(id!=null||!x||typeof x!=='object'||depth>4)return;for(const [k,v] of Object.entries(x)){if((k==='source_id'||k==='card_id'||k==='object_id')&&typeof v==='number'){id=v;return}walk(v,depth+1)}})(d,0);return id}
 function aimSrcRect(){const id=ctxId(),e=id!=null&&(faceOf({id:EL[id]?id:''})||cardEl(id));
  const r=(e&&e.isConnected&&e.getBoundingClientRect())||document.querySelector('#stk .si:last-child, #stk > :last-child')?.getBoundingClientRect();
  return r&&r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:{x:innerWidth/2,y:innerHeight-120}}
-function aimStart(){if(!/Target/.test(G.waiting_for.type)){aimStop();return}
- let svg=$('aim');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='aim';svg.innerHTML='<defs><marker id="aimHd" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g id="aimP"></g><path id="aimL" marker-end="url(#aimHd)"/>';document.body.append(svg)}
- svg.style.display='';AIM={src:aimSrcRect(),pt:null,ver:VER};aimDraw()}
-function aimStop(){AIM=null;const s=$('aim');if(s)s.style.display='none'}
-function aimCurve(a,b){const mx=(a.x+b.x)/2,my=Math.min(a.y,b.y)-Math.max(60,Math.abs(a.x-b.x)*.25);return`M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`}
+function aimStart(){if(!/Target/.test(G.waiting_for.type)){aimStop();return}AIM={src:aimSrcRect(),pt:null,ver:VER};aimDraw()}
+// keep=true on Confirm: the arrows you aimed hand over to the stack's arrows instead of vanishing
+function aimStop(){const keep=AIMKEEP;AIMKEEP=false;const p0=AIM?[AIM.src.x,AIM.src.y]:null;AIM=null;
+ for(const k in AIMR){const g=AIMR[k];delete AIMR[k];if(keep&&p0){HANDOFF[k]={p0,g,t:performance.now()};setTimeout(()=>settle(k),1600)}else g.remove()}if(CUR){CUR.remove();CUR=null}}
+// a confirmed arrow the stack never picked up (auto-pass resolved it at once): turn it blue, then fade
+function settle(k){const h=HANDOFF[k];if(!h||!h.g)return;delete HANDOFF[k];const g=h.g;g.style.setProperty('--rc','#1e90ff');setTimeout(()=>g.animate([{opacity:1},{opacity:0}],{duration:450}).onfinish=()=>g.remove(),550)}
 function aimTargetAt(x,y){const e=document.elementFromPoint(x,y)?.closest('.card.pick, .card.sel');if(!e)return null;const r=(e.querySelector('.face')||e).getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,hit:true}}
-function aimDraw(){if(!AIM)return;const svg=$('aim');if(!svg)return;if(AIM.ver!==VER||!/Target/.test(G.waiting_for.type)||!isMine()){aimStop();return}
- AIM.src=aimSrcRect();const g=$('aimP');g.innerHTML='';
- document.querySelectorAll('.card.sel').forEach(e=>{const r=(e.querySelector('.face')||e).getBoundingClientRect();const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',aimCurve(AIM.src,{x:r.left+r.width/2,y:r.top+r.height/2}));p.setAttribute('class','fixed');p.setAttribute('marker-end','url(#aimHd)');g.append(p)});
- const L=$('aimL');if(!AIM.pt){L.setAttribute('d','');return}
- const snap=aimTargetAt(AIM.pt.x,AIM.pt.y),end=snap||AIM.pt;L.setAttribute('d',aimCurve(AIM.src,end));L.classList.toggle('hit',!!snap)}
+function aimDraw(){if(!AIM)return;if(AIM.ver!==VER||!/Target/.test(G.waiting_for.type)||!isMine()){aimStop();return}
+ AIM.src=aimSrcRect();const p0=[AIM.src.x,AIM.src.y],live=new Set();
+ // one arrow per picked target; a picked card hidden inside a pile of copies points at the pile
+ for(const id of picked){const c=PK?.cands.find(x=>x.id===id),ref=c&&objRef(c)?.reference;if(ref==null)continue;const sc=S.cards.find(x=>x.oid===+ref);if(!sc)continue;
+  let e=EL[sc.id];if(!e||!e.isConnected||!e.offsetParent)e=[...document.querySelectorAll('.card')].find(x=>x.dataset.n===sc.name&&x.offsetParent&&EL[x.dataset.id]&&S.cards.find(y=>y.id===x.dataset.id)?.zone===sc.zone);if(!e)continue;
+  const k='o'+ref,r=(e.querySelector('.face')||e).getBoundingClientRect(),p2=[r.left+r.width/2,r.top+r.height/2];live.add(k);
+  let g=AIMR[k];if(!g){g=AIMR[k]=ribbon(p0,p2,AIMC);$('fx').append(g);drawIn(g)}else setRibbon(g,p0,p2)}
+ for(const k in AIMR)if(!live.has(k)){AIMR[k].remove();delete AIMR[k]}
+ const snap=AIM.pt&&aimTargetAt(AIM.pt.x,AIM.pt.y),onSel=snap&&[...live].length&&document.elementFromPoint(AIM.pt.x,AIM.pt.y)?.closest('.card.sel');
+ if(!AIM.pt||onSel){if(CUR){CUR.remove();CUR=null}return}
+ const end=snap?[snap.x,snap.y]:[AIM.pt.x,AIM.pt.y];if(!CUR){CUR=ribbon(p0,end,AIMC);CUR.classList.add('cur');$('fx').append(CUR)}else setRibbon(CUR,p0,end);CUR.classList.toggle('hit',!!snap)}
 document.addEventListener('pointermove',e=>{if(!AIM)return;AIM.pt={x:e.clientX,y:e.clientY};if(!AIM.raf)AIM.raf=requestAnimationFrame(()=>{if(AIM){AIM.raf=0;aimDraw()}})},{passive:true});
 function togglePick(id){if(!PK)return;const i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else{if(picked.length>=PK.max){if(PK.max===1)picked=[];else return}picked.push(id)}
- if(PK.max===1&&PK.min===1&&picked.length===1&&PK.conf){pkSync();return PK.conf.click()}pkSync()}
+ if(PK.max===1&&picked.length===1&&PK.conf&&(PK.min===1||/Target/.test(G.waiting_for.type))){pkSync();return PK.conf.click()}pkSync()}
 function pkSync(){document.querySelectorAll('#pb [data-cid],#view [data-cid]').forEach(x=>{const i=picked.indexOf(x.dataset.cid);x.classList.toggle('sel',i>=0);x.querySelector('em')?.remove();if(i>=0&&PK.seq&&x.classList.contains('vc'))x.insertAdjacentHTML('beforeend',`<em>${i+1}</em>`)});
  if(AIM)requestAnimationFrame(aimDraw);const c=PK.conf;if(!c)return;c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length?'Choose none':`Confirm${PK.max>1?` (${picked.length})`:''}`;marks()}
 function drawRel(title,spec,cands){
@@ -987,16 +1018,17 @@ function drawMana(title,spec,cands){const d=spec.data,ex=d.escape,opts=cands.fil
  const bs=opts.map(c=>{const b=btn(lab(c),()=>{if(groups.length<=1)return send([c.id]);pick[grp(c)]=c.id;bs.forEach(x=>x.classList.toggle('go',Object.values(pick).includes(x.dataset.cid)));if(Object.keys(pick).length>=groups.length)send(Object.values(pick))},'mc');b.dataset.cid=c.id;return b});
  setStatus(/Color/.test(G.waiting_for.type)?'Choose a color'+(ctxName()?' · '+esc(ctxName()):''):title,groups.length>1?`One for each of ${groups.length} symbols`:'');
  $('b1').style.display='none';bs.forEach(b=>$('pb').append(b));if(ex)$('pb').append(btn('Cancel',()=>send([ex]),'dec'))}
-function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed';let v=Math.min(fixed?(c.data.suggested||c.data.max):100,20);if(LOOP)stopLoop(null,true);const mn=fixed?c.data.min:1,mx=fixed?c.data.max:1e6;
+function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed';let v=Math.min(fixed?(c.data.suggested||c.data.max):100,20);const mn=fixed?c.data.min:1,mx=fixed?c.data.max:1e6;
  const pv=(d.preview||[]).at(-1),per=pv?.entries?.length?pv.entries.map(e=>`${e.amount>0?'+':''}${e.amount} ${e.family}`).join(' · '):'';
  const cl=opps()[0]?.response.data.candidates||[];
  const pins=(d.points||[]).filter(p=>!p.readOnly).map(p=>{let ids=p.candidateIds;if(p.kind==='mayChoice'){const y=ids.find(id=>{const x=cl.find(q=>q.id===id);return x&&x.surfaces.some(s=>s.type==='value'&&(s.data.value==='true'||/yes|accept/i.test(s.data.value)))});ids=[y||ids[0]]}else ids=ids.slice(0,Math.max(p.min,1));return{group:p.group,choiceIds:ids,amounts:[]}});
  const send=async dec=>{if(BUSY)return;closeUI();let r;try{r=await doI(ME,{interactionId:opps()[0].interactionId,response:{type:'shortcut',data:{decision:dec,pins}}})}catch(e){r={status:String(e)}}
   if(r&&r.status!=='applied')toast("The engine couldn't take this loop as offered — tap Not now, then use ⟳ Repeat loop");else lastEv=r?.result?.events||[];refresh()};
- const mega=btn('',()=>send({type:'fixed',data:{iterations:v}}),'mega');const upd=()=>mega.textContent=`⟳ Repeat × ${v}`;upd();
+ const mega=btn('',()=>send({type:'fixed',data:{iterations:v}}),'mega');let upd=()=>mega.textContent=`⟳ Instant × ${v}`;upd();
  const step=(l,n)=>btn(l,()=>{v=Math.max(mn,Math.min(mx,n==='max'?mx:v+n));upd()},'xs');
- setStatus('Loop found',(per?`Each repeat: ${esc(per)} · `:'')+'Tokens arrive at the end of this step. Huge numbers slow the table down.');$('b1').style.display='none';
- $('pb').append(step('−10',-10),step('−',-1),mega,step('+',1),step('+10',10),step('Max','max'),btn('Not now',()=>submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}}),'dec'))}
+ setStatus('Loop found',(per?`Each repeat: ${esc(per)} · `:'')+(LOOPK?'Instant: the engine skips ahead, new tokens appear at the end of this step · Play it out: repeats it for real, tokens appear as it goes':'Instant: the engine skips ahead — new tokens appear at the end of this step, after you pick how many'));$('b1').style.display='none';
+ const real=LOOPK?btn('',()=>{const steps=HIST.slice(-LOOPK).map(x=>JSON.parse(x));LOOP={steps,i:0,iter:0,max:v,miss:0};closeUI();drawLoopBtn();refresh()},'go'):null;const updR=()=>{if(real)real.textContent=`▶ Play it out × ${v}`};const upd0=upd;upd=()=>{upd0();updR()};updR();
+ $('pb').append(step('−10',-10),step('−',-1),mega,...(real?[real]:[]),step('+',1),step('+10',10),step('Max','max'),btn('Not now',()=>submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}}),'dec'))}
 
 /* ---------- card browser (prototype view, steadier motion) ---------- */
 function openView(title,sub,items,buttons,mode){VIEWMODE=mode||'zone';$('viewT').textContent=title;$('viewS').innerHTML=sub||'';const R=$('viewRow');
@@ -1045,12 +1077,12 @@ const ENGINE_LOOP=['LoopShortcut','RespondToShortcut','PayAmountChoice'];
 // request plays as many loop steps as fit in ~250 ms, answering the opponent's
 // routine priority along the way, and the board is redrawn once per batch.
 async function runLoop(){if(!LOOP||BUSY)return;if(!isMine())return refresh();
- if(ENGINE_LOOP.includes(G.waiting_for.type)){stopLoop(null,true);toast('The engine took over this loop — choose how many repeats');return refresh()}
- BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:LOOP.max-LOOP.iter,level:AI,opp:OP,budget:250,autoOrder:AUTO_ORDER,yields:YIELD})}finally{BUSY--}
+ if(G.waiting_for.type!=='LoopShortcut'&&ENGINE_LOOP.includes(G.waiting_for.type)){stopLoop(null,true);return refresh()}
+ BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:LOOP.max-LOOP.iter,level:AI,opp:OP,budget:250,autoOrder:AUTO_ORDER,yields:YIELD,declineEngine:true,paid:LOOP.paid||[]})}finally{BUSY--}
  if(m.error){stopLoop('Loop stopped: '+m.error);return}
- takeView(m);if(m.loopMs!=null)PERF.mark('loop',m.loopMs);
+ takeView(m);if(m.loopMs!=null)PERF.mark('loop',m.loopMs);if(window.__engLog)console.log('LOOPTRACE',m.stop,(m.trace||[]).join(' '));
  if(!LOOP)return refresh();   // stopped while the batch ran
- LOOP.i=m.i;LOOP.miss=m.miss;LOOP.iter+=m.iter;drawLoopBtn();
+ LOOP.i=m.i;LOOP.miss=m.miss;LOOP.iter+=m.iter;LOOP.paid=m.paid;drawLoopBtn();
  if(m.stop==='finished')return stopLoop(null);
  if(m.stop==='engine-loop'){stopLoop(null,true);toast('The engine took over this loop — choose how many repeats');return refresh()}
  if(m.stop==='over'){LOOP=null;drawLoopBtn();return refresh()}
@@ -1071,9 +1103,9 @@ const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:fa
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=6');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=7');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('engine-worker.js?v=6',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('engine-worker.js?v=7',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};
