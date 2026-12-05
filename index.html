@@ -808,8 +808,11 @@ function passChoice(){const op=opps()[0];if(!op||op.response.type!=='exactChoice
 function closeUI(){PROMPT=null;$('pb').innerHTML='';$('menu').style.display='none';picked=[];rel={};if(VIEWMODE&&VIEWMODE!=='hand'&&VIEWMODE!=='zone')closeView()}
 function btn(label,fn,cls=''){const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=label;b.onclick=fn;return b}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
-function showMenu(cs,ev){const m=$('menu');const vis=cs.filter(c=>!surf(c,'value').some(v=>v.role==='paymentMode'&&v.value==='manual'));
- m.innerHTML='';[...vis,...cs.filter(c=>!vis.includes(c))].forEach(c=>{const b=document.createElement('button');b.innerHTML=choiceLabel(c);if(!vis.includes(c))b.style.color='var(--mute)';b.onclick=()=>{m.style.display='none';choose(c)};m.append(b)});
+function showMenu(cs,ev){const m=$('menu');const manual=c=>surf(c,'value').some(v=>v.role==='paymentMode'&&v.value==='manual');
+ // "pay by hand" twins only in full control; lines that would read identically appear once
+ const seen=new Set(),list=[];for(const c of [...cs.filter(c=>!manual(c)),...(FC?cs.filter(manual):[])]){const l=choiceLabel(c);if(seen.has(l))continue;seen.add(l);list.push([c,l,manual(c)])}
+ if(!list.length)return;if(list.length===1){m.style.display='none';return choose(list[0][0])}
+ m.innerHTML='';list.forEach(([c,l,man])=>{const b=document.createElement('button');b.innerHTML=l;if(man)b.style.color='var(--mute)';b.onclick=()=>{m.style.display='none';choose(c)};m.append(b)});
  m.style.display='flex';const r=m.getBoundingClientRect();m.style.left=Math.min(ev.clientX,innerWidth-r.width-10)+'px';m.style.top=Math.max(10,Math.min(ev.clientY-r.height-10,innerHeight-r.height-10))+'px'}
 const primaryOf=cs=>cs.find(c=>['castSpell','playLand'].includes(surf(c,'action')[0]?.code)&&!surf(c,'value').some(v=>v.value==='manual'));
 function membersFor(c){return(GROUP[c.oid]||[c.oid])}
@@ -986,7 +989,7 @@ const ENGINE_LOOP=['LoopShortcut','RespondToShortcut','PayAmountChoice'];
 // routine priority along the way, and the board is redrawn once per batch.
 async function runLoop(){if(!LOOP||BUSY)return;if(!isMine())return refresh();
  if(ENGINE_LOOP.includes(G.waiting_for.type)){stopLoop(null,true);toast('The engine took over this loop — choose how many repeats');return refresh()}
- BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:LOOP.max-LOOP.iter,level:AI,opp:OP,budget:250})}finally{BUSY--}
+ BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:LOOP.max-LOOP.iter,level:AI,opp:OP,budget:250,autoOrder:AUTO_ORDER,yields:YIELD})}finally{BUSY--}
  if(m.error){stopLoop('Loop stopped: '+m.error);return}
  takeView(m);if(m.loopMs!=null)PERF.mark('loop',m.loopMs);
  if(!LOOP)return refresh();   // stopped while the batch ran
@@ -1010,9 +1013,9 @@ const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:fa
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=4');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=5');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('engine-worker.js?v=4',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('engine-worker.js?v=5',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};

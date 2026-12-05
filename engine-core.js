@@ -129,6 +129,13 @@ function tapLands(names) {
   }
   return n;
 }
+// the name of the card a prompt is about (same rule as the page's ctxName)
+function ctxName(st) {
+  const d = st.waiting_for.data; if (!d || typeof d !== 'object') return '';
+  let id = null;
+  (function walk(x, depth) { if (id != null || !x || typeof x !== 'object' || depth > 3) return; for (const [k, v] of Object.entries(x)) { if ((k === 'source_id' || k === 'object_id' || k === 'card_id') && typeof v === 'number') { id = v; return; } walk(v, depth + 1); } })(d, 0);
+  const o = id != null && st.objects[id]; return o && o.name && o.name !== 'Hidden Card' ? o.name : '';
+}
 function loopRun(m) {
   const t0 = ms(), budget = m.budget || 250, steps = m.steps;
   let i = m.i || 0, iter = 0, miss = m.miss || 0, done = 0, stop = null, oppMoves = 0;
@@ -157,6 +164,17 @@ function loopRun(m) {
       const land = cs.find(c => code(c) === 'tapLandForMana');
       if (land) { const r = choose(op, land); if (r && r.status === 'applied') continue; }
       stop = 'pay'; break;
+    }
+    // prompts the page answers for you by your settings (and so never records):
+    // automatic trigger ordering, and saved yes/no answers for "may" abilities
+    if (wf === 'OrderTriggers' && m.autoOrder && op.response.type === 'schema' && steps[i]?.t !== 'OrderTriggers') {
+      const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'sequence', data: { choiceIds: op.response.data.candidates.map(c => c.id) } } });
+      if (r && r.status === 'applied') continue;
+    }
+    if (wf === 'OptionalEffectChoice' && m.yields && steps[i]?.t !== 'OptionalEffectChoice') {
+      const a = m.yields[ctxName(st)];
+      const c = a && op.response.type === 'exactChoices' && op.response.data.choices.find(c => surf(c, 'value').some(v => v.role === 'accept' && v.value === a));
+      if (c) { const r = choose(op, c); if (r && r.status === 'applied') continue; }
     }
     const step = steps[i], pass = passOf(op);
     // a recorded "tap lands for mana" (QQ / hold Q + click): tap what's untapped and move on
