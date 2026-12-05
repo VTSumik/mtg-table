@@ -1,17 +1,4 @@
-#!/usr/bin/env python3
-"""mtg-table patch: cap tokens at 250 per player on the battlefield.
-
-MTG Arena and Magic Online both cap tokens (Arena at 250 per player) so that
-runaway token loops can't grind a game to a halt. Unlike Arena -- which creates
-NONE of a batch that would go over -- this creates as many as fit and drops only
-the excess.
-
-The cap sits in phase's single point where tokens come into existence
-(apply_create_token_batch in effects/token.rs), so it covers every source:
-ordinary tokens, token copies, replacement effects like Doubling Season, and
-loop shortcuts. Run from the phase checkout by the build Action; exits non-zero
-if phase's code no longer matches, so the Action falls back to plain phase.
-"""
+"""mtg-table patch: cap tokens at 250 per player on the battlefield."""
 import pathlib
 import sys
 
