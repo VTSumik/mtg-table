@@ -10,6 +10,7 @@ on:
         required: false
         default: "v0.138.0"
   schedule:
+
     - cron: "17 9 * * 1"
 
 permissions:
@@ -60,7 +61,7 @@ jobs:
       - name: Install the Rust toolchain phase pins
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
-        
+
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup show
@@ -115,20 +116,20 @@ jobs:
         working-directory: phase
         run: |
           unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
-          LIB=crates/engine-wasm/src/lib.rs
           shopt -s nullglob
-          P=(../site/phase-patches/*.rs)
-          if [ ${#P[@]} -gt 0 ]; then
-            cat "${P[@]}" >> "$LIB"
-            echo "Applied table patches: ${P[*]}"
-            if ./scripts/build-wasm.sh release; then
-              echo "Patched engine built"
-              exit 0
-            fi
-            echo "::warning::A table patch did not compile; building plain phase instead"
-            git checkout -- "$LIB"
+          PY=(../site/phase-patches/*.py)
+          RS=(../site/phase-patches/*.rs)
+          plain() { git checkout -- crates; ./scripts/build-wasm.sh release; }
+          if [ $(( ${#PY[@]} + ${#RS[@]} )) -eq 0 ]; then plain; exit 0; fi
+          ok=1
+          for p in "${PY[@]}"; do python3 "$p" || { echo "::warning::Table patch $(basename "$p") did not apply"; ok=0; }; done
+          if [ $ok = 1 ] && [ ${#RS[@]} -gt 0 ]; then cat "${RS[@]}" >> crates/engine-wasm/src/lib.rs; fi
+          if [ $ok = 1 ]; then
+            echo "Applied table patches: ${PY[*]} ${RS[*]}"
+            if ./scripts/build-wasm.sh release; then echo "Patched engine built"; exit 0; fi
+            echo "::warning::The patched engine did not compile; building plain phase instead"
           fi
-          ./scripts/build-wasm.sh release
+          plain
 
       - name: Collect engine files
         if: steps.engine-cache.outputs.cache-hit != 'true'
