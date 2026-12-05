@@ -378,11 +378,12 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 .vc:hover,.vc.focus{transform:translateY(calc(var(--vy,0px) - 26px)) rotate(0deg) scale(1.06);z-index:999!important}
 .vc.on .face{box-shadow:0 0 0 3px #4aa3ff,0 0 22px rgba(74,163,255,.6)}
 .stack .card:not(:nth-last-child(2)) .tokc{display:none}
+.f.tok img{display:block}
 .pile.play{border-radius:8px;box-shadow:0 0 0 2px #4aa3ff,0 0 18px rgba(74,163,255,.6);animation:pileGlow 1.6s ease-in-out infinite}
 @keyframes pileGlow{50%{box-shadow:0 0 0 2px #4aa3ff,0 0 28px rgba(74,163,255,.85)}}
-#mFront .card.fly:not(.tapped)>.face,#oFront .card.fly:not(.tapped)>.face,#mBack .card.fly:not(.tapped)>.face,#oBack .card.fly:not(.tapped)>.face{animation:flyBob 4.2s ease-in-out infinite;animation-delay:var(--fd,0s);box-shadow:0 14px 16px rgba(0,0,0,.42),0 22px 28px rgba(0,0,0,.22)}
+#mFront .card.flier:not(.tapped)>.face,#oFront .card.flier:not(.tapped)>.face,#mBack .card.flier:not(.tapped)>.face,#oBack .card.flier:not(.tapped)>.face{animation:flyBob 4.2s ease-in-out infinite;animation-delay:var(--fd,0s);box-shadow:0 14px 16px rgba(0,0,0,.42),0 22px 28px rgba(0,0,0,.22)}
 @keyframes flyBob{0%,100%{translate:0 -5px}50%{translate:0 -9px}}
-@media (prefers-reduced-motion:reduce){#mFront .card.fly>.face,#oFront .card.fly>.face{animation:none;translate:0 -6px}.pile.play{animation:none}}
+@media (prefers-reduced-motion:reduce){#mFront .card.flier>.face,#oFront .card.flier>.face{animation:none;translate:0 -6px}.pile.play{animation:none}}
 .vc.sel .face{box-shadow:0 0 0 4px #fff,0 0 28px rgba(255,255,255,.75)}
 .vc em{position:absolute;right:8px;top:8px;z-index:5;width:30px;height:30px;border-radius:50%;background:var(--amber);color:#2b1a05;font:800 15px/30px Inter;text-align:center;font-style:normal}
 #viewBtns{flex-wrap:wrap}
@@ -543,7 +544,10 @@ const sym=t=>esc(t).replace(/\{(\w)\}/g,(m,a)=>`<i class="p p-${a}">${a==='T'?'�
 // Tokens have no card of their own name, so their art comes from Scryfall's token
 // printings, matched on name, power/toughness and colour, cached between visits.
 const TOKART=(()=>{try{const o=JSON.parse(localStorage.getItem('tt-tokart')||'{}');for(const k in o)if(!o[k])delete o[k];return o}catch{return{}}})(),TOKQ=[];let tokBusy=false;
-function tokArt(name,d){if(TOKART[name]!==undefined||TOKQ.some(x=>x[0]===name))return;TOKQ.push([name,d]);tokPump()}
+let TOKDB=null;fetch('engine/tokens.json').then(r=>r.ok?r.json():null).then(j=>{TOKDB=j?.t||{};let hit=false;for(const n in INFO)if(INFO[n].tok&&!TOKART[n]){delete TOKART[n];tokArt(n,INFO[n]);hit=hit||!!TOKART[n]}if(hit&&G)render()}).catch(()=>{TOKDB={}});
+function tokPick(name,d){const rows=TOKDB&&TOKDB[name];if(!rows||!rows.length)return null;const pt=d.pt?d.pt.map(String):null,col=[...(d.col||'')].sort().join('');
+ const score=r=>(pt&&r[0]===pt[0]&&r[1]===pt[1]?2:0)+([...(r[2]||'')].sort().join('')===col?1:0);let best=rows[0];for(const r of rows)if(score(r)>score(best))best=r;return[best[3],best[4]]}
+function tokArt(name,d){if(TOKART[name])return;const p=tokPick(name,d);if(p){TOKART[name]=p;for(const id in EL)if(EL[id].dataset.n===name)EL[id].dataset.n='~';return}if(!TOKDB||TOKART[name]!==undefined||TOKQ.some(x=>x[0]===name))return;TOKQ.push([name,d]);tokPump()}
 async function tokPump(){if(tokBusy)return;tokBusy=true;
  while(TOKQ.length){const[name,d]=TOKQ.shift();const base=`include:extras t:token !"${name.replace(/"/g,'')}"`,col=d.col?' c='+d.col.toLowerCase():' c:c',pt=d.pt?` pow=${d.pt[0]} tou=${d.pt[1]}`:'';let hit=null;
   let tried=0;for(const q of[base+pt+col,base+col,base]){tried++;try{const r=await fetch('https://api.scryfall.com/cards/search?unique=art&order=released&dir=desc&q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});if(r.status===429){TOKQ.unshift([name,d]);await new Promise(r=>setTimeout(r,1500));tried=-1;break}if(r.ok){const j=await r.json();const c=(j.data||[]).find(c=>c.image_uris||c.card_faces?.[0]?.image_uris);if(c){const u=c.image_uris||c.card_faces[0].image_uris;hit=[u.normal,u.large];break}}}catch{}await new Promise(r=>setTimeout(r,120))}
@@ -597,7 +601,7 @@ function zoneCol(o,pz,cz){
  if(pz.dataset.o!==o){pz.dataset.o=o;pz.innerHTML='<div class="zg"><div class="zi lb"><div class="pile deck" data-z="lib"></div><div class="zl">Library</div></div><div class="zi ex"><div class="pile" data-z="exile"></div><div class="zl">Exile</div></div><div class="zi gy"><div class="pile gyp" data-z="gy"></div><div class="zl">Graveyard</div></div></div>'}
  if(cz.dataset.o!==o){cz.dataset.o=o;cz.innerHTML='<div class="zl">Command zone</div><div class="cmdz"><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax">0</b></div><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax (partner)">0</b></div></div>'}
  const cm=S.cards.filter(c=>c.owner===o&&c.cmdr).slice(0,2);const slots=cz.querySelectorAll('.cs');
- slots.forEach((sl,i)=>{const c=cm[i];if(c&&c.zone==='cmd'){const e=el(c);e.classList.remove('fly','tapped','play');sync(sl,[e])}else if(sl.firstChild&&!(c&&sl.firstChild.dataset.id===c.id&&c.zone==='cmd'))sl.innerHTML=''});
+ slots.forEach((sl,i)=>{const c=cm[i];if(c&&c.zone==='cmd'){const e=el(c);e.classList.remove('flier','tapped','play');sync(sl,[e])}else if(sl.firstChild&&!(c&&sl.firstChild.dataset.id===c.id&&c.zone==='cmd'))sl.innerHTML=''});
  cz.querySelectorAll('.txq').forEach((q,i)=>{const v=cm[i]?2*cm[i].casts:0;if(q.textContent!==String(v)){q.textContent=v;q.classList.toggle('z',!v);if(v)q.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'})}});
  const pi=o==='me'?0:1,libN=G.players[pi].library.length;
  const pile=(z,cards,label)=>{const e=pz.querySelector(`[data-z="${z}"]`),n=z==='lib'?libN:cards.length;const k=n+'|'+(cards.length?cards[cards.length-1].name:'')+'|'+imgOK;if(e.dataset.k===k)return;e.dataset.k=k;
@@ -639,7 +643,7 @@ function render(){
   const ov=e.querySelector('.ov');if(ov){ov.classList.toggle('on',onb);
    const pt=ov.querySelector('.ptb');if(cre(c)){const t=tf(c)-c.dmg,k=pw(c)+'/'+t;if(pt.textContent!==k){if(pt.textContent)pt.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});pt.textContent=k}pt.classList.toggle('hurt',c.dmg>0);pt.classList.toggle('up',pw(c)>(c.o.base_power??pw(c))||tf(c)>(c.o.base_toughness??tf(c)));pt.style.display=''}
    else if(onb&&c.o.loyalty!=null){pt.textContent=c.o.loyalty;pt.style.display=''}else pt.style.display='none';
-   const kw=ov.querySelector('.kw');if(kw.innerHTML)kw.innerHTML='';const fl=onb&&kwOf(c).includes('fly');if(e.classList.contains('fly')!==fl){e.classList.toggle('fly',fl);if(fl)e.style.setProperty('--fd',(-Math.random()*4).toFixed(2)+'s')}}
+   const kw=ov.querySelector('.kw');if(kw.innerHTML)kw.innerHTML='';const fl=onb&&kwOf(c).includes('fly');if(e.classList.contains('flier')!==fl){e.classList.toggle('flier',fl);if(fl)e.style.setProperty('--fd',(-Math.random()*4).toFixed(2)+'s')}}
   const cn=e.querySelector('.cnt2');if(cn){const cs=onb?Object.entries(c.o.counters||{}).filter(([,v])=>v):[];const t=cs.map(([k,v])=>k==='P1P1'?'+'+v:k==='M1M1'?'−'+v:human(k)+' '+v).join(' · ');if(cn.textContent!==t)cn.textContent=t;cn.style.display=t?'':'none'}}
  ['mFront','mBack','oFront','oBack'].forEach(i=>fit($(i)));
  document.body.className=(S.mode?'mode-'+S.mode:'')+(FC||fcHold?' fc':'');
