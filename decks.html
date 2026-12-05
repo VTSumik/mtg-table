@@ -493,7 +493,23 @@ function paintTokens(){const box=$('toks');if(!box||!deck)return;const ts=deckTo
    Markdown like Moxfield's: # headings, **bold**, *italic*, ~~strike~~, `code`, > quotes,
    - and 1. lists, --- dividers, [links](https://…), [[Card Name]] with a hover preview,
    {W}{U}{2} mana symbols, and :::spoiler Title … ::: for a fold-out section. */
-const cardImg=n=>'https://api.scryfall.com/cards/named?format=image&version=normal&exact='+encodeURIComponent(n);
+/* Card pictures by name. One Scryfall redirect per picture hits their rate limit on busy pages
+   (combos, recommendations), so names are looked up in batches of 75 and the links remembered. */
+const IMGC=(()=>{try{return JSON.parse(localStorage.getItem('tt.imgc')||'{}')}catch{return{}}})();
+const ik=n=>String(n||'').toLowerCase().split(' // ')[0].trim();
+const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
+function cardImg(n){return IMGC[ik(n)]||BLANK}
+function imgTag(n,cls=''){return `<img loading="lazy" alt="${esc(n)}" data-iname="${esc(n)}"${cls?` class="${cls}"`:''} src="${cardImg(n)}">`}
+function saveIMGC(){try{const k=Object.keys(IMGC);if(k.length>4000)k.slice(0,k.length-4000).forEach(x=>delete IMGC[x]);localStorage.setItem('tt.imgc',JSON.stringify(IMGC))}catch{}}
+let hydrating=null;
+async function hydrateImages(){if(hydrating)return hydrating;hydrating=(async()=>{
+ for(let round=0;round<3;round++){const need=[...new Set([...document.querySelectorAll('img[data-iname]')].map(i=>i.dataset.iname).filter(n=>!IMGC[ik(n)]&&!hydrateImages.bad.has(ik(n))))];if(!need.length)break;
+  for(let s=0;s<need.length;s+=75){const chunk=need.slice(s,s+75);try{const r=await sf('/cards/collection',{method:'POST',body:JSON.stringify({identifiers:chunk.map(name=>({name:name.split(' // ')[0]}))})});
+    for(const c of r.data||[]){const u=img(c);if(!u)continue;IMGC[ik(c.name)]=u;(c.card_faces||[]).forEach(f=>IMGC[ik(f.name)]=IMGC[ik(f.name)]||u)}
+    for(const n of chunk)if(!IMGC[ik(n)])hydrateImages.bad.add(ik(n))}catch(e){}
+   document.querySelectorAll('img[data-iname]').forEach(i=>{const u=IMGC[ik(i.dataset.iname)];if(u&&i.src!==u)i.src=u});await sleep(110)}}
+ saveIMGC()})().finally(()=>hydrating=null);return hydrating}
+hydrateImages.bad=new Set();
 function inl(t){
  const keep=[];const hold=h=>'\u0000'+(keep.push(h)-1)+'\u0000';
  t=t.replace(/`([^`]+)`/g,(m,c)=>hold(`<code>${esc(c)}</code>`))
@@ -536,32 +552,50 @@ function pchange(){const ta=$('primerTxt');ta.focus();UI.pdraft=ta.value;clearTi
 // card preview that follows the pointer, for [[Card]] links anywhere on the page
 let popT=0;
 document.addEventListener('mouseover',e=>{const a=e.target.closest('[data-card]');const pop=$('cardPop');if(!pop)return;if(!a){if(!e.target.closest('#cardPop'))pop.classList.remove('show');return}
- clearTimeout(popT);popT=setTimeout(()=>{pop.innerHTML=`<img alt="${esc(a.dataset.card)}" src="${cardImg(a.dataset.card)}">`;const r=a.getBoundingClientRect(),w=250,x=Math.min(innerWidth-w-12,Math.max(12,r.left+r.width/2-w/2)),below=r.bottom+360<innerHeight;
+ clearTimeout(popT);popT=setTimeout(()=>{pop.innerHTML=imgTag(a.dataset.card);if(!IMGC[ik(a.dataset.card)])hydrateImages();const r=a.getBoundingClientRect(),w=250,x=Math.min(innerWidth-w-12,Math.max(12,r.left+r.width/2-w/2)),below=r.bottom+360<innerHeight;
   pop.style.left=x+'px';pop.style.top=(below?r.bottom+8:Math.max(8,r.top-356))+'px';pop.classList.add('show')},80)});
 document.addEventListener('scroll',()=>$('cardPop')?.classList.remove('show'),{passive:true});
 
 /* ---------- EDHREC recommendations (no official API: this reads the same public data their site uses, so it can stop working) ---------- */
 const edhSlug=n=>n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-');
 function cmdSlug(){const cm=deck.cards.filter(e=>e.section==='cmdr'&&e.card).map(e=>edhSlug(e.card.name.split(' // ')[0]));return cm.length?cm.sort().join('-'):''}
+const BRKSLUG={1:'exhibition',2:'core',3:'upgraded',4:'optimized',5:'cedh'};
+const recBracket=()=>UI.recBr??(deck.bracket||stats().bracket);
+function pickName(o){return typeof o==='string'?o:o&&(o.name||o.card_name||o.cardname)}
+async function deckRecs(){ // EDHREC's Recs tool: reads the whole list, like Moxfield's recommendations
+ const cmdrs=deck.cards.filter(e=>e.section==='cmdr'&&e.card).map(e=>e.card.name),cards=deck.cards.filter(e=>e.section==='main'&&e.card).map(e=>e.card.name);
+ const r=await fetch('https://edhrec.com/api/recs/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({commanders:cmdrs,cards,name:''})});
+ if(!r.ok)throw new Error('recs '+r.status);const j=await r.json();
+ const ins=(j.inRecs||j.in_recs||j.recs||[]).map(o=>({name:pickName(o),score:o.score,type:o.primary_type||o.type})).filter(o=>o.name),outs=(j.outRecs||j.out_recs||[]).map(o=>({name:pickName(o),score:o.score})).filter(o=>o.name);
+ if(!ins.length)throw new Error('recs empty');
+ const by=new Map();for(const c of ins){const k=c.type||'Cards';if(!by.has(k))by.set(k,[]);by.get(k).push(c)}
+ return{src:'deck',lists:[{h:'Top picks for this list',cards:ins.slice(0,30)},...[...by].map(([h,cards])=>({h,cards}))],cuts:outs}}
+async function pageRecs(br){ // the commander's EDHREC page, for this bracket when it has decks there
+ const slug=cmdSlug(),tries=[br?`${slug}/${BRKSLUG[br]}`:null,slug].filter(Boolean);let last;
+ for(const t of tries){try{const r=await fetch(`https://json.edhrec.com/pages/commanders/${t}.json`);if(!r.ok){last='EDHREC answered '+r.status;continue}const j=await r.json();
+   const seen=new Set(),lists=(j.container?.json_dict?.cardlists||[]).map(l=>({h:l.header,cards:(l.cardviews||[]).filter(c=>!seen.has(c.name)&&seen.add(c.name))})).filter(l=>l.cards.length);
+   const decks=j.num_decks_avg||j.container?.json_dict?.card?.num_decks||0;
+   if(lists.reduce((a,l)=>a+l.cards.length,0)<20&&t!==slug)continue;
+   return{src:t===slug?'all':'bracket',lists,decks}}catch(e){last=e.message}}
+ throw new Error(last||'blocked')}
 async function loadRecs(){const slug=cmdSlug();if(!slug){UI.rec={err:'Set a commander first.'};render();return}
- UI.rec={loading:true,slug};render();
- try{const r=await fetch(`https://json.edhrec.com/pages/commanders/${slug}.json`);if(!r.ok)throw new Error('EDHREC answered '+r.status);const j=await r.json();
-  const seen=new Set(),lists=(j.container?.json_dict?.cardlists||[]).map(l=>({h:l.header,cards:(l.cardviews||[]).filter(c=>!seen.has(c.name)&&seen.add(c.name))})).filter(l=>l.cards.length);
-  UI.rec={slug,lists}}
- catch(e){UI.rec={slug,err:'Couldn\'t load EDHREC from this browser ('+(e.message||'blocked')+').'}}
- if(UI.tab==='recs')render()}
+ const br=recBracket();UI.rec={loading:true,slug,br};render();
+ let R=null;if(!UI.recNoDeck){try{R=await deckRecs()}catch(e){}}
+ if(!R){try{R=await pageRecs(br)}catch(e){UI.rec={slug,br,err:'Couldn\'t load EDHREC from this browser ('+(e.message||'blocked')+').'};if(UI.tab==='recs')render();return}}
+ UI.rec={slug,br,...R};if(UI.tab==='recs')render()}
 function recsHTML(){const R=UI.rec||{},slug=R.slug||cmdSlug(),link=slug?`<a href="https://edhrec.com/commanders/${slug}" target="_blank" rel="noopener">edhrec.com</a>`:'EDHREC';
  const head=`<div class="phead"><button class="btn sm ghost" data-tab="deck">← Back to the deck list</button><h2 style="flex:1;margin:0 0 0 8px">Recommendations</h2>`;
  if(R.loading||!R.lists&&!R.err)return head+'</div><p class="sub">Loading from EDHREC…</p>';
  if(R.err)return head+`</div><p class="sub">${esc(R.err)} ${slug?`Try ${link} directly.`:''}</p>`;
  const have=new Set(deck.cards.map(cardName)),cat=UI.recCat||'all',view=UI.recView||'grid';
- const lists=R.lists.map(l=>({h:l.h,cards:l.cards.filter(c=>!have.has(c.name))})).filter(l=>l.cards.length&&(cat==='all'||l.h===cat)),n=lists.reduce((a,l)=>a+l.cards.length,0);
+ const shown=new Set(),lists=R.lists.filter(l=>cat==='all'||l.h===cat).map(l=>({h:l.h,cards:l.cards.filter(c=>!have.has(c.name)&&(cat!=='all'||!shown.has(c.name))&&shown.add(c.name))})).filter(l=>l.cards.length),n=shown.size;
  const card=c=>{const pct=c.inclusion&&c.potential_decks?Math.round(c.inclusion/c.potential_decks*100):null,syn=c.synergy!=null?Math.round(c.synergy*100):null,stat=[pct!=null?pct+'% of decks':'',syn?(syn>0?'+':'')+syn+'% synergy':''].filter(Boolean).join(' · ');
   const btns=`<button class="btn sm go" data-addrec="${esc(c.name)}" data-to="main">Add to deck</button><button class="btn sm" data-addrec="${esc(c.name)}" data-to="side">Sideboard</button><button class="btn sm" data-addrec="${esc(c.name)}" data-to="maybe">Considering</button>`;
-  return view==='grid'?`<div class="rcard"><img loading="lazy" alt="${esc(c.name)}" src="${cardImg(c.name)}"><div class="rmeta"><b>${esc(c.name)}</b><small>${stat}</small></div><div class="racts">${btns}</div></div>`
-   :`<div class="rrow"><img loading="lazy" alt="" src="${cardImg(c.name)}"><div class="rmeta"><a class="cref" data-card="${esc(c.name)}">${esc(c.name)}</a><small>${stat}</small></div><div class="racts">${btns}</div></div>`};
- return head+`<label class="lbl tl2">Show <select class="sel" id="recCat"><option value="all">All categories</option>${R.lists.map(l=>`<option${cat===l.h?' selected':''}>${esc(l.h)}</option>`).join('')}</select></label><div class="seg">${[['grid','Images'],['list','List']].map(([k,t])=>`<button data-recview="${k}" class="${view===k?'on':''}">${t}</button>`).join('')}</div></div>
- <p class="sub">${n} cards from ${link} that aren't in this deck yet.</p>${lists.map(l=>`<h3 class="rh">${esc(l.h)} <span class="mono">${l.cards.length}</span></h3><div class="${view==='grid'?'rgrid':'rlist'}">${l.cards.map(card).join('')}</div>`).join('')}`}
+  return view==='grid'?`<div class="rcard">${imgTag(c.name)}<div class="rmeta"><b>${esc(c.name)}</b><small>${stat}</small></div><div class="racts">${btns}</div></div>`
+   :`<div class="rrow">${imgTag(c.name)}<div class="rmeta"><a class="cref" data-card="${esc(c.name)}">${esc(c.name)}</a><small>${stat}</small></div><div class="racts">${btns}</div></div>`};
+ return head+`<label class="lbl tl2">Power <select class="sel" id="recSrc"><option value="deck"${!UI.recNoDeck?' selected':''}>Match this list</option>${[1,2,3,4,5].map(b=>`<option value="${b}"${UI.recNoDeck&&recBracket()===b?' selected':''}>Bracket ${b} · ${BRK[b]}</option>`).join('')}<option value="0"${UI.recNoDeck&&UI.recBr===0?' selected':''}>Every bracket</option></select></label><label class="lbl tl2">Show <select class="sel" id="recCat"><option value="all">All categories</option>${R.lists.map(l=>`<option${cat===l.h?' selected':''}>${esc(l.h)}</option>`).join('')}</select></label><div class="seg">${[['grid','Images'],['list','List']].map(([k,t])=>`<button data-recview="${k}" class="${view===k?'on':''}">${t}</button>`).join('')}</div></div>
+ <p class="sub">${n} cards from ${link} that aren't in this deck yet — ${R.src==='deck'?'picked for this exact list':R.src==='bracket'?`from bracket ${R.br} ${BRK[R.br]} decks with this commander`:`from all decks with this commander${R.br?` (too few bracket ${R.br} decks to filter by)`:''}`}.</p>
+ ${R.cuts&&R.cuts.length?`<details class="spoil"><summary>EDHREC would cut (${R.cuts.length})</summary><p class="sub">${R.cuts.slice(0,25).map(c=>`<a class="cref" data-card="${esc(c.name)}">${esc(c.name)}</a>`).join(', ')}</p></details>`:''}${lists.map(l=>`<h3 class="rh">${esc(l.h)} <span class="mono">${l.cards.length}</span></h3><div class="${view==='grid'?'rgrid':'rlist'}">${l.cards.map(card).join('')}</div>`).join('')}`}
 
 /* ---------- combos (Commander Spellbook's list, which the site already downloads for games) ---------- */
 let CB=null;const ckey=n=>String(n||'').toLowerCase().split(' // ')[0].trim();
@@ -581,7 +615,7 @@ async function findCombos(){UI.cmb={loading:true};render();
  catch(e){UI.cmb={err:e.message||'Couldn\'t load combos'}}
  if(UI.tab==='combos')render()}
 function comboHTML(c,d,miss,maybe){const names=c[1].map(k=>d.cards[k]);
- return `<div class="cmb${miss?'':' ready'}"><div class="cards">${names.map(n=>`<a class="cref${ckey(n)===ckey(miss)?' lack':''}" data-card="${esc(n)}" href="https://commanderspellbook.com/combo/${esc(c[0])}/" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(n)}" src="${cardImg(n)}"><span>${esc(n)}</span></a>`).join('')}</div>
+ return `<div class="cmb${miss?'':' ready'}"><div class="cards">${names.map(n=>`<a class="cref${ckey(n)===ckey(miss)?' lack':''}" data-card="${esc(n)}" href="https://commanderspellbook.com/combo/${esc(c[0])}/" target="_blank" rel="noopener">${imgTag(n)}<span>${esc(n)}</span></a>`).join('')}</div>
   <div class="cmeta"><b>${c[3].map(i=>esc(d.feats[i])).join(' · ')}</b>${c[4].length?`<small>Also needs: ${c[4].map(i=>esc(d.tpls[i])).join(', ')}</small>`:''}<small>${c[1].length} cards${c[7]?` · ${c[7]} mana to start`:''} · <a href="https://commanderspellbook.com/combo/${esc(c[0])}/" target="_blank" rel="noopener">steps on Commander Spellbook</a></small>
   ${miss?`<div class="racts"><span class="sub" style="margin-right:auto">Missing <b>${esc(miss)}</b>${maybe.has(ckey(miss))?' (in your Considering)':''}</span><button class="btn sm" data-addrec="${esc(miss)}" data-to="maybe">Add to Considering</button></div>`:''}</div></div>`}
 function combosHTML(){const C=UI.cmb||{},ci=(C.ci||[]).join('').toLowerCase()||'c';
@@ -627,16 +661,17 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=cm[0]?.card.art||'
  <div class="bar"><div class="in"><span><b>${S.total}</b> cards</span>${footHTML(S)}<span style="margin-left:auto;display:flex;align-items:center;gap:6px">${GCMARK}Game Changers <b style="color:${S.gc.length>GC_LIMIT[S.bracket]?'var(--amber)':'var(--ink)'}">${S.gc.length}</b></span></div></div>
  <div class="ana" id="ana">${analysisHTML(S)}
  <section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
- wire();paintTokens()}
+ wire();paintTokens();if(UI.tab!=='deck')hydrateImages()}
 function rerenderList(){$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML()}
 function change(){saveSoon();const y=scrollY;render();scrollTo(0,y)}
 function wire(){
  $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
- $('brk').onchange=e=>{deck.bracket=+e.target.value;change()};
+ $('brk').onchange=e=>{deck.bracket=+e.target.value;UI.rec=null;change()};
  $('play').onclick=()=>{saveNow();try{localStorage.setItem('tt.pick',deck.id)}catch(e){}location.href='index.html'};
  $('share').onclick=async()=>{try{const code=await packShare(),url=location.href.split('#')[0]+'#share='+code;await navigator.clipboard.writeText(url);toast('Share link copied — anyone with it can add this deck')}catch(e){toast('Couldn\'t make a share link in this browser')}};
  if(UI.tab!=='deck'){const t=$('primerTxt');if(t){t.oninput=pchange;t.onkeydown=e=>{if(!(e.ctrlKey||e.metaKey))return;const k={b:1,i:2,k:8}[e.key.toLowerCase()];if(k){e.preventDefault();ptool(k)}}}
-  const rc=$('recCat');if(rc)rc.onchange=e=>{UI.recCat=e.target.value;render()};return}
+  const rc=$('recCat');if(rc)rc.onchange=e=>{UI.recCat=e.target.value;render()};
+  const rs=$('recSrc');if(rs)rs.onchange=e=>{const v=e.target.value;UI.recNoDeck=v!=='deck';UI.recBr=v==='deck'?undefined:+v;UI.recCat='all';loadRecs()};return}
  $('grp').onchange=e=>{UI.group=deck.group=e.target.value;change()};
  $('srt').onchange=e=>{UI.sort=deck.sort=e.target.value;saveSoon();rerenderList()};
  $('view').onchange=e=>{UI.view=deck.view=e.target.value;change()};
