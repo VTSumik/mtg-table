@@ -651,7 +651,7 @@ function shields(box,p){if(box.dataset.p!==p){box.dataset.p=p;box.innerHTML=''}
 function tweenNum(el,a,b,ms=480){const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(a+(b-a)*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
 function seats(){const box=$('seats');if(!box.firstChild)box.innerHTML=OPPS.map(o=>`<div class="seat" data-seat="${o}"><div class="ring" style="--pg:${P[o].pg}"><b></b></div><div class="sinfo"><b>${esc(P[o].name)}</b><small class="s1"></small></div><div class="cdw"></div><span class="chip"></span></div>`).join('');
  for(const o of OPPS){const s=box.querySelector(`[data-seat="${o}"]`);s.classList.toggle('spot',S.spot===o);s.classList.toggle('act',S.active===o);
-  s.querySelector('.ring b').textContent=P[o].life;const lands=inZ(o,'bf').filter(c=>D(c).k==='land').length;
+  tickNum(s.querySelector('.ring b'),P[o].life);const lands=inZ(o,'bf').filter(c=>D(c).k==='land').length;
   s.querySelector('.s1').textContent=`Hand ${G.players[1].hand.length} · ${lands} land${lands===1?'':'s'}`;shields(s.querySelector('.cdw'),o)}}
 const KWM=[[/flying/i,'fly'],[/haste/i,'haste'],[/first ?strike|double ?strike/i,'fs'],[/unblockable|can'?t be blocked/i,'unbl']];
 const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -664,8 +664,8 @@ function render(){
  for(const k in GROUP)delete GROUP[k];
  rows('me',$('mFront'),$('mBack'));rows(S.spot,$('oFront'),$('oBack'));
  zoneCol('me',$('mL'),$('mR'));zoneCol(S.spot,$('oR'),$('oL'));
- $('spotRing').style.setProperty('--pg',P[S.spot].pg);$('spotRing').querySelector('b').textContent=P[S.spot].life;shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME);
- $('matO').style.setProperty('--mc',P[S.spot].mc);$('mLife').textContent=P.me.life;
+ $('spotRing').style.setProperty('--pg',P[S.spot].pg);tickNum($('spotRing').querySelector('b'),P[S.spot].life);shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME);
+ $('matO').style.setProperty('--mc',P[S.spot].mc);tickNum($('mLife'),P.me.life);
  seats();
  const h=inZ('me','hand'),n=h.length,show=n>HANDCAP?h.slice(0,HANDCAP-1):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1));
  const st=Math.min(6,30/Math.max(m0-1,1)),arc=m=>{const a=m*st*Math.PI/180,R=sp/Math.sin(st*Math.PI/180);return[R*Math.sin(a),R*(1-Math.cos(a))]};
@@ -712,6 +712,21 @@ function counters(plate,pid){if(!plate||!G)return;const pl=G.players.find(p=>p.i
  if(!box){box=document.createElement('div');box.className='ctrs';plate.append(box)}
  const html=pl?CTR.filter(([k])=>pl[k]>0).map(([k,n,c,svg])=>`<span class="ctr" style="color:${c}" title="${n}: ${pl[k]}"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${svg}</svg><b>${pl[k]}</b><span class="sr">${n}</span></span>`).join(''):'';
  if(box.innerHTML!==html){const was=box.dataset.v,now=CTR.map(([k])=>pl?.[k]||0).join(',');box.innerHTML=html;if(was&&was!==now)box.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:220});box.dataset.v=now}}
+/* Numbers that count instead of jump. A loop runs several rounds per screen update, so
+   without this the round count goes 1, 5, 9 and life drops in chunks. While a loop runs,
+   a number steps one at a time toward its new value, paced to arrive about when the next
+   update lands (~650 ms); otherwise it's set at once. */
+const TICK=new Map();let LOOPEND=0;
+function untick(el){const t=TICK.get(el);if(t&&t.raf)cancelAnimationFrame(t.raf);TICK.delete(el)}
+function tickNum(el,v,fmt){if(!el)return;fmt=fmt||(x=>String(x));let t=TICK.get(el);
+ // outside a loop a number is set at once, unless it's still counting from the loop's last update
+ const live=LOOP||performance.now()-LOOPEND<1500;
+ if(!t||typeof v!=='number'||(!live&&!t.raf)){if(t&&t.raf)cancelAnimationFrame(t.raf);TICK.set(el,{shown:v,target:v,raf:0,fmt});el.textContent=fmt(v);return}
+ t.fmt=fmt;if(v===t.target){if(!t.raf)el.textContent=fmt(t.shown);return}
+ t.target=v;t.per=Math.max(10,650/Math.abs(v-t.shown));
+ if(!t.raf){t.last=performance.now();const step=now=>{const n=Math.floor((now-t.last)/t.per);
+   if(n>0){t.last+=n*t.per;const d=t.target-t.shown;t.shown+=Math.sign(d)*Math.min(Math.abs(d),n);el.textContent=t.fmt(t.shown)}
+   t.raf=t.shown!==t.target?requestAnimationFrame(step):0};t.raf=requestAnimationFrame(step)}}
 const ringEl=p=>p==='me'?$('mMed').querySelector('.ring'):$('spotRing');
 const faceOf=c=>EL[c.id]&&EL[c.id].isConnected&&EL[c.id].offsetParent?EL[c.id].querySelector('.face'):null;
 const rOf=c=>{const f=faceOf(c)||(c.zone==='bf'&&[...document.querySelectorAll('.card')].find(x=>x.dataset.n===c.name&&x.offsetParent&&S.cards.find(y=>y.id===x.dataset.id)?.zone==='bf')?.querySelector('.face'));if(f)return rect(f);return c.owner==='me'?rect($('mMed')):rect(seatEl(c.owner))};
@@ -788,7 +803,7 @@ function animateDiff(before,quiet){
   const face=c.name&&!(c.zone==='hand'&&c.owner!=='me')?faceHTML(c.name):backHTML;
   flyFace(face,W,from,to,{mode,flip:was===undefined&&c.zone==='hand'}).then(()=>{if(hideEl){hideEl.style.visibility='';if(c.zone==='bf'){const big=D(c).k!=='land';sfx(big?'slam':'land');shock(to,big)}if(c.zone==='stack')sfx('stk')}})}
  if(moves.some(m=>m.c.zone==='hand'))sfx('draw')}
-function lifeFx(){for(const p of ORDER){const v=P[p].life,o=PREVLIFE[p];if(o!=null&&o!==v){const r=ringEl(p);pop(r,(v>o?'+':'')+(v-o),v>o);if(v<o){r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');sfx('hit')}}PREVLIFE[p]=v}}
+function lifeFx(){for(const p of ORDER){const v=P[p].life,o=PREVLIFE[p];if(o!=null&&o!==v){const r=ringEl(p);if(!LOOP)pop(r,(v>o?'+':'')+(v-o),v>o);if(v<o){r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');sfx('hit')}}PREVLIFE[p]=v}}
 function turnBanner(t,opp){const b=$('tban');b.querySelector('b').textContent=t;b.classList.toggle('opp',!!opp);b.classList.remove('go');void b.offsetWidth;b.classList.add('go');sfx('slam')}
 
 /* ---------- engine interaction ---------- */
@@ -1131,13 +1146,13 @@ const loopSteps=()=>seqH().slice(-LOOPK).map(({b,key,...x})=>x);
 // remembered orders plus every order chosen while the loop was being played
 function loopOrders(){const o={...ORD};for(const x of HIST.slice(-6*Math.max(LOOPK,1)))if(x.t==='OrderTriggers'){const names=x.s.map(g=>(g.match(/o:([^|]*)/)||[])[1]||g);o[names.slice().sort().join(' + ')]=names}return o}
 function drawLoopBtn(){const b=$('lp');
- if(LOOP){b.style.display='';b.textContent=`■ Stop loop · ${LOOP.iter}${LOOP.max<1e8?' / '+LOOP.max:''}`;b.onclick=()=>stopLoop('Loop stopped')}
- else if(LOOPK){b.style.display='';b.textContent='⟳ Repeat loop';b.onclick=askLoop}else b.style.display='none'}
+ if(LOOP){b.style.display='';const mx=LOOP.max<1e8?' / '+LOOP.max:'';tickNum(b,LOOP.iter,x=>`■ Stop loop · ${x}${mx}`);b.onclick=()=>stopLoop('Loop stopped')}
+ else{untick(b);if(LOOPK){b.style.display='';b.textContent='⟳ Repeat loop';b.onclick=askLoop}else b.style.display='none'}}
 let LOOPASK=false;
 function askLoop(){clearTimeout(timer);LOOPASK=true;closeUI();const go=n=>()=>{LOOPASK=false;LOOP={orders:loopOrders(),steps:loopSteps(),i:0,iter:0,max:n,miss:0};closeUI();drawLoopBtn();refresh()};
  setStatus('Repeat this loop',`${LOOPK} actions per loop, copied from what you just did twice`);$('b1').style.display='none';
  [['× 10',10],['× 50',50],['× 100',100],['Until I stop',1e9]].forEach(([l,n])=>$('pb').append(btn(l,go(n),'mega sm')));$('pb').append(btn('Cancel',()=>{LOOPASK=false;refresh()},'dec'))}
-function stopLoop(msg,silent){if(silent){LOOP=null;LOOPK=0;HIST.length=0;drawLoopBtn();return}LOOP=null;LOOPK=0;HIST.length=0;drawLoopBtn();if(msg)toast(msg);else flash('Loop done');refresh()}
+function stopLoop(msg,silent){LOOPEND=performance.now();if(silent){LOOP=null;LOOPK=0;HIST.length=0;drawLoopBtn();return}LOOP=null;LOOPK=0;HIST.length=0;drawLoopBtn();if(msg)toast(msg);else flash('Loop done');refresh()}
 function applyStep(st,op){if(G.waiting_for.type!==st.t)return false;
  const list=op.response.type==='exactChoices'?op.response.data.choices:op.response.data.candidates,used=[];
  const find=sg=>list.find(c=>!used.includes(c.id)&&sigC(c)===sg);
