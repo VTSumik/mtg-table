@@ -8,11 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a real game table at night — tactile, warm, calm until something hits
-   IDEA: Tabletop Simulator's physical table + Arena's motion, stack and HUD, built for a 4-player pod
-   PICTURE: the board — your side full size, three opponent seats above, one spotlit opponent board
-   COLOUR and TYPE: deep green felt, walnut rim, amber for actions, red for attacks, blue for blocks; Cinzel + Inter
-   LAYOUT: seats strip on top, spotlight board, phase line, your board, zone column right, flat hand */
+
 :root{color-scheme:dark;--cw:84px;--hw:124px;--seat:112px;--amber:#f0b44c;--red:#ff5a4a;--blue:#8fd0ff;--ink:#f3efe6;--mute:#9fb0a8}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#0b0f0d;color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -980,11 +976,6 @@ function runLoop(){snap();if(!LOOP||!isMine())return refresh();if(ENGINE_LOOP.in
  stopLoop(`Loop stopped: step ${LOOP.i+1} of ${LOOP.steps.length} isn't possible anymore`)}
 
 /* ---------- main loop ---------- */
-/* ---------- the engine lives in the background (engine-worker.js + engine-core.js) ----------
-   The page holds no engine. It sends a request, the engine replies, and any reply
-   that changed the game carries the new view, so the screen never waits on the
-   engine and never freezes while it works. Browsers without module workers load
-   engine-core.js on the page instead — same requests, same replies. */
 let VER=0,BUSY=0;
 const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:false,info:null,onProgress:null,st:{calls:0,rt:0,work:0}};
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
@@ -1047,9 +1038,7 @@ function refresh0(){
   hud();marks();applyRelClasses();return}
  hud();marks();
  timer=setTimeout(aiStep,aiDelay())}
-// Arena-style auto-pay: spend floating mana (Metamorphosis, rituals) before anything
-// else, then tap lands, and only ask you about convoke / creature taps when that's
-// all that's left — the AI must never quietly tap your creatures for you.
+
 let PAYHOLD=-1;
 const TAPBODY=new Set(['TapForConvoke','TapForImprovise','TapForWaterbend']);
 const COLN={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'};
