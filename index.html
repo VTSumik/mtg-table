@@ -1451,6 +1451,8 @@ function step(t,cls='run'){const d=document.createElement('div');d.className=cls
 const saved=(()=>{try{return JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch{return[]}})();
 $('myDeck').innerHTML=[...saved.map((d,i)=>`<option value="s${i}">${esc(d.name)}</option>`),`<option value="helga">${esc(EMBED.helga.name)}</option>`,...(EMBED.mine||[]).map((d,i)=>`<option value="m${i}">${esc(d.name)}</option>`)].join('');
 $('oppDeck').innerHTML=(EMBED.mine||[]).map((o,i)=>`<option value="m${i}">${esc(o.name)}</option>`).join('')+EMBED.opp.map((o,i)=>`<option value="o${i}">${esc(o.name)}</option>`).join('')+saved.map((d,i)=>`<option value="s${i}">${esc(d.name)} (your deck)</option>`).join('');
+// arriving from the deck page's "Play this deck": preselect that deck once
+{let pick=null;try{pick=localStorage.getItem('tt.pick');localStorage.removeItem('tt.pick')}catch{}const i=pick?saved.findIndex(d=>d.id===pick):-1;if(i>=0)$('myDeck').value='s'+i}
 function deckFrom(key){
  if(key==='helga')return{name:'Helga',commander:EMBED.helga.commander,main:EMBED.helga.main};
  if(key[0]==='o'){const o=EMBED.opp[+key.slice(1)];return{name:o.name,commander:o.commander,main:o.main}}
