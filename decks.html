@@ -313,7 +313,7 @@ button.bau{cursor:pointer;font:inherit}.baus.sm .bau.add{padding:2px 8px;font-si
 .sc{position:relative;border-radius:5%/3.6%}.sc .sa{all:unset;cursor:pointer;display:block}.sc .sa img{width:100%;display:block;aspect-ratio:488/680;background:#15131f;border-radius:5%/3.6%}
 .sc b{pointer-events:none}.sc:hover b{opacity:1}.sc .pr{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.75);font:600 11px var(--mono);padding:2px 6px;border-radius:5px}
 .dots{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:16px;line-height:1;cursor:pointer;opacity:0;transition:opacity .12s}
-.sc:hover .dots,.tl:hover .dots,.dots:focus{opacity:1}@media (hover:none){.dots{opacity:.85}}
+.sc:hover .dots,.tl:hover .dots,.dots:focus{opacity:1}@media (any-hover:none){.dots{opacity:.85}}
 .sempty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);line-height:1.6}.sempty code{color:#f0a3c8}
 .advg{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;overflow:auto;padding:2px 4px 2px 0}
 .advg .fld{display:flex;flex-direction:column;gap:5px}.advg .fld>span{font-size:12.5px;color:var(--mute)}.advg .fld small{color:var(--faint);font-size:11px}.advg .w2{grid-column:1/-1}
@@ -349,7 +349,7 @@ button.bau{cursor:pointer;font:inherit}.baus.sm .bau.add{padding:2px 8px;font-si
 .dk .dkf .pips .ms{font-size:15px}
 .dots{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;background:rgba(14,12,23,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.16);color:#f3effb;box-shadow:0 3px 10px rgba(0,0,0,.45);top:7px;right:7px}
 .dots:hover{background:rgba(124,92,255,.9);border-color:transparent}.dots svg{display:block}
-.gridv.compact .dots{top:2px;right:auto;left:4px;width:24px;height:24px}.gridv.compact .dots svg{width:13px;height:13px}
+
 .flip{top:34%!important;bottom:auto!important;width:36px;height:36px;background:rgba(124,92,255,.88);backdrop-filter:blur(4px)}
 .gridv.compact .flip{top:30%!important;width:30px;height:30px;opacity:0}.gridv.compact .tl:hover .flip{opacity:1}
 .flip.big{top:34%!important;width:44px;height:44px}
@@ -389,6 +389,28 @@ button.bau{cursor:pointer;font:inherit}.baus.sm .bau.add{padding:2px 8px;font-si
 .nums .opr{grid-template-columns:50px 1fr}
 .dlg .dh{margin-bottom:10px}.dlg .df{margin-top:12px}
 .cpanel.up{top:auto;bottom:calc(100% + 4px)}
+
+/* --- v10 --- */
+/* ⋮ sits in one fixed place in every view: top-left corner, beside the name bar, only on hover (always on touch screens) */
+.tl .dots,.sc .dots{top:6px;left:6px;right:auto;width:26px;height:26px;opacity:0;transform:none!important;transition:opacity .12s}
+.tl .dots svg,.sc .dots svg{width:14px;height:14px}
+.tl:hover .dots,.sc:hover .dots,.dots:focus-visible{opacity:1}
+.gridv.compact .tl .dots{top:3px;left:3px;width:21px;height:21px}.gridv.compact .tl .dots svg{width:12px;height:12px}
+@media (any-hover:none){.tl .dots,.sc .dots{opacity:.9}}
+/* Deck list heading gets the same panel as the other sections */
+.dlh{padding:0 32px;margin:4px auto 12px}
+.dlh h2{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:16px 24px}
+.dlh:not(.shut) h2{border-radius:18px 18px 0 0;border-bottom-color:transparent}
+.dlh:not(.shut)+.body{padding-top:14px}
+/* advanced search: pixel-centred icons and custom select arrows */
+.ctog{width:34px;height:34px;padding:0}
+.ctog .ms.ms-cost{display:block;width:1.3em;height:1.3em;line-height:1.3em;text-align:center;margin:0;padding:0;font-size:17px}
+.ctog .ms.ms-cost::before{display:block;line-height:1.3em}
+.dlg select.sel,.cbtn{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b9b3c9' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
+.dlg select.sel.op{padding:0 22px 0 0!important;text-align:center;text-align-last:center;background-position:right 7px center!important;font-size:15px!important}
+.nums .opr{grid-template-columns:54px 1fr}
+.cks .ctog{display:grid;place-items:center;gap:0;flex:none;width:34px;height:34px}
+.crow{gap:6px}
 </style>
 </head>
 <body>
