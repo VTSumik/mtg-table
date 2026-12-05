@@ -166,6 +166,45 @@ select.sel{background:var(--panel);border:1px solid var(--line);border-radius:9p
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(20px);background:#1a1430;border:1px solid var(--line2);padding:10px 18px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:80}
 #toast.show{opacity:1;transform:translateX(-50%)}
 @media (max-width:900px){.side{display:none}.banner .in,.tools,.body,.ana,.wrap,.bar .in{padding-left:16px;padding-right:16px}.dname{font-size:32px}}
+
+/* --- v3: sections */
+.rw{flex-wrap:wrap}.tgs{flex-basis:100%;padding:2px 0 2px 22px;display:flex;flex-wrap:wrap;gap:4px}.tgs .tg{margin:0}
+/* ---, tags, compact grid, footer icons, tokens, primer, recs, menus --- */
+.gridv.compact .tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.gridv.compact .tl .qb{font-size:11px;padding:1px 6px}
+.gh b .ms{margin-right:7px;opacity:.8;font-size:13px}
+.tg{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:999px;margin-left:5px;white-space:nowrap;border:1px solid var(--line);background:none;color:var(--mute);font-family:inherit;cursor:default}
+.tg.d{color:#9fc3ff;border-color:#2c4670}.tg.g{color:#d6b0ff;border-color:#4b3470}
+button.tg{cursor:pointer;margin:0 4px 4px 0;font-size:12px;padding:5px 8px}
+.tagin{flex:1;min-width:0;background:var(--panel2,#14161c);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 9px;font:inherit;font-size:13px}
+.gcm{vertical-align:-1px;margin-left:6px;flex:none}
+.gcb{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.65);border-radius:6px;padding:3px 3px 1px}
+.gcb .gcm{margin:0}
+.extra{margin-top:28px;padding-top:16px;border-top:1px dashed var(--line)}
+.xh{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.xh b{font-size:16px}.xh small{color:var(--mute)}
+.extra .grp{opacity:.9}
+.ft{position:relative;display:inline-flex;align-items:center;gap:5px;cursor:default;outline:none}
+.ft .ms{font-size:15px;color:var(--mute)}.ft .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ft .tt{display:none;position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);background:#0d0f14;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:170px;grid-template-columns:1fr auto;gap:4px 14px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:30}
+.ft .tt strong{grid-column:1/-1;margin-bottom:2px}.ft .tt span{color:var(--mute)}
+.ft:hover .tt,.ft:focus .tt{display:grid}
+.tabs{max-width:1360px;margin:0 auto;padding:0 32px;display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;color:var(--mute);font:inherit;font-weight:600;padding:12px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-color:var(--amber)}.tabs small{font-weight:400;opacity:.6}
+.more{position:relative}.more summary{list-style:none;cursor:pointer}.more summary::-webkit-details-marker{display:none}
+.more .menu{position:absolute;right:0;top:calc(100% + 6px);background:#0d0f14;border:1px solid var(--line);border-radius:10px;padding:6px;min-width:200px;display:flex;flex-direction:column;z-index:40;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.more .menu>*{background:none;border:0;color:var(--ink);text-align:left;font:inherit;font-size:13.5px;padding:9px 10px;border-radius:7px;cursor:pointer;text-decoration:none;display:flex;gap:8px;align-items:center}
+.more .menu>*:hover{background:rgba(255,255,255,.06)}
+.tools .more .menu{left:0;right:auto}
+.search label select{border:0;background:none;color:var(--mute);font:inherit;font-size:12.5px;padding:0 4px;max-width:130px}
+.tokgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.tok{margin:0}.tok img{width:100%;border-radius:4.8%/3.4%;display:block}.tok figcaption{font-size:12.5px;margin-top:6px}.tok small{display:block;color:var(--mute);font-size:11px}
+.reclist{margin-top:14px}.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:6px}
+.rec{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;text-align:left;background:none;border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);font:inherit;cursor:pointer}
+.rec small{grid-column:1;color:var(--mute);font-size:11px}.rec b{grid-row:1/3;grid-column:2;color:var(--amber);font-size:18px}.rec:hover{border-color:var(--amber)}
+.primer .ptxt{width:100%;min-height:420px;background:var(--panel2,#14161c);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;font-size:15px;line-height:1.6;padding:14px}
+.pmd{max-width:760px;font-size:15.5px;line-height:1.7}.pmd h3{font-size:22px;margin:22px 0 6px}.pmd h4{font-size:18px;margin:18px 0 6px}.pmd h5{font-size:15px;margin:14px 0 4px}.pmd a{color:var(--amber)}
+.shlist{background:var(--panel2,#14161c);border:1px solid var(--line);border-radius:10px;padding:16px;white-space:pre-wrap;font-size:13px;max-height:60vh;overflow:auto;margin-top:18px}
 </style>
 </head>
 <body>
@@ -194,13 +233,18 @@ function parse(text){
   const h=l.replace(/:$/,'').toLowerCase();
   if(['commander','commanders','command zone'].includes(h)){sec='cmdr';continue}
   if(['deck','main','mainboard','main deck','companion'].includes(h)){sec='main';continue}
-  if(['sideboard','maybeboard','considering','tokens'].includes(h)){sec='side';continue}
+  if(['sideboard','side'].includes(h)){sec='side';continue}
+  if(['maybeboard','considering','maybe'].includes(h)){sec='maybe';continue}
+  if(h==='tokens'){sec='skip';continue}
+  if(sec==='skip')continue;
   const m=l.match(/^(?:SB:\s*)?(\d+)\s*x?\s+(.+)$/i)||[null,'1',l];
-  let qty=+m[1],rest=m[2].replace(/\s+\*[A-Z]+\*$/,'').replace(/\s+#.*$/,'').trim(),set=null,num=null;
+  // Moxfield-style tags ride at the end of a line: #ramp is a deck tag, #!ramp a global one
+  const tg=(m[2].match(/\s#!?[^\s#]+/g)||[]).map(t=>t.trim());
+  let qty=+m[1],rest=m[2].replace(/\s+\*[A-Z]+\*$/,'').replace(/\s+#.*$/,'').replace(/\s+\*[A-Z]+\*$/,'').trim(),set=null,num=null;
   const sm=rest.match(/^(.*?)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([A-Za-z0-9★\-]+))?$/);
   if(sm){rest=sm[1].trim();set=sm[2].toLowerCase();num=sm[3]||null}
   rest=rest.replace(/\s+\/\s+/,' // ');
-  const it={qty,name:rest,set,num,section:/^SB:/i.test(l)?'side':sec};out.push(it);blocks[blocks.length-1].push(it)}
+  const it={qty,name:rest,set,num,section:/^SB:/i.test(l)?'side':sec,tags:tg.filter(t=>!t.startsWith('#!')).map(t=>t.slice(1).replace(/_/g,' ')),gtags:tg.filter(t=>t.startsWith('#!')).map(t=>t.slice(2).replace(/_/g,' '))};out.push(it);blocks[blocks.length-1].push(it)}
  if(!out.some(i=>i.section==='cmdr')){const b=blocks.filter(x=>x.length);const last=b[b.length-1];if(b.length>1&&last.length<=2&&last.every(i=>i.qty===1&&i.section==='main'))last.forEach(i=>i.section='cmdr-guess')}
  return out}
 // ---------- Scryfall ----------
@@ -209,7 +253,7 @@ const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 function img(c,size='normal'){return (c.image_uris||(c.card_faces&&c.card_faces[0].image_uris)||{})[size]||''}
 const dedupe=n=>{const p=String(n||'').split(' // ');return p.length===2&&p[0]===p[1]?p[0]:n};
 // mc: mana cost (faces joined), prod: colours it can make, gc: on the Game Changers list, art: crop for banners
-function slim(c){const f=c.card_faces||[];return{id:c.id,oracle_id:c.oracle_id,name:dedupe(c.name),mc:c.mana_cost??f.map(x=>x.mana_cost||'').filter(Boolean).join(' // '),prod:c.produced_mana||[],gc:!!c.game_changer,art:(c.image_uris||(f[0]&&f[0].image_uris)||{}).art_crop||'',colors:c.colors||(f[0]&&f[0].colors)||[],flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
+function slim(c){const f=c.card_faces||[];return{rarity:c.rarity||'',usd:+(c.prices?.usd||c.prices?.usd_foil||c.prices?.usd_etched||0)||0,artist:c.artist||'',parts:(c.all_parts||[]).filter(p=>p.component==='token'&&p.name!==c.name).map(p=>({id:p.id,name:p.name})),id:c.id,oracle_id:c.oracle_id,name:dedupe(c.name),mc:c.mana_cost??f.map(x=>x.mana_cost||'').filter(Boolean).join(' // '),prod:c.produced_mana||[],gc:!!c.game_changer,art:(c.image_uris||(f[0]&&f[0].image_uris)||{}).art_crop||'',colors:c.colors||(f[0]&&f[0].colors)||[],flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
  set:c.set,set_name:c.set_name,num:c.collector_number,released:c.released_at,img:img(c),big:img(c,'large'),
  legal:(c.legalities||{}).commander,oracle:(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text).join('\n')||'')}}
 // a name that Scryfall's name lookup missed may be a flavor name printed on an alternate version
@@ -225,7 +269,7 @@ async function resolve(items,onProg){
   done+=chunk.length;onProg(done/ids.length*.8);await sleep(110)}
  const miss=items.map((it,i)=>found[i]?null:i).filter(i=>i!==null);
  for(const[k,i]of miss.entries()){try{found[i]=await rescue(items[i].name)}catch(e){}onProg(.8+.2*(k+1)/miss.length);await sleep(110)}
- return items.map((it,i)=>({qty:it.qty,asked:dedupe(it.name.split(' // ')[0]),section:it.section,card:found[i]?slim(found[i]):null}))}
+ return items.map((it,i)=>({qty:it.qty,asked:dedupe(it.name.split(' // ')[0]),section:it.section,tags:it.tags&&it.tags.length?it.tags:undefined,gtags:it.gtags,card:found[i]?slim(found[i]):null}))}
 
 /* ---------- storage ----------
    Decks live in localStorage 'tt.decks' as [{id,name,cards,at,bracket,view}], newest first.
@@ -270,12 +314,12 @@ const BAND={lands:[35,37],ramp:[10,14],draw:[8,10],removal:[4,7],wipe:[1,3]};
 function atLeastOne(N,K,n){if(K<=0)return 0;if(n>=N)return 1;let p=1;for(let i=0;i<n;i++)p*=(N-K-i)/(N-i);return 1-Math.max(0,p)}
 const pct=x=>Math.round(x*100)+'%';
 /* ---------- refresh older saved decks with the fields this page reads ---------- */
-async function refreshCards(d){const need=d.cards.filter(e=>e.card&&(e.card.mc===undefined||e.card.art===undefined));if(!need.length)return false;
+async function refreshCards(d){const need=d.cards.filter(e=>e.card&&(e.card.mc===undefined||e.card.art===undefined||e.card.rarity===undefined));if(!need.length)return false;
  for(let s=0;s<need.length;s+=75){const chunk=need.slice(s,s+75);const r=await sf('/cards/collection',{method:'POST',body:JSON.stringify({identifiers:chunk.map(e=>({id:e.card.id}))})});
   const by={};(r.data||[]).forEach(c=>by[c.id]=c);chunk.forEach(e=>{const c=by[e.card.id];if(c)e.card={...slim(c),oracle:e.card.oracle||slim(c).oracle}});await sleep(110)}
  return true}
 /* ---------- routing: decks.html (library) and decks.html#d=<id> (one deck) ---------- */
-function route(){const m=location.hash.match(/^#d=(.+)$/);if(m){const d=load().find(x=>x.id===decodeURIComponent(m[1]));if(d){openDeck(d);return}}deck=null;library()}
+function route(){const sh=location.hash.match(/^#share=(.+)$/);if(sh){sharedDeck(sh[1]);return}const m=location.hash.match(/^#d=(.+)$/);if(m){const d=load().find(x=>x.id===decodeURIComponent(m[1]));if(d){openDeck(d);return}}deck=null;library()}
 addEventListener('hashchange',route);
 /* ---------- library ---------- */
 function library(){document.title='Decks · Noctem Table';const all=load();
@@ -298,11 +342,22 @@ function library(){document.title='Decks · Noctem Table';const all=load();
    const cm=cards.find(e=>e.section==='cmdr'&&e.card),d={id:'d'+Date.now(),name:cm?cm.card.name.split(',')[0]:'New deck',cards,at:Date.now()};
    const all=load();all.unshift(d);store(all);location.hash='d='+d.id}
   catch(err){toast(err.message||'Lookup failed');b.disabled=false;b.textContent='Import';pg.style.display='none'}}}
+/* ---------- tags ----------
+   Like Moxfield: deck tags belong to one deck (e.tags); global tags follow a card into
+   every deck (localStorage 'tt.gtags', by card name). Auto tags are the roles read from
+   rules text, shown unless turned off. In lists, #tag is a deck tag and #!tag a global one. */
+const GT=(()=>{try{return JSON.parse(localStorage.getItem('tt.gtags')||'{}')}catch{return{}}})();
+const saveGT=()=>{try{localStorage.setItem('tt.gtags',JSON.stringify(GT))}catch{}};
+const ROLEN=Object.fromEntries(ROLES.map(r=>[r.k,r.n]));
+function tagsOf(e){const n=e.card?.name||e.asked;return{deck:e.tags||[],global:GT[n]||[],auto:e.card&&!isLand(e.card)?rolesOf(e).map(k=>ROLEN[k]):[]}}
+function shownTags(e){const t=tagsOf(e);return[...new Set([...t.deck,...t.global,...(deck.autoTags===false?[]:t.auto)])]}
 /* ---------- one deck ---------- */
-let UI={view:'text',group:'type',sort:'mv',sel:-1,hover:-1,filter:null,hand:[],handFrom:0};
-async function openDeck(d){deck=d;UI={...UI,view:d.view||'text',group:d.group||'type',sel:-1,hover:-1,filter:null,hand:[]};document.title=d.name+' · Noctem Table';render();
- try{if(await refreshCards(deck)){saveNow();render()}}catch(e){}}
-function stats(){const main=deck.cards.filter(e=>e.section!=='side'),cm=main.filter(e=>e.section==='cmdr'&&e.card),lib=main.filter(e=>e.section!=='cmdr');
+let UI={view:'text',group:'type',sort:'mv',sel:-1,hover:-1,filter:null,hand:[],handFrom:0,tab:'deck',addTo:'main',rec:null};
+async function openDeck(d){deck=d;UI={...UI,view:d.view||'text',group:d.group||'type',sort:d.sort||'mv',sel:-1,hover:-1,filter:null,hand:[],tab:'deck',rec:null};document.title=d.name+' · Noctem Table';render();
+ try{if(await refreshCards(deck)){saveNow();render()}}catch(e){}
+ loadTokens()}
+const inPlay=e=>e.section==='main'||e.section==='cmdr';
+function stats(){const main=deck.cards.filter(inPlay),cm=main.filter(e=>e.section==='cmdr'&&e.card),lib=main.filter(e=>e.section!=='cmdr');
  const total=main.reduce((n,e)=>n+e.qty,0),libN=lib.reduce((n,e)=>n+e.qty,0),ci=new Set(cm.flatMap(e=>e.card.ci));
  const nonland=lib.filter(e=>e.card&&!isLand(e.card)),lands=lib.filter(e=>e.card&&isLand(e.card)).reduce((n,e)=>n+e.qty,0);
  const nlN=nonland.reduce((n,e)=>n+e.qty,0),avg=nlN?nonland.reduce((n,e)=>n+e.card.cmc*e.qty,0)/nlN:0;
@@ -320,32 +375,201 @@ function warnings(S){const w=[],miss=deck.cards.filter(e=>!e.card);
  if(S.gc.length>GC_LIMIT[S.bracket])w.push(['warn',`<b>${S.gc.length} Game Changers</b> — bracket ${S.bracket} allows ${GC_LIMIT[S.bracket]===0?'none':'up to '+GC_LIMIT[S.bracket]}.`]);
  const un=S.main.filter(e=>e.card&&e.card.released>TODAY);if(un.length)w.push(['info',`<b>Not released yet:</b> ${un.map(e=>esc(e.card.name)).join(', ')}. Fine for casual games.`]);
  return w}
-function groups(S){const list=deck.cards.map((e,i)=>({e,i})).filter(x=>x.e.section!=='side');const G=new Map();const add=(k,x)=>{if(!G.has(k))G.set(k,[]);G.get(k).push(x)};
- for(const x of list){if(UI.filter&&!rolesOf(x.e).includes(UI.filter))continue;
-  if(x.e.section==='cmdr'){add('Commander',x);continue}
-  if(UI.group==='mv')add(!x.e.card?'Not found':isLand(x.e.card)?'Lands':'Mana value '+Math.min(7,Math.round(x.e.card.cmc))+(x.e.card.cmc>=7?'+':''),x);
-  else if(UI.group==='role'){const r=rolesOf(x.e)[0];add(!x.e.card?'Not found':isLand(x.e.card)?'Lands':r?ROLES.find(z=>z.k===r).n:'Everything else',x)}
-  else add(typeOf(x.e),x)}
- const order=UI.group==='type'?['Commander','Not found',...GROUPS.map(g=>g[0]),'Other']:UI.group==='mv'?['Commander','Not found',...[0,1,2,3,4,5,6].map(n=>'Mana value '+n),'Mana value 7+','Lands']:['Commander','Not found',...ROLES.map(r=>r.n),'Everything else','Lands'];
- const by=(a,b)=>UI.sort==='name'?(a.e.card?.name||a.e.asked).localeCompare(b.e.card?.name||b.e.asked):((a.e.card?.cmc||0)-(b.e.card?.cmc||0))||(a.e.card?.name||a.e.asked).localeCompare(b.e.card?.name||b.e.asked);
- return order.filter(k=>G.has(k)).map(k=>({k,items:G.get(k).sort(by),n:G.get(k).reduce((n,x)=>n+x.e.qty,0)}))}
+/* ---------- grouping and sorting ---------- */
+const TYPEICON={Commander:'ms-commander',Creatures:'ms-creature',Planeswalkers:'ms-planeswalker',Battles:'ms-battle',Instants:'ms-instant',Sorceries:'ms-sorcery',Artifacts:'ms-artifact',Enchantments:'ms-enchantment',Lands:'ms-land'};
+const RAR=['mythic','rare','uncommon','common'],RARN={mythic:'Mythic',rare:'Rare',uncommon:'Uncommon',common:'Common'};
+const colourKey=c=>{const cs=(c.colors&&c.colors.length?c.colors:c.ci)||[];return cs.length===0?(isLand(c)?7:6):cs.length>1?5:'WUBRG'.indexOf(cs[0])};
+const COLG=['White','Blue','Black','Red','Green','Multicolour','Colourless','Lands'];
+function groupKeys(x){const e=x.e,c=e.card;if(x.e.section==='cmdr')return['Commander'];if(!c)return['Not found'];
+ switch(UI.group){
+  case 'mv':return[isLand(c)?'Lands':'Mana value '+(c.cmc>=7?'7+':Math.round(c.cmc))];
+  case 'color':return[COLG[colourKey(c)]];
+  case 'rarity':return[RARN[c.rarity]||'Special'];
+  case 'tag':{const t=shownTags(e);return t.length?t:['No tag']}
+  case 'none':return['All cards'];
+  default:return[typeOf(e)]}}
+function groupOrder(){switch(UI.group){
+  case 'mv':return['Commander','Not found',...[0,1,2,3,4,5,6].map(n=>'Mana value '+n),'Mana value 7+','Lands'];
+  case 'color':return['Commander','Not found',...COLG];
+  case 'rarity':return['Commander','Not found',...RAR.map(r=>RARN[r]),'Special'];
+  case 'tag':return null;   // tag groups: biggest first
+  case 'none':return['Commander','Not found','All cards'];
+  default:return['Commander','Not found',...GROUPS.map(g=>g[0]),'Other']}}
+function sorter(){const nm=x=>x.e.card?.name||x.e.asked,mv=x=>x.e.card?.cmc||0;
+ const by={name:(a,b)=>nm(a).localeCompare(nm(b)),mv:(a,b)=>mv(a)-mv(b)||nm(a).localeCompare(nm(b)),
+  color:(a,b)=>(a.e.card?colourKey(a.e.card):9)-(b.e.card?colourKey(b.e.card):9)||mv(a)-mv(b)||nm(a).localeCompare(nm(b)),
+  rarity:(a,b)=>RAR.indexOf(a.e.card?.rarity)-RAR.indexOf(b.e.card?.rarity)||nm(a).localeCompare(nm(b)),
+  price:(a,b)=>(b.e.card?.usd||0)-(a.e.card?.usd||0)||nm(a).localeCompare(nm(b))};return by[UI.sort]||by.mv}
+function groups(){const list=deck.cards.map((e,i)=>({e,i})).filter(x=>inPlay(x.e)),G=new Map();
+ for(const x of list){if(UI.filter&&!rolesOf(x.e).includes(UI.filter))continue;for(const k of groupKeys(x)){if(!G.has(k))G.set(k,[]);G.get(k).push(x)}}
+ let order=groupOrder();if(!order){const rest=[...G.keys()].filter(k=>!['Commander','Not found','No tag'].includes(k)).sort((a,b)=>G.get(b).length-G.get(a).length);order=['Commander','Not found',...rest,'No tag']}
+ return order.filter(k=>G.has(k)).map(k=>({k,items:G.get(k).sort(sorter()),n:G.get(k).reduce((n,x)=>n+x.e.qty,0)}))}
 function cardName(e){return e.card?e.card.name:e.asked}
-function rowHTML(x){const e=x.e;return `<button class="rw${UI.sel===x.i?' sel':''}" data-i="${x.i}"><span class="q">${e.qty}</span><span class="n">${esc(cardName(e))}</span>${e.card?.gc?'<span class="gcd" title="Game Changer"></span>':''}<span class="mc">${e.card?manaHTML(e.card.mc):''}</span></button>`}
-function tileHTML(x){const e=x.e;return `<button class="tl${UI.sel===x.i?' sel':''}" data-i="${x.i}" aria-label="${esc(cardName(e))}">${e.card?`<img loading="lazy" alt="" src="${esc(e.card.img)}">`:`<span class="miss">${esc(e.asked)}<br>not found</span>`}${e.qty>1?`<span class="qb">${e.qty}</span>`:''}</button>`}
-function listHTML(S){const gs=groups(S);
- if(!gs.length)return `<div class="empty">${UI.filter?'No cards with that role. <button class="btn sm" data-clear>Show all</button>':'This deck is empty. Search above to add cards.'}</div>`;
- const head=g=>`<div class="gh"><b>${esc(g.k)}</b><span>${g.n}</span></div>`;
- if(UI.view==='grid')return `<div class="gridv">${gs.map(g=>`<div class="grp">${head(g)}<div class="tiles">${g.items.map(tileHTML).join('')}</div></div>`).join('')}</div>`;
- if(UI.view==='stacks')return `<div class="stacks"><div class="cols">${gs.map(g=>`<div class="grp">${head(g)}<div class="stk">${g.items.map(tileHTML).join('')}</div></div>`).join('')}</div></div>`;
- return `<div class="cols">${gs.map(g=>`<div class="grp">${head(g)}${g.items.map(rowHTML).join('')}</div>`).join('')}</div>`}
+// our own Game Changer mark (a small cut gem), not Moxfield's artwork
+const GCMARK='<svg class="gcm" width="12" height="12" viewBox="0 0 24 24" aria-label="Game Changer" role="img"><path d="M6 3h12l4 6-10 12L2 9z" fill="#f0b35a"/><path d="M2 9h20M8 3l4 18M16 3l-4 18" stroke="#7a4f12" stroke-width="1.2" fill="none"/></svg>';
+function chipsHTML(e){if(deck.showTags===false)return'';const t=tagsOf(e);const h=[...t.deck.map(x=>`<span class="tg d">${esc(x)}</span>`),...t.global.map(x=>`<span class="tg g">${esc(x)}</span>`)].join('');return h?`<span class="tgs">${h}</span>`:''}
+function rowHTML(x){const e=x.e;return `<button class="rw${UI.sel===x.i?' sel':''}" data-i="${x.i}"><span class="q">${e.qty}</span><span class="n">${esc(cardName(e))}</span>${e.card?.gc?GCMARK:''}<span class="mc">${e.card?manaHTML(e.card.mc):''}</span>${chipsHTML(e)}</button>`}
+function tileHTML(x){const e=x.e;return `<button class="tl${UI.sel===x.i?' sel':''}" data-i="${x.i}" aria-label="${esc(cardName(e))}">${e.card?`<img loading="lazy" alt="" src="${esc(e.card.img)}">`:`<span class="miss">${esc(e.asked)}<br>not found</span>`}${e.qty>1?`<span class="qb">${e.qty}</span>`:''}${e.card?.gc?`<span class="gcb">${GCMARK}</span>`:''}</button>`}
+function groupHTML(g,head){const body=UI.view==='text'?g.items.map(rowHTML).join(''):UI.view==='stacks'?`<div class="stk">${g.items.map(tileHTML).join('')}</div>`:`<div class="tiles">${g.items.map(tileHTML).join('')}</div>`;return `<div class="grp">${head}${body}</div>`}
+function headHTML(k,n){const ic=UI.group==='type'&&TYPEICON[k]?`<i class="ms ${TYPEICON[k]}" aria-hidden="true"></i>`:'';return `<div class="gh"><b>${ic}${esc(k)}</b><span>${n}</span></div>`}
+function listHTML(){const gs=groups(),side=deck.cards.map((e,i)=>({e,i})).filter(x=>x.e.section==='side'),maybe=deck.cards.map((e,i)=>({e,i})).filter(x=>x.e.section==='maybe');
+ const wrap=UI.view==='stacks'?'stacks':UI.view==='grid'?'gridv':UI.view==='compact'?'gridv compact':'textv';
+ let html=gs.length?`<div class="${wrap}"><div class="cols">${gs.map(g=>groupHTML(g,headHTML(g.k,g.n))).join('')}</div></div>`:`<div class="empty">${UI.filter?'No cards with that role. <button class="btn sm" data-clear>Show all</button>':'This deck is empty. Search above to add cards.'}</div>`;
+ for(const[nm,list,k]of[['Sideboard',side,'side'],['Considering',maybe,'maybe']]){if(!list.length)continue;const n=list.reduce((a,x)=>a+x.e.qty,0);
+  html+=`<div class="extra"><div class="xh"><b>${nm}</b><span class="mono">${n}</span><small>${k==='maybe'?'not in the deck: cards you\'re weighing':'not in the 100'}</small></div><div class="${wrap}"><div class="cols">${groupHTML({items:list.sort(sorter())},'')}</div></div></div>`}
+ return html}
 function sideHTML(){const i=UI.sel>=0?UI.sel:UI.hover,e=deck.cards[i];
  const pv=e&&e.card?`<div class="peek"><img alt="${esc(e.card.name)}" src="${esc(e.card.big||e.card.img)}"></div>`:`<div class="peek">Hover a card to see it here. Click one for its options.</div>`;
  const s=deck.cards[UI.sel];if(!s)return pv;
- const c=s.card,rs=rolesOf(s);
- return pv+`<div class="pin"><div class="nm">${esc(cardName(s))}</div>${c?`<div style="color:var(--mute);font-size:12.5px">${esc(c.type)}${c.gc?' · <span style="color:var(--amber)">Game Changer</span>':''}</div>`:''}
+ const c=s.card,rs=rolesOf(s),t=tagsOf(s);
+ return pv+`<div class="pin"><div class="nm">${esc(cardName(s))}</div>${c?`<div style="color:var(--mute);font-size:12.5px">${esc(c.type)}${c.gc?' · <span style="color:var(--amber)">Game Changer</span>':''}${c.usd?` · $${c.usd.toFixed(2)}`:''}</div>`:''}
   <div class="row"><button class="btn sm" data-a="minus" aria-label="One fewer">−1</button><button class="btn sm" data-a="plus" aria-label="One more">+1</button>${c?`<button class="btn sm" data-a="art">Printing</button>`:''}<button class="btn sm" data-a="del">Remove</button></div>
   ${c&&(canLead(c)||s.section==='cmdr')?`<button class="btn sm" data-a="cmdr">${s.section==='cmdr'?'Move to the 99':'Make commander'}</button>`:''}
-  ${c&&!isLand(c)?`<div class="lbl" style="margin-top:4px">Roles · click to change</div><div class="roles">${ROLES.map(r=>`<button class="rtag${rs.includes(r.k)?'':' off'}" style="color:${r.c}" data-role="${r.k}" aria-pressed="${rs.includes(r.k)}">${r.n}</button>`).join('')}</div>`:''}</div>`}
+  <label class="lbl" style="display:flex;align-items:center;gap:8px;margin-top:2px">In <select class="sel" data-a="move">${[['main','the deck'],['side','Sideboard'],['maybe','Considering']].map(([k,n])=>`<option value="${k}"${(s.section==='cmdr'?'main':s.section)===k?' selected':''}>${n}</option>`).join('')}</select></label>
+  <div class="lbl" style="margin-top:4px">Tags</div>
+  <div class="roles">${t.deck.map(x=>`<button class="tg d" data-untag="d:${esc(x)}" title="Remove deck tag">${esc(x)} ×</button>`).join('')}${t.global.map(x=>`<button class="tg g" data-untag="g:${esc(x)}" title="Remove global tag (all decks)">${esc(x)} ×</button>`).join('')}</div>
+  <div style="display:flex;gap:6px"><input class="tagin" data-tagin="d" placeholder="Deck tag" aria-label="Add a deck tag"><input class="tagin" data-tagin="g" placeholder="Global tag" aria-label="Add a global tag, for every deck"></div>
+  ${c&&!isLand(c)?`<div class="lbl" style="margin-top:4px">Auto tags · click to change</div><div class="roles">${ROLES.map(r=>`<button class="rtag${rs.includes(r.k)?'':' off'}" style="color:${r.c}" data-role="${r.k}" aria-pressed="${rs.includes(r.k)}">${r.n}</button>`).join('')}</div>`:''}</div>`}
+/* ---------- the footer: card types with icons, hover for what's inside ---------- */
+function footHTML(S){const by={};for(const e of S.lib){const k=typeOf(e);(by[k]=by[k]||[]).push(e)}
+ const order=[...GROUPS.map(g=>g[0]),'Other','Not found'].filter(k=>by[k]);
+ return order.map(k=>{const es=by[k],n=es.reduce((a,e)=>a+e.qty,0),sub={};
+  for(const e of es){const st=(e.card?.type.split('//')[0].split('—')[1]||'').trim();const key=k==='Lands'?(st||'Other'):st.split(' ')[0]||'';if(key)sub[key]=(sub[key]||0)+e.qty}
+  const lines=Object.entries(sub).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([a,b])=>`<span>${esc(a)}</span><b>${b}</b>`).join('');
+  return `<span class="ft" tabindex="0"><i class="ms ${TYPEICON[k]||'ms-ability-transform'}" aria-hidden="true"></i><b>${n}</b><span class="sr">${esc(k)}</span><span class="tt"><strong>${esc(k)} (${n})</strong>${lines}</span></span>`}).join('')}
+/* ---------- tokens the deck makes (Scryfall's related cards) ---------- */
+const TOKIMG=(()=>{try{return JSON.parse(localStorage.getItem('tt.tokimg')||'{}')}catch{return{}}})();
+function deckTokens(){const m=new Map();for(const e of deck.cards)if(inPlay(e))for(const p of e.card?.parts||[])if(!m.has(p.name))m.set(p.name,{...p,from:cardName(e)});return[...m.values()]}
+async function loadTokens(){const need=deckTokens().filter(t=>!TOKIMG[t.id]);if(!need.length){paintTokens();return}
+ try{for(let s=0;s<need.length;s+=75){const r=await sf('/cards/collection',{method:'POST',body:JSON.stringify({identifiers:need.slice(s,s+75).map(t=>({id:t.id}))})});for(const c of r.data||[])TOKIMG[c.id]=img(c)||'';await sleep(110)}
+  localStorage.setItem('tt.tokimg',JSON.stringify(TOKIMG))}catch(e){}
+ paintTokens()}
+function paintTokens(){const box=$('toks');if(!box||!deck)return;const ts=deckTokens();
+ box.innerHTML=ts.length?`<div class="tokgrid">${ts.map(t=>`<figure class="tok">${TOKIMG[t.id]?`<img loading="lazy" alt="${esc(t.name)}" src="${esc(TOKIMG[t.id])}">`:`<div class="tl"><span class="miss" style="color:var(--mute)">${esc(t.name)}</span></div>`}<figcaption>${esc(t.name)}<small>from ${esc(t.from)}</small></figcaption></figure>`).join('')}</div>`:'<p class="sub">No card in the deck makes tokens.</p>'}
+/* ---------- primer: plain text with a little markdown (# headings, **bold**, *italic*, - lists, [links](https://...)) ---------- */
+function md(src){const inl=t=>esc(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+ const out=[];let list=false;for(const line of String(src||'').split('\n')){const h=line.match(/^(#{1,3})\s+(.*)/),li=line.match(/^\s*[-*]\s+(.*)/);
+  if(li){if(!list){out.push('<ul>');list=true}out.push(`<li>${inl(li[1])}</li>`);continue}if(list){out.push('</ul>');list=false}
+  if(h)out.push(`<h${h[1].length+2}>${inl(h[2])}</h${h[1].length+2}>`);else if(line.trim())out.push(`<p>${inl(line)}</p>`)}
+ if(list)out.push('</ul>');return out.join('')}
+function primerHTML(){const ed=UI.primerEdit;return `<section class="sec primer"><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><h2 style="flex:1">Primer</h2><button class="btn sm" data-primer="${ed?'done':'edit'}">${ed?'Done':'Edit'}</button></div>
+ ${ed?`<textarea id="primerTxt" class="ptxt" placeholder="How the deck wins, mulligan advice, key lines… # Heading, **bold**, - list items, [link](https://…)">${esc(deck.primer||'')}</textarea>`:deck.primer?`<div class="pmd">${md(deck.primer)}</div>`:'<p class="sub">No primer yet. Write how the deck wins, what to mulligan for and the lines to know.</p>'}</section>`}
+/* ---------- EDHREC (no official API: this reads the same public data their site uses, so it can stop working) ---------- */
+const edhSlug=n=>n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-');
+async function loadRecs(){const cm=deck.cards.find(e=>e.section==='cmdr'&&e.card);if(!cm){UI.rec={err:'Set a commander first.'};paintRecs();return}
+ UI.rec={loading:true};paintRecs();const slug=edhSlug(cm.card.name.split(' // ')[0]);
+ try{const r=await fetch(`https://json.edhrec.com/pages/commanders/${slug}.json`);if(!r.ok)throw new Error('EDHREC answered '+r.status);const j=await r.json();
+  const have=new Set(deck.cards.map(cardName)),lists=(j.container?.json_dict?.cardlists||[]).map(l=>({h:l.header,cards:(l.cardviews||[]).filter(c=>!have.has(c.name)).slice(0,12)})).filter(l=>l.cards.length);
+  UI.rec={slug,lists}}
+ catch(e){UI.rec={slug,err:'Couldn\'t load EDHREC from this browser ('+(e.message||'blocked')+').'}}
+ paintRecs()}
+function paintRecs(){const box=$('recs');if(!box)return;const R=UI.rec,cm=deck.cards.find(e=>e.section==='cmdr'&&e.card),slug=R?.slug||(cm?edhSlug(cm.card.name.split(' // ')[0]):''),link=slug?`<a href="https://edhrec.com/commanders/${slug}" target="_blank" rel="noopener">Open on EDHREC</a>`:'';
+ if(!R){box.innerHTML=`<div style="display:flex;gap:12px;align-items:center"><button class="btn sm" data-recs>Load recommendations</button>${link}</div>`;return}
+ if(R.loading){box.innerHTML='<p class="sub">Loading…</p>';return}
+ if(R.err){box.innerHTML=`<p class="sub">${esc(R.err)} ${link}</p>`;return}
+ box.innerHTML=`<p class="sub">${link}</p>`+R.lists.slice(0,6).map(l=>`<div class="reclist"><div class="lbl">${esc(l.h)}</div><div class="recs">${l.cards.map(c=>`<button class="rec" data-addrec="${esc(c.name)}" title="Add ${esc(c.name)} to Considering"><span>${esc(c.name)}</span><small>${c.synergy!=null?`${Math.round(c.synergy*100)}% synergy · `:''}${c.inclusion&&c.potential_decks?Math.round(c.inclusion/c.potential_decks*100)+'% of decks':''}</small><b>+</b></button>`).join('')}</div></div>`).join('')}
+/* ---------- share: the list rides in the link itself (no server) ---------- */
+async function packShare(){const data=JSON.stringify({n:deck.name,b:deck.bracket||0,p:deck.primer||'',l:exportText()});
+ const cs=new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'));const buf=new Uint8Array(await new Response(cs).arrayBuffer());
+ let bin='';for(const x of buf)bin+=String.fromCharCode(x);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function unpackShare(s){const bin=atob(s.replace(/-/g,'+').replace(/_/g,'/')),buf=Uint8Array.from(bin,c=>c.charCodeAt(0));
+ const ds=new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}
+async function sharedDeck(code){deck=null;document.title='Shared deck · Noctem Table';let d;try{d=await unpackShare(code)}catch(e){$('app').innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px">This share link is damaged or incomplete.</div></div>';return}
+ const items=parse(d.l).filter(i=>i.name),n=items.filter(i=>i.section==='main'||i.section==='cmdr'||i.section==='cmdr-guess').reduce((a,i)=>a+i.qty,0);
+ $('app').innerHTML=`<div class="wrap"><div class="libhead"><div><div class="lbl">Shared with you</div><h1>${esc(d.n||'A deck')}</h1><p style="color:var(--mute);margin:6px 0 0">${n} cards${d.b?` · bracket ${d.b}`:''}</p></div><button class="btn go" id="shSave">Add to my decks</button><a class="btn" href="decks.html" style="color:var(--ink)">Not now</a></div><div class="prog" id="prog" style="display:none"><i></i></div><pre class="shlist">${esc(d.l)}</pre></div>`;
+ $('shSave').onclick=async()=>{const b=$('shSave'),pg=$('prog'),bar=pg.firstElementChild;b.disabled=true;b.textContent='Looking up cards…';pg.style.display='block';
+  try{const cards=await resolve(items,p=>bar.style.width=Math.round(p*100)+'%');cards.forEach(e=>{if(e.section==='cmdr-guess')e.section=e.card&&canLead(e.card)?'cmdr':'main';takeGlobal(e)});
+   const nd={id:'d'+Date.now(),name:d.n||'Shared deck',cards,at:Date.now(),bracket:d.b||undefined,primer:d.p||''};const all=load();all.unshift(nd);store(all);location.hash='d='+nd.id}
+  catch(err){toast(err.message||'Lookup failed');b.disabled=false;b.textContent='Add to my decks';pg.style.display='none'}}}
+function takeGlobal(e){if(e.gtags&&e.gtags.length&&e.card){const n=e.card.name;GT[n]=[...new Set([...(GT[n]||[]),...e.gtags])];saveGT()}delete e.gtags}
+/* ---------- page ---------- */
+function render(){if(!deck)return;const S=stats(),cm=S.cm,art=cm[0]?.card.art||'';
+ $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
+  <div class="meta"><div class="lbl">Deck · Bracket ${S.bracket} ${BRK[S.bracket]}${S.cm.length?'':' · no commander yet'}</div>
+  <input class="dname" id="dname" value="${esc(deck.name)}" aria-label="Deck name">
+  <div class="chips"><span>${esc(cm.map(e=>e.card.name).join(' & ')||'Choose a commander')}</span><span>${[...'WUBRG'].filter(c=>S.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost" style="font-size:16px"></i>`).join(' ')}</span>
+   <span class="chip${S.total!==100?' warn':''}"><b class="mono">${S.total}</b> cards</span><span class="chip"><b class="mono">${S.avg.toFixed(2)}</b> avg mana value</span>
+   <label class="chip">Bracket <select class="sel" id="brk" style="padding:1px 4px;border:0;background:none">${[1,2,3,4,5].map(b=>`<option value="${b}"${b===S.bracket?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label></div></div>
+  <div class="acts"><button class="btn go" id="play">Play this deck</button><button class="btn" id="share">Share</button>
+   <details class="more"><summary class="btn">More</summary><div class="menu"><button data-more="copy">Copy list</button><button data-more="download">Download list (.txt)</button><button data-more="dup">Duplicate deck</button><a href="decks.html">All decks</a><button data-more="del" style="color:var(--red)">Delete deck</button></div></details></div></div></section>
+ <nav class="tabs"><button data-tab="deck" class="${UI.tab==='deck'?'on':''}">Deck</button><button data-tab="primer" class="${UI.tab==='primer'?'on':''}">Primer${deck.primer?'':' <small>empty</small>'}</button></nav>
+ ${UI.tab==='primer'?`<div class="ana">${primerHTML()}</div>`:`
+ <div class="tools"><div class="search"><label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Add a card — search Scryfall" autocomplete="off" aria-label="Add a card"><select class="sel" id="addTo" aria-label="Add to">${[['main','to the deck'],['maybe','to Considering'],['side','to the Sideboard']].map(([k,n])=>`<option value="${k}"${UI.addTo===k?' selected':''}>${n}</option>`).join('')}</select></label><div class="sugg" id="sugg" role="listbox"></div></div>
+  <label class="lbl tl2">View <select class="sel" id="view">${[['text','Text'],['compact','Image grid compact'],['grid','Image grid'],['stacks','Image stacks']].map(([k,n])=>`<option value="${k}"${UI.view===k?' selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="lbl tl2">Group <select class="sel" id="grp">${[['type','Type'],['mv','Mana value'],['color','Colour'],['rarity','Rarity'],['tag','Tag'],['none','No grouping']].map(([k,n])=>`<option value="${k}"${UI.group===k?' selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="lbl tl2">Sort <select class="sel" id="srt">${[['mv','Mana value'],['name','Name'],['color','Colour'],['rarity','Rarity'],['price','Price']].map(([k,n])=>`<option value="${k}"${UI.sort===k?' selected':''}>${n}</option>`).join('')}</select></label>
+  <details class="more"><summary class="btn sm ghost">Tags</summary><div class="menu"><label><input type="checkbox" id="optShow"${deck.showTags===false?'':' checked'}> Show tags in the list</label><label><input type="checkbox" id="optAuto"${deck.autoTags===false?'':' checked'}> Auto tags from card text</label></div></details>
+  ${UI.filter?`<button class="chip" data-clear style="cursor:pointer">${esc(ROLES.find(r=>r.k===UI.filter)?.n||'Lands')} only · show all</button>`:''}</div>
+ <div class="body"><aside class="side" id="side">${sideHTML()}</aside><div class="main" id="list">${listHTML()}</div></div>
+ <div class="bar"><div class="in"><span><b>${S.total}</b> cards</span>${footHTML(S)}<span style="margin-left:auto;display:flex;align-items:center;gap:6px">${GCMARK}Game Changers <b style="color:${S.gc.length>GC_LIMIT[S.bracket]?'var(--amber)':'var(--ink)'}">${S.gc.length}</b></span></div></div>
+ <div class="ana" id="ana">${analysisHTML(S)}
+ <section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section>
+ <section class="sec"><h2>Recommendations</h2><p class="sub">Popular cards for your commander from EDHREC that aren't in the deck. Click one to put it in Considering.</p><div id="recs"></div></section></div>`}`;
+ wire();paintTokens();paintRecs()}
+function rerenderList(){$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML()}
+function change(){saveSoon();const y=scrollY;render();scrollTo(0,y)}
+function wire(){
+ $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
+ $('brk').onchange=e=>{deck.bracket=+e.target.value;change()};
+ $('play').onclick=()=>{saveNow();try{localStorage.setItem('tt.pick',deck.id)}catch(e){}location.href='index.html'};
+ $('share').onclick=async()=>{try{const code=await packShare(),url=location.href.split('#')[0]+'#share='+code;await navigator.clipboard.writeText(url);toast('Share link copied — anyone with it can add this deck')}catch(e){toast('Couldn\'t make a share link in this browser')}};
+ if(UI.tab!=='deck'){const t=$('primerTxt');if(t)t.oninput=()=>{deck.primer=t.value;saveSoon()};return}
+ $('grp').onchange=e=>{UI.group=deck.group=e.target.value;change()};
+ $('srt').onchange=e=>{UI.sort=deck.sort=e.target.value;saveSoon();rerenderList()};
+ $('view').onchange=e=>{UI.view=deck.view=e.target.value;change()};
+ $('addTo').onchange=e=>{UI.addTo=e.target.value};
+ $('optShow').onchange=e=>{deck.showTags=e.target.checked;change()};
+ $('optAuto').onchange=e=>{deck.autoTags=e.target.checked;change()};
+ searchWire()}
+/* list, side panel and analysis: one delegated handler */
+document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
+ const tab=t.closest('[data-tab]');if(tab){UI.tab=tab.dataset.tab;UI.primerEdit=false;render();return}
+ const pr=t.closest('[data-primer]');if(pr){UI.primerEdit=pr.dataset.primer==='edit';if(!UI.primerEdit)saveNow();render();if(UI.primerEdit)$('primerTxt')?.focus();return}
+ const mo=t.closest('[data-more]');if(mo){t.closest('details')?.removeAttribute('open');const k=mo.dataset.more;
+  if(k==='copy')navigator.clipboard.writeText(exportText()).then(()=>toast('List copied'),()=>toast('Copy blocked by the browser'));
+  if(k==='download'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportText()],{type:'text/plain'}));a.download=(deck.name||'deck').replace(/[^\w\- ]+/g,'')+'.txt';a.click()}
+  if(k==='dup'){saveNow();const nd={...JSON.parse(JSON.stringify(deck)),id:'d'+Date.now(),name:deck.name+' (copy)',at:Date.now()};const all=load();all.unshift(nd);store(all);location.hash='d='+nd.id;toast('Duplicated')}
+  if(k==='del'){if(!confirm(`Delete "${deck.name}"? This can't be undone.`))return;store(load().filter(d=>d.id!==deck.id));location.hash=''}
+  return}
+ if(t.closest('[data-recs]')){loadRecs();return}
+ const ar=t.closest('[data-addrec]');if(ar){addCard(ar.dataset.addrec,'maybe');ar.remove();return}
+ const row=t.closest('[data-i]');if(row&&$('list')?.contains(row)){const i=+row.dataset.i;UI.sel=UI.sel===i?-1:i;rerenderList();return}
+ const a=t.closest('button[data-a]');if(a){const s=deck.cards[UI.sel];if(!s)return;const k=a.dataset.a;
+  if(k==='plus')s.qty++;else if(k==='minus'){s.qty--;if(s.qty<=0){deck.cards.splice(UI.sel,1);UI.sel=-1}}else if(k==='del'){deck.cards.splice(UI.sel,1);UI.sel=-1}
+  else if(k==='cmdr'){if(s.section==='cmdr')s.section='main';else{if(deck.cards.filter(x=>x.section==='cmdr').length>=2){toast('Two commanders at most');return}s.section='cmdr'}}
+  else if(k==='art'){openPrints(s);return}
+  change();return}
+ const ut=t.closest('[data-untag]');if(ut){const s=deck.cards[UI.sel],[kind,...rest]=ut.dataset.untag.split(':'),tag=rest.join(':');
+  if(kind==='d')s.tags=(s.tags||[]).filter(x=>x!==tag);else{const n=cardName(s);GT[n]=(GT[n]||[]).filter(x=>x!==tag);if(!GT[n].length)delete GT[n];saveGT()}change();return}
+ const r=t.closest('[data-role]');if(r){const s=deck.cards[UI.sel];const cur=new Set(rolesOf(s));cur.has(r.dataset.role)?cur.delete(r.dataset.role):cur.add(r.dataset.role);s.roles=[...cur];change();return}
+ const f=t.closest('[data-filter]');if(f){UI.filter=f.dataset.filter==='lands'?null:f.dataset.filter;render();scrollTo({top:$('list').getBoundingClientRect().top+scrollY-140,behavior:'smooth'});return}
+ if(t.closest('[data-clear]')){UI.filter=null;change();return}
+ const h=t.closest('[data-hand]');if(h){const pool=[];for(const x of deck.cards)if(x.section==='main')for(let k=0;k<x.qty;k++)pool.push(cardName(x));
+  for(let k=pool.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[pool[k],pool[j]]=[pool[j],pool[k]]}
+  if(h.dataset.hand==='new'){UI.deckOrder=pool;UI.hand=pool.slice(0,7);UI.handFrom=7}else{const o=UI.deckOrder||pool;if(UI.handFrom<o.length)UI.hand.push(o[UI.handFrom++])}
+  const y=scrollY;render();scrollTo(0,y);return}});
+document.addEventListener('change',e=>{if(!deck)return;const m=e.target.closest('select[data-a="move"]');if(!m)return;const s=deck.cards[UI.sel];if(!s)return;s.section=m.value==='main'&&s.section==='cmdr'?'cmdr':m.value;change()});
+document.addEventListener('keydown',e=>{if(!deck||e.key!=='Enter')return;const inp=e.target.closest('[data-tagin]');if(!inp)return;const v=inp.value.trim().replace(/^#!?/,'');const s=deck.cards[UI.sel];if(!v||!s)return;
+ if(inp.dataset.tagin==='d')s.tags=[...new Set([...(s.tags||[]),v])];else{const n=cardName(s);GT[n]=[...new Set([...(GT[n]||[]),v])];saveGT()}change()});
+let hovT=0;document.addEventListener('mouseover',e=>{if(!deck)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;clearTimeout(hovT);hovT=setTimeout(()=>{UI.hover=i;if(UI.sel<0&&$('side'))$('side').innerHTML=sideHTML()},60)});
+/* ---------- search to add ---------- */
+function searchWire(){const q=$('q'),box=$('sugg');let t=0,res=[],on=-1,ask=0;
+ const show=()=>{box.innerHTML=res.map((n,k)=>`<button role="option" data-n="${esc(n)}" class="${k===on?'on':''}">${esc(n)}</button>`).join('');box.classList.toggle('show',res.length>0)};
+ q.oninput=()=>{clearTimeout(t);const v=q.value.trim();if(v.length<2){res=[];show();return}t=setTimeout(async()=>{const me=++ask;try{const r=await sf('/cards/autocomplete?q='+encodeURIComponent(v));if(me!==ask)return;res=(r.data||[]).slice(0,10);on=res.length?0:-1;show()}catch(e){}},180)};
+ q.onkeydown=e=>{if(e.key==='ArrowDown'){on=Math.min(res.length-1,on+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){on=Math.max(0,on-1);show();e.preventDefault()}else if(e.key==='Enter'&&res[on]){addCard(res[on])}else if(e.key==='Escape'){res=[];show()}};
+ box.onclick=e=>{const b=e.target.closest('[data-n]');if(b)addCard(b.dataset.n)};
+ q.onblur=()=>setTimeout(()=>{box.classList.remove('show')},150)}
+async function addCard(name,to){to=to||UI.addTo||'main';const q=$('q');if(q){q.value='';$('sugg').classList.remove('show')}
+ const have=deck.cards.find(e=>e.card&&e.card.name===name&&(e.section===to||(to==='main'&&e.section==='cmdr')));
+ if(have){if(/basic/i.test(have.card.type)||/any number of cards named/i.test(have.card.oracle)){have.qty++;toast('Another '+name);change()}else toast(name+' is already there');return}
+ try{const c=await sf('/cards/named?exact='+encodeURIComponent(name));if(!c||c.object!=='card'){toast('Scryfall has no card called '+name);return}
+  deck.cards.push({qty:1,asked:name,section:to,card:slim(c)});UI.sel=deck.cards.length-1;toast(`Added ${name}${to==='maybe'?' to Considering':to==='side'?' to the Sideboard':''}`);change();loadTokens()}
+ catch(e){toast(e.message||'Scryfall lookup failed')}}
+// Moxfield-style list: sections as headings, tags as #deck and #!global hashtags
+function exportText(){const tagStr=e=>{const t=tagsOf(e);return[...t.deck.map(x=>' #'+x.replace(/\s+/g,'_')),...t.global.map(x=>' #!'+x.replace(/\s+/g,'_'))].join('')};
+ const L=e=>`${e.qty} ${e.card?e.card.name+` (${e.card.set.toUpperCase()}) ${e.card.num}`:e.asked}${tagStr(e)}`,part=(h,sec)=>{const es=deck.cards.filter(e=>e.section===sec);return es.length?`${h}\n${es.map(L).join('\n')}`:''};
+ return[part('Commander','cmdr'),part('Deck','main'),part('Sideboard','side'),part('Considering','maybe')].filter(Boolean).join('\n\n')}
+
 function analysisHTML(S){
  const libN=S.libN||1;
  // curve: non-land cards by mana value, creatures shaded darker
@@ -380,66 +604,6 @@ function analysisHTML(S){
  <section class="sec"><h2>Colours</h2><p class="sub">How much each colour is asked for, against how many of your mana sources make it.</p>${colour}</section>
  <section class="sec"><h2>Sample hand</h2><p class="sub">Seven random cards from the 99. On average this deck opens with <b class="mono">${(7*S.lands/N).toFixed(1)}</b> lands.</p>
  <div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn sm" data-hand="new">${UI.hand.length?'New hand':'Deal a hand'}</button>${UI.hand.length?'<button class="btn sm" data-hand="draw">Draw a card</button>':''}</div>${hand}</section>`}
-function render(){if(!deck)return;const S=stats(),cm=S.cm,art=cm[0]?.card.art||'';
- const tc={};for(const e of S.lib)tc[typeOf(e)]=(tc[typeOf(e)]||0)+e.qty;const typeCounts=[...GROUPS.map(g=>g[0]),'Other','Not found'].filter(k=>tc[k]).map(k=>({k,n:tc[k]}));
- $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
-  <div class="meta"><div class="lbl">Deck · Bracket ${S.bracket} ${BRK[S.bracket]}${S.cm.length?'':' · no commander yet'}</div>
-  <input class="dname" id="dname" value="${esc(deck.name)}" aria-label="Deck name">
-  <div class="chips"><span>${esc(cm.map(e=>e.card.name).join(' & ')||'Choose a commander')}</span><span>${[...'WUBRG'].filter(c=>S.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost" style="font-size:16px"></i>`).join(' ')}</span>
-   <span class="chip${S.total!==100?' warn':''}"><b class="mono">${S.total}</b> cards</span><span class="chip"><b class="mono">${S.avg.toFixed(2)}</b> avg mana value</span>
-   <label class="chip">Bracket <select class="sel" id="brk" style="padding:1px 4px;border:0;background:none">${[1,2,3,4,5].map(b=>`<option value="${b}"${b===S.bracket?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label></div></div>
-  <div class="acts"><button class="btn go" id="play">Play this deck</button><button class="btn" id="copy">Copy list</button><a class="btn ghost" href="decks.html" style="color:var(--ink)">All decks</a><button class="btn ghost" id="del" style="color:var(--red)">Delete</button></div></div></section>
- <div class="tools"><div class="search"><label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Add a card — search Scryfall" autocomplete="off" aria-label="Add a card"></label><div class="sugg" id="sugg" role="listbox"></div></div>
-  <div class="seg" role="group" aria-label="View">${[['text','Text'],['grid','Image grid'],['stacks','Image stacks']].map(([k,n])=>`<button data-view="${k}" class="${UI.view===k?'on':''}" aria-pressed="${UI.view===k}">${n}</button>`).join('')}</div>
-  <label class="lbl" style="display:flex;align-items:center;gap:8px">Group <select class="sel" id="grp"><option value="type"${UI.group==='type'?' selected':''}>Type</option><option value="mv"${UI.group==='mv'?' selected':''}>Mana value</option><option value="role"${UI.group==='role'?' selected':''}>Role</option></select></label>
-  <label class="lbl" style="display:flex;align-items:center;gap:8px">Sort <select class="sel" id="srt"><option value="mv"${UI.sort==='mv'?' selected':''}>Mana value</option><option value="name"${UI.sort==='name'?' selected':''}>Name</option></select></label>
-  ${UI.filter?`<button class="chip" data-clear style="cursor:pointer">${esc(ROLES.find(r=>r.k===UI.filter)?.n||'Lands')} only · show all</button>`:''}</div>
- <div class="body"><aside class="side" id="side">${sideHTML()}</aside><div class="main" id="list">${listHTML(S)}</div></div>
- <div class="bar"><div class="in"><span><b>${S.total}</b> cards</span>${typeCounts.map(g=>`<span>${esc(g.k)} <b>${g.n}</b></span>`).join('')}<span style="margin-left:auto">Game Changers <b style="color:${S.gc.length>GC_LIMIT[S.bracket]?'var(--amber)':'var(--ink)'}">${S.gc.length}</b></span></div></div>
- <div class="ana" id="ana">${analysisHTML(S)}</div>`;
- wire()}
-function rerenderList(){const S=stats();$('list').innerHTML=listHTML(S);$('side').innerHTML=sideHTML()}
-function change(){saveSoon();const y=scrollY;render();scrollTo(0,y)}
-function wire(){
- $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
- $('brk').onchange=e=>{deck.bracket=+e.target.value;change()};
- $('grp').onchange=e=>{UI.group=deck.group=e.target.value;change()};
- $('srt').onchange=e=>{UI.sort=e.target.value;rerenderList()};
- $('copy').onclick=()=>navigator.clipboard.writeText(exportText()).then(()=>toast('List copied'),()=>toast('Copy blocked by the browser'));
- $('del').onclick=()=>{if(!confirm(`Delete "${deck.name}"? This can't be undone.`))return;store(load().filter(d=>d.id!==deck.id));location.hash=''};
- $('play').onclick=()=>{saveNow();try{localStorage.setItem('tt.pick',deck.id)}catch(e){}location.href='index.html'};
- document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{UI.view=deck.view=b.dataset.view;change()});
- searchWire()}
-/* list, side panel and analysis: one delegated handler */
-document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
- const row=t.closest('[data-i]');if(row&&$('list')?.contains(row)){const i=+row.dataset.i;UI.sel=UI.sel===i?-1:i;rerenderList();return}
- const a=t.closest('[data-a]');if(a){const s=deck.cards[UI.sel];if(!s)return;const k=a.dataset.a;
-  if(k==='plus')s.qty++;else if(k==='minus'){s.qty--;if(s.qty<=0){deck.cards.splice(UI.sel,1);UI.sel=-1}}else if(k==='del'){deck.cards.splice(UI.sel,1);UI.sel=-1}
-  else if(k==='cmdr'){if(s.section==='cmdr')s.section='main';else{if(deck.cards.filter(x=>x.section==='cmdr').length>=2){toast('Two commanders at most');return}s.section='cmdr'}}
-  else if(k==='art'){openPrints(s);return}
-  change();return}
- const r=t.closest('[data-role]');if(r){const s=deck.cards[UI.sel];const cur=new Set(rolesOf(s));cur.has(r.dataset.role)?cur.delete(r.dataset.role):cur.add(r.dataset.role);s.roles=[...cur];change();return}
- const f=t.closest('[data-filter]');if(f){UI.filter=f.dataset.filter==='lands'?null:f.dataset.filter;if(f.dataset.filter==='lands'){UI.group='type'}render();scrollTo({top:$('list').getBoundingClientRect().top+scrollY-140,behavior:'smooth'});return}
- if(t.closest('[data-clear]')){UI.filter=null;change();return}
- const h=t.closest('[data-hand]');if(h){const pool=[];for(const x of deck.cards)if(x.section==='main')for(let k=0;k<x.qty;k++)pool.push(cardName(x));
-  for(let k=pool.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[pool[k],pool[j]]=[pool[j],pool[k]]}
-  if(h.dataset.hand==='new'){UI.deckOrder=pool;UI.hand=pool.slice(0,7);UI.handFrom=7}else{const o=UI.deckOrder||pool;if(UI.handFrom<o.length)UI.hand.push(o[UI.handFrom++])}
-  $('ana').innerHTML=analysisHTML(stats());return}});
-let hovT=0;document.addEventListener('mouseover',e=>{if(!deck)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;clearTimeout(hovT);hovT=setTimeout(()=>{UI.hover=i;if(UI.sel<0)$('side').innerHTML=sideHTML()},60)});
-/* ---------- search to add ---------- */
-function searchWire(){const q=$('q'),box=$('sugg');let t=0,res=[],on=-1,ask=0;
- const show=()=>{box.innerHTML=res.map((n,k)=>`<button role="option" data-n="${esc(n)}" class="${k===on?'on':''}">${esc(n)}</button>`).join('');box.classList.toggle('show',res.length>0)};
- q.oninput=()=>{clearTimeout(t);const v=q.value.trim();if(v.length<2){res=[];show();return}t=setTimeout(async()=>{const me=++ask;try{const r=await sf('/cards/autocomplete?q='+encodeURIComponent(v));if(me!==ask)return;res=(r.data||[]).slice(0,10);on=res.length?0:-1;show()}catch(e){}},180)};
- q.onkeydown=e=>{if(e.key==='ArrowDown'){on=Math.min(res.length-1,on+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){on=Math.max(0,on-1);show();e.preventDefault()}else if(e.key==='Enter'&&res[on]){addCard(res[on])}else if(e.key==='Escape'){res=[];show()}};
- box.onclick=e=>{const b=e.target.closest('[data-n]');if(b)addCard(b.dataset.n)};
- q.onblur=()=>setTimeout(()=>{box.classList.remove('show')},150)}
-async function addCard(name){const q=$('q');q.value='';$('sugg').classList.remove('show');
- const have=deck.cards.find(e=>e.card&&e.card.name===name);
- if(have){if(/basic/i.test(have.card.type)||/any number of cards named/i.test(have.card.oracle)){have.qty++;toast('Another '+name);change()}else toast(name+' is already in the deck');return}
- try{const c=await sf('/cards/named?exact='+encodeURIComponent(name));if(!c||c.object!=='card'){toast('Scryfall has no card called '+name);return}
-  deck.cards.push({qty:1,asked:name,section:'main',card:slim(c)});UI.sel=deck.cards.length-1;toast('Added '+name);change()}
- catch(e){toast(e.message||'Scryfall lookup failed')}}
-function exportText(){const L=e=>`${e.qty} ${e.card?e.card.name+` (${e.card.set.toUpperCase()}) ${e.card.num}`:e.asked}`;return deck.cards.filter(e=>e.section==='main').map(L).join('\n')+'\n\n'+deck.cards.filter(e=>e.section==='cmdr').map(L).join('\n')}
 /* ---------- printings ---------- */
 async function openPrints(ent){const O=$('prints');$('pT').textContent=ent.card.name;$('pS').textContent='Loading printings…';$('pG').innerHTML='';O.classList.add('show');
  try{let url='/cards/search?q='+encodeURIComponent('oracleid:'+ent.card.oracle_id)+'&unique=prints&include_extras=true&order=released',all=[];

@@ -1539,7 +1539,7 @@ function deckFrom(key){
  if(key[0]==='o'){const o=EMBED.opp[+key.slice(1)];return{name:o.name,commander:o.commander,main:o.main}}
  if(key[0]==='m'){const o=EMBED.mine[+key.slice(1)];return{name:o.name,commander:o.commander,main:o.main}}
  const d=saved[+key.slice(1)],cm=[],mn=[];
- for(const e of d.cards){if(!e.card||e.section==='side')continue;const n=e.card.name;if(e.card.img){IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
+ for(const e of d.cards){if(!e.card||e.section==='side'||e.section==='maybe')continue;   // sideboard and Considering stay out of gamesconst n=e.card.name;if(e.card.img){IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
   for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
  return{name:d.name,commander:cm,main:mn}}
 async function canonAll(lists){const m=await eng('canon',{lists});if(m.error)throw new Error(m.error);return m.res}
