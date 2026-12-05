@@ -382,6 +382,12 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 #perfHud{position:fixed;top:8px;right:8px;z-index:200;min-width:250px;max-width:min(330px,calc(100vw - 16px));box-sizing:border-box;padding:8px 10px;border-radius:10px;background:rgba(8,10,12,.86);border:1px solid rgba(255,255,255,.12);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:#cfd6dc;pointer-events:none}
 #perfHud div{display:grid;grid-template-columns:112px auto;column-gap:8px}#perfHud span{color:#8b96a0}#perfHud b{font-weight:700}#perfHud i{grid-column:2;font-style:normal;color:#7d8790;font-size:10px;white-space:normal;overflow-wrap:anywhere}
 #perfHud .g{color:#6fdc8c}#perfHud .a{color:#f2c15c}#perfHud .r{color:#ff6b6b}
+.cx{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;justify-content:center}
+.cxi{position:relative;width:var(--w);height:calc(var(--w)*1.4);border-radius:5px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.cxi .f{position:absolute;inset:0}.cxi span{position:absolute;left:0;right:0;bottom:0;font:700 9px/1.2 Inter;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.85));padding:6px 3px 3px;text-align:center}
+.cxi .dmk{position:absolute;width:12%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:#f0b44c;box-shadow:0 0 0 2px #000,0 0 10px #f0b44c;z-index:2}
+.cxi.em{outline:1.5px solid rgba(160,140,255,.6)}
+#pb input.tin{min-width:180px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#15181c;color:#fff;font:500 14px Inter}
 .pile.play{border-radius:8px;box-shadow:0 0 0 2px #4aa3ff,0 0 18px rgba(74,163,255,.6);animation:pileGlow 1.6s ease-in-out infinite}
 @keyframes pileGlow{50%{box-shadow:0 0 0 2px #4aa3ff,0 0 28px rgba(74,163,255,.85)}}
 #mFront .card.flier:not(.tapped)>.face,#oFront .card.flier:not(.tapped)>.face,#mBack .card.flier:not(.tapped)>.face,#oBack .card.flier:not(.tapped)>.face{animation:flyBob 4.2s ease-in-out infinite;animation-delay:var(--fd,0s);box-shadow:0 14px 16px rgba(0,0,0,.42),0 22px 28px rgba(0,0,0,.22)}
@@ -513,7 +519,7 @@ function costStr(mc){if(!mc||mc.type==='NoCost')return'';let s=mc.generic?String
 function learn(o){if(!o||hiddenO(o)||INFO[o.name])return;const ct=o.card_types||{},core=ct.core_types||[];
  const k=core.includes('Land')?'land':core.includes('Creature')?'creature':(core[0]||'artifact').toLowerCase();
  const col=(o.color||[]).map(c=>SH[c]||'').join('');
- INFO[o.name]={k,t:[...(ct.supertypes||[]),...core].join(' ')+((ct.subtypes||[]).length?' — '+ct.subtypes.join(' '):''),c:costStr(o.mana_cost),x:(o.abilities||[]).map(a=>a.description).filter(Boolean).join('\n'),pt:o.power!=null&&core.includes('Creature')?[o.base_power??o.power,o.base_toughness??o.toughness]:null,col,tok:!!o.is_token};if(o.is_token)tokArt(o.name,INFO[o.name])}
+ INFO[o.name]={k,t:[...(ct.supertypes||[]),...core].join(' ')+((ct.subtypes||[]).length?' — '+ct.subtypes.join(' '):''),c:costStr(o.mana_cost),x:(o.abilities||[]).map(a=>a.description).filter(Boolean).join('\n'),pt:o.power!=null&&core.includes('Creature')?[o.base_power??o.power,o.base_toughness??o.toughness]:null,col,tok:!!(o.is_token||o.is_emblem),emb:!!o.is_emblem};if(o.is_token||o.is_emblem)tokArt(o.name,INFO[o.name])}
 const D=c=>INFO[c.name]||{k:'artifact',t:'',c:'',x:'',col:'',pt:null};
 const cre=c=>c.zone==='bf'&&isType(c.o,'Creature');
 const pw=c=>c.o?.power??0,tf=c=>c.o?.toughness??0;
@@ -552,7 +558,7 @@ function tokPick(name,d){const rows=TOKDB&&TOKDB[name];if(!rows||!rows.length)re
  const score=r=>(pt&&r[0]===pt[0]&&r[1]===pt[1]?2:0)+([...(r[2]||'')].sort().join('')===col?1:0);let best=rows[0];for(const r of rows)if(score(r)>score(best))best=r;return[best[3],best[4]]}
 function tokArt(name,d){if(TOKART[name])return;const p=tokPick(name,d);if(p){TOKART[name]=p;for(const id in EL)if(EL[id].dataset.n===name)EL[id].dataset.n='~';return}if(!TOKDB||TOKART[name]!==undefined||TOKQ.some(x=>x[0]===name))return;TOKQ.push([name,d]);tokPump()}
 async function tokPump(){if(tokBusy)return;tokBusy=true;
- while(TOKQ.length){const[name,d]=TOKQ.shift();const base=`include:extras t:token !"${name.replace(/"/g,'')}"`,col=d.col?' c='+d.col.toLowerCase():' c:c',pt=d.pt?` pow=${d.pt[0]} tou=${d.pt[1]}`:'';let hit=null;
+ while(TOKQ.length){const[name,d]=TOKQ.shift();const nm=name.replace(/"/g,''),base=d.dun?`include:extras t:dungeon !"${nm}"`:d.emb?`include:extras t:emblem "${nm.replace(/\s*emblem\s*/i,' ').trim()}"`:`include:extras t:token !"${nm}"`,col=d.dun||d.emb?'':d.col?' c='+d.col.toLowerCase():' c:c',pt=d.dun||d.emb?'':d.pt?` pow=${d.pt[0]} tou=${d.pt[1]}`:'';let hit=null;
   let tried=0;for(const q of[base+pt+col,base+col,base]){tried++;try{const r=await fetch('https://api.scryfall.com/cards/search?unique=art&order=released&dir=desc&q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});if(r.status===429){TOKQ.unshift([name,d]);await new Promise(r=>setTimeout(r,1500));tried=-1;break}if(r.ok){const j=await r.json();const c=(j.data||[]).find(c=>c.image_uris||c.card_faces?.[0]?.image_uris);if(c){const u=c.image_uris||c.card_faces[0].image_uris;hit=[u.normal,u.large];break}}}catch{}await new Promise(r=>setTimeout(r,120))}
   if(tried<0)continue;TOKART[name]=hit;if(hit){try{const keep={};for(const k in TOKART)if(TOKART[k])keep[k]=TOKART[k];localStorage.setItem('tt-tokart',JSON.stringify(keep))}catch{}}else console.warn('No token art found for',name)
   if(hit){for(const id in EL)if(EL[id].dataset.n===name)EL[id].dataset.n='~';if(G)render()}}
@@ -600,11 +606,26 @@ function deckHTML(n){const k=Math.min(24,Math.max(2,Math.ceil(n*.7)));let h='<di
  return h+`<div class="top" style="transform:translateZ(${k*1.1}px)">${backHTML}</div>`}
 function gyHTML(cards){const n=cards.length,k=Math.min(10,n);let h='';for(let i=0;i<k-1;i++)h+=`<div class="lay g" style="transform:translateZ(${i*1.1}px) rotate(${(i%3-1)*2}deg)"></div>`;
  return h+`<div class="top" style="transform:translateZ(${(k-1)*1.1}px)">${faceHTML(cards[n-1].name)}</div>`}
+// Dungeons (CR 309) and emblems (CR 114) live in the command zone but aren't
+// commanders. Dungeon rooms come from the engine's ChooseDungeon prompt; we keep
+// them (names, text, marker positions) so the current room can be shown later.
+const DNAME={LostMineOfPhandelver:'Lost Mine of Phandelver',DungeonOfTheMadMage:'Dungeon of the Mad Mage',TombOfAnnihilation:'Tomb of Annihilation',Undercity:'Undercity',BaldursGateWilderness:"Baldur's Gate Wilderness"};
+const DROOMS=(()=>{try{return JSON.parse(localStorage.getItem('tt-drooms')||'{}')}catch{return{}}})();
+function learnDungeons(){const w=G.waiting_for;if(w.type!=='ChooseDungeon')return;let ch=false;for(const o of w.data?.options||[])if(o.dungeon&&o.rooms&&!DROOMS[o.dungeon]){DROOMS[o.dungeon]={name:o.name,rooms:o.rooms.map(r=>({i:r.index,n:r.name,t:r.text,x:r.marker?.x_permille,y:r.marker?.y_permille}))};if(o.name)DNAME[o.dungeon]=o.name;ch=true}if(ch)try{localStorage.setItem('tt-drooms',JSON.stringify(DROOMS))}catch{}}
+function drawExtras(o,cz){let box=cz.querySelector('.cx');if(!box){box=document.createElement('div');box.className='cx';cz.append(box)}
+ const pi=o==='me'?ME:OP,dp=G.dungeon_progress?.[pi]??G.dungeon_progress?.[String(pi)],items=[];
+ if(dp&&dp.current_dungeon){const name=DROOMS[dp.current_dungeon]?.name||DNAME[dp.current_dungeon]||human(dp.current_dungeon),room=DROOMS[dp.current_dungeon]?.rooms?.find(r=>r.i===dp.current_room);
+  if(!INFO[name]){INFO[name]={k:'dungeon',t:'Dungeon',c:'',x:'',col:'',pt:null,tok:true,dun:true};tokArt(name,INFO[name])}
+  items.push({key:'d|'+name+'|'+dp.current_room,name,cls:'dg',tip:`${name} · ${room?room.n+(room.t?' — '+room.t:''):'room '+(dp.current_room+1)}`,mark:room&&room.x!=null?[room.x/10,room.y/10]:null,label:room?room.n:'Room '+(dp.current_room+1)})}
+ for(const c of S.cards)if(c.owner===o&&c.zone==='cmd'&&!c.cmdr)items.push({key:'e|'+c.id+'|'+c.name,name:c.name,cls:'em',tip:c.name,label:'Emblem'});
+ const k=items.map(i=>i.key).join(',')+'|'+items.map(i=>TOKART[i.name]?1:0).join('');if(box.dataset.k===k)return;box.dataset.k=k;
+ box.innerHTML=items.map(i=>`<div class="cxi ${i.cls}" title="${esc(i.tip)}"><div class="f">${faceHTML(i.name)}</div>${i.mark?`<i class="dmk" style="left:${i.mark[0]}%;top:${i.mark[1]}%"></i>`:''}<span>${esc(i.label)}</span></div>`).join('')}
 function zoneCol(o,pz,cz){
  if(pz.dataset.o!==o){pz.dataset.o=o;pz.innerHTML='<div class="zg"><div class="zi lb"><div class="pile deck" data-z="lib"></div><div class="zl">Library</div></div><div class="zi ex"><div class="pile" data-z="exile"></div><div class="zl">Exile</div></div><div class="zi gy"><div class="pile gyp" data-z="gy"></div><div class="zl">Graveyard</div></div></div>'}
  if(cz.dataset.o!==o){cz.dataset.o=o;cz.innerHTML='<div class="zl">Command zone</div><div class="cmdz"><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax">0</b></div><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax (partner)">0</b></div></div>'}
  const cm=S.cards.filter(c=>c.owner===o&&c.cmdr).slice(0,2);const slots=cz.querySelectorAll('.cs');
  slots.forEach((sl,i)=>{const c=cm[i];if(c&&c.zone==='cmd'){const e=el(c);e.classList.remove('flier','tapped','play');sync(sl,[e])}else if(sl.firstChild&&!(c&&sl.firstChild.dataset.id===c.id&&c.zone==='cmd'))sl.innerHTML=''});
+ drawExtras(o,cz);
  cz.querySelectorAll('.txq').forEach((q,i)=>{const v=cm[i]?2*cm[i].casts:0;if(q.textContent!==String(v)){q.textContent=v;q.classList.toggle('z',!v);if(v)q.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'})}});
  const pi=o==='me'?0:1,libN=G.players[pi].library.length;
  const pile=(z,cards,label)=>{const e=pz.querySelector(`[data-z="${z}"]`),n=z==='lib'?libN:cards.length;const k=n+'|'+(cards.length?cards[cards.length-1].name:'')+'|'+imgOK;if(e.dataset.k===k)return;e.dataset.k=k;
@@ -766,6 +787,9 @@ const CASTV={Normal:'Cast normally',Flashback:'Flashback',Escape:'Escape (exile 
 function choiceLabel(c,withObj){
  {const oc=optCostInfo(),pv=surf(c,'value').find(v=>v.role==='pay');if(oc&&pv){const i=+pv.value,k=oc.kind||'extra cost';return i<oc.costs.length?`Pay ${k.toLowerCase()} — ${costText(oc.costs[i])}`:`Don't pay ${k.toLowerCase()}`}}
  const a=surf(c,'action')[0],vals=surf(c,'value'),mana=surf(c,'mana')[0],pl=surf(c,'player')[0],ob=objRef(c);let t='';
+ {const wd=G.waiting_for.data,rv=vals.find(v=>v.role==='roomIndex'),dv=vals.find(v=>v.role==='dungeon');
+  if(rv){const r=(wd?.options||[]).find(o=>String(o.index)===String(rv.value));return r?`<b>${esc(r.name)}</b>${r.text?' — '+esc(r.text):''}`:'Room '+rv.value}
+  if(dv){const d=(wd?.options||[]).find(o=>String(o.dungeon).toLowerCase()===String(dv.value).toLowerCase());return esc(d?.name||DNAME[dv.value[0].toUpperCase()+dv.value.slice(1)]||human(dv.value))}}
  if(G.waiting_for.type==='ReplacementChoice'){const ix=vals.find(v=>/index/i.test(v.role));const cd=G.waiting_for.data?.candidates||[];if(ix){const i=+ix.value;if(cd.length>1&&cd[i])return esc(cd[i].description||cd[i].source_name);if(cd.length===1)return i===0?'Yes — '+esc(cd[0].description||cd[0].source_name):'No';return i===0?'Yes':'No'}}
  if(a){t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',decideOptionalEffect:'',tapForConvoke:'Convoke for',tapForImprovise:'Improvise for',untapLandForMana:'Untap',spendPoolMana:'Use floating mana'}[a.code]??(/^(choose|decide|select)/.test(a.code)&&vals.length?'':human(a.code))}
  for(const v of vals){if(v.role==='paymentMode')t+=v.value==='manual'?' (pay by hand)':'';else if(v.role==='mulligan')t=v.value==='mulligan'?'Mulligan':'Keep hand';else if(v.role==='accept')t=v.value==='true'?'Yes':'No';
@@ -868,6 +892,12 @@ function drawPrompt(op,t){
   if(cards.length){setStatus(title,'Choose a card');b1.style.display='none';openView(title,'',cards.map(c=>({name:refName(c),click:()=>choose(c)})),[...btns.map(c=>btn(choiceLabel(c,true),()=>choose(c)))],'prompt');return}
   setStatus(title,btns.some(c=>objRef(c))?'Click a highlighted card':'');b1.style.display='none';btns.filter(c=>!objRef(c)).forEach(c=>pb.append(btn(choiceLabel(c),()=>choose(c))));return}
  const spec=op.response.data.spec,cands=op.response.data.candidates;
+ if(spec.type==='text'){const d=spec.data||{},ct=G.waiting_for.data?.choice_type,src=ctxName(),n=Math.max(1,d.count||1),chosen=[];b1.style.display='none';
+  setStatus(ct?'Choose '+human(ct).toLowerCase()+(n>1?` (${n})`:''):title,src?esc(src):'');
+  const COLS={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g'},send=vals=>submit({type:'text',data:{values:vals}});
+  cands.forEach(c=>{const v=surf(c,'value')[0]?.value??'';const b=btn(COLS[v]?`<i class="ms ms-${COLS[v]} ms-cost"></i> ${esc(v)}`:esc(v),()=>{if(n===1)return send([v]);const i=chosen.indexOf(v);i>=0?chosen.splice(i,1):chosen.length<n&&chosen.push(v);b.classList.toggle('sel',chosen.includes(v));if(chosen.length===n)send(chosen.slice())});pb.append(b)});
+  if(d.allowArbitrary||!cands.length){const inp=document.createElement('input');inp.className='tin';inp.maxLength=d.maxLen||256;inp.placeholder=ct?human(ct):'Type a name';pb.append(inp,btn('Confirm',()=>{const v=inp.value.trim();if(v)send([v])},'go'));inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())send([inp.value.trim()])};setTimeout(()=>inp.focus(),30)}
+  return}
  if(spec.type==='select'||spec.type==='sequence')return drawPick(title,spec,cands);
  if(spec.type==='relations')return drawRel(title,spec,cands);
  if(spec.type==='number'&&t==='PayAmountChoice'&&G.waiting_for.data?.resource?.type==='LoopCollapse'){const d=spec.data,ax=G.waiting_for.data.resource.data?.axis||'';b1.style.display='none';
@@ -1039,7 +1069,7 @@ function snap(){}
 let lastRender=0,lastTurnKey='';
 function refresh(){const t0=performance.now();try{refresh0()}finally{PERF.mark('draw',performance.now()-t0)}}
 function refresh0(){
- clearTimeout(timer);if(!SNAP)return;
+ clearTimeout(timer);if(!SNAP)return;try{learnDungeons()}catch{}
  const before=G?captureRects():{};
  snap();build();
  if(G.waiting_for.type!=='DeclareAttackers'&&G.waiting_for.type!=='DeclareBlockers'){RL=null;S.mode=''}
