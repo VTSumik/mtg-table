@@ -411,6 +411,16 @@ button.bau{cursor:pointer;font:inherit}.baus.sm .bau.add{padding:2px 8px;font-si
 .nums .opr{grid-template-columns:54px 1fr}
 .cks .ctog{display:grid;place-items:center;gap:0;flex:none;width:34px;height:34px}
 .crow{gap:6px}
+
+/* --- v11: set icons, colour row --- */
+.fl2{display:flex;align-items:center;gap:8px}
+select.mini{appearance:none;-webkit-appearance:none;background:none;border:0;color:#b99cff;font:inherit;font-size:12px;padding:0 14px 0 0;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23b99cff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right center}
+select.mini option{background:#13111c;color:var(--ink)}
+.sico{width:18px;height:18px;flex:none;object-fit:contain;filter:invert(1) brightness(.92);opacity:.9}
+i.sico{display:inline-block}
+.clist button{align-items:center;justify-content:flex-start}.clist button span{flex:1}
+.cbtn{display:flex!important;align-items:center;gap:9px}.cbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:2px}.setl small{color:var(--faint);font:500 11px var(--mono);width:100%;padding-left:26px;margin-top:-4px}
 </style>
 </head>
 <body>
@@ -667,7 +677,7 @@ function sideHTML(){const i=UI.sel>=0?UI.sel:UI.hover,e=deck.cards[i];
  const fl=e?.card?.back&&UI.flip.has(UI.sel>=0?UI.sel:UI.hover);const pv=e&&e.card?`<div class="peek"><img alt="${esc(e.card.name)}" src="${esc(fl?(e.card.backBig||e.card.back):(e.card.big||e.card.img))}">${e.card.back?`<button class="flip big" data-flip="${UI.sel>=0?UI.sel:UI.hover}" aria-label="Flip card" title="Flip card">${FLIPSVG}</button>`:''}</div>`:`<div class="peek">Hover a card to see it here. Click one for its options.</div>`;
  const s=deck.cards[UI.sel];if(!s)return pv;
  const c=s.card,rs=rolesOf(s),t=tagsOf(s);
- return pv+`<div class="pin"><div class="nm">${esc(cardName(s))}</div>${c?`<div style="color:var(--mute);font-size:12.5px">${esc(c.type)}${c.gc?' · <span style="color:var(--amber)">Game Changer</span>':''}</div><div class="buy">${c.usd?`<b>${money(c.usd)}</b><small>TCGplayer market</small>`:'<small>No price on Scryfall</small>'}</div><div class="row">${buyLinks(c.name).map(([n,u])=>`<a class="btn sm ghost" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>`:''}
+ return pv+`<div class="pin"><div class="nm">${esc(cardName(s))}</div>${c?`<div style="color:var(--mute);font-size:12.5px">${esc(c.type)}${c.gc?' · <span style="color:var(--amber)">Game Changer</span>':''}</div><div class="setl">${setIcon(c.set)}<span>${esc(c.set_name||c.set.toUpperCase())}</span><small>${esc((c.set||'').toUpperCase())} · ${esc(c.num||'')}${c.rarity?' · '+c.rarity:''}</small></div><div class="buy">${c.usd?`<b>${money(c.usd)}</b><small>TCGplayer market</small>`:'<small>No price on Scryfall</small>'}</div><div class="row">${buyLinks(c.name).map(([n,u])=>`<a class="btn sm ghost" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>`:''}
   <div class="row"><button class="btn sm" data-a="minus" aria-label="One fewer">−1</button><button class="btn sm" data-a="plus" aria-label="One more">+1</button>${c?`<button class="btn sm" data-a="art">Printing</button>`:''}<button class="btn sm" data-a="del">Remove</button></div>
   ${c&&(canLead(c)||s.section==='cmdr')?`<button class="btn sm" data-a="cmdr">${s.section==='cmdr'?'Move to the 99':'Make commander'}</button>`:''}
   <label class="lbl" style="display:flex;align-items:center;gap:8px;margin-top:2px">In <select class="sel" data-a="move">${[['main','the deck'],['side','Sideboard'],['maybe','Considering']].map(([k,n])=>`<option value="${k}"${(s.section==='cmdr'?'main':s.section)===k?' selected':''}>${n}</option>`).join('')}</select></label>
@@ -1072,8 +1082,10 @@ async function addCard(name,to,qty){to=to||UI.addTo||'main';qty=qty||1;const q=$
  try{const c=await sf('/cards/named?exact='+encodeURIComponent(name));if(!c||c.object!=='card'){toast('Scryfall has no card called '+name);return}addEntry(c,name,to,qty)}
  catch(e){toast(e.message||'Scryfall lookup failed')}}
 /* ---------- advanced search: a form that writes Scryfall syntax into the box ---------- */
-async function loadSets(){try{const c=JSON.parse(localStorage.getItem('tt.sets')||'null');if(c&&Date.now()-c.at<7*864e5)return c.list}catch{}
- try{const r=await sf('/sets');const list=(r.data||[]).filter(x=>!x.digital&&x.card_count>0&&!['token','memorabilia','minigame'].includes(x.set_type)).map(x=>({code:x.code,name:x.name}));localStorage.setItem('tt.sets',JSON.stringify({at:Date.now(),list}));return list}catch{return[]}}
+async function loadSets(){try{const c=JSON.parse(localStorage.getItem('tt.sets2')||'null');if(c&&Date.now()-c.at<7*864e5)return c.list}catch{}
+ try{const r=await sf('/sets');const list=(r.data||[]).filter(x=>!x.digital&&x.card_count>0&&!['token','memorabilia','minigame'].includes(x.set_type)).map(x=>({code:x.code,name:x.name,icon:x.icon_svg_uri||''}));localStorage.setItem('tt.sets2',JSON.stringify({at:Date.now(),list}));return list}catch{return[]}}
+let SETICON={};loadSets().then(l=>l.forEach(x=>SETICON[x.code]=x.icon));
+const setIcon=code=>SETICON[code]?`<img class="sico" alt="" src="${esc(SETICON[code])}">`:`<img class="sico" alt="" src="https://svgs.scryfall.io/sets/${esc(code)}.svg" onerror="this.remove()">`;
 function advOpen(){let O=$('adv');if(!O){O=document.createElement('div');O.id='adv';O.className='ovl';document.body.appendChild(O)}
  const ops=id=>`<select class="sel" id="${id}o">${[['=','Equals'],['<','Less than'],['<=','At most'],['>','Greater than'],['>=','At least'],['!=','Not']].map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input class="tagin" id="${id}" inputmode="numeric">`;
  const cols=id=>`<div class="cks">${'WUBRGC'.split('').map(c=>`<label class="ctog" title="${COL[c]}"><input type="checkbox" data-${id}="${c}" aria-label="${COL[c]}"><i class="ms ms-${c.toLowerCase()} ms-cost"></i></label>`).join('')}</div>`;
@@ -1083,7 +1095,7 @@ function advOpen(){let O=$('adv');if(!O){O=document.createElement('div');O.id='a
   <div class="fld"><span>Card name</span><input class="tagin" id="aName"></div>
   <div class="fld"><span>Type</span><input class="tagin" id="aType" placeholder="creature elf"></div>
   <div class="fld w2"><span>Rules text <small>matched as a phrase · ~ means this card</small></span><input class="tagin" id="aText" placeholder="draw a card"></div>
-  <div class="fld"><span>Colours</span><div class="crow">${cols('col')}<select class="sel" id="aColM" aria-label="Colour match"><option value=":">has all</option><option value="=">exactly</option><option value="<=">at most</option></select></div></div>
+  <div class="fld"><span class="fl2">Colours <select class="mini" id="aColM" aria-label="How colours must match"><option value=":">has all of these</option><option value="=">exactly these</option><option value="<=">at most these</option></select></span>${cols('col')}</div>
   <div class="fld"><span>Colour identity <small>fits within</small></span>${cols('ci')}</div>
   <div class="nums w2">${num('aMv','Mana value')}${num('aPow','Power')}${num('aTou','Toughness')}${num('aLoy','Loyalty')}</div>
   <div class="fld"><span>Mana cost</span><input class="tagin" id="aCost" placeholder="{2}{G}"></div>
@@ -1092,11 +1104,11 @@ function advOpen(){let O=$('adv');if(!O){O=document.createElement('div');O.id='a
   <div class="fld"><span>Game Changers</span><select class="sel" id="aGc"><option value="">Either</option><option value="is:gamechanger">Only Game Changers</option><option value="-is:gamechanger">None</option></select></div>
  </div><div class="df"><span class="sub" style="margin:0">Turns into Scryfall syntax in the box.</span><span><button class="btn ghost" data-ax>Cancel</button> <button class="btn go" data-ago>Search</button></span></div></div>`;
  let SETS=[];const paintSets=()=>{const v=($('setQ')?.value||'').toLowerCase().trim(),L=$('setList');if(!L)return;const hit=SETS.filter(x=>!v||x.name.toLowerCase().includes(v)||x.code===v).slice(0,200);
-  L.innerHTML=(v?'':'<button type="button" role="option" data-set="">Any set</button>')+hit.map(x=>`<button type="button" role="option" data-set="${esc(x.code)}"><span>${esc(x.name)}</span><small>${esc(x.code.toUpperCase())}</small></button>`).join('')+(hit.length?'':'<p class="sub" style="padding:8px">No set matches.</p>')};
+  L.innerHTML=(v?'':'<button type="button" role="option" data-set="">Any set</button>')+hit.map(x=>`<button type="button" role="option" data-set="${esc(x.code)}">${x.icon?`<img class="sico" alt="" loading="lazy" src="${esc(x.icon)}">`:'<i class="sico"></i>'}<span>${esc(x.name)}</span><small>${esc(x.code.toUpperCase())}</small></button>`).join('')+(hit.length?'':'<p class="sub" style="padding:8px">No set matches.</p>')};
  loadSets().then(list=>{SETS=list.slice().sort((a,b)=>a.name.localeCompare(b.name));paintSets()});
  const panel=()=>$('setPanel'),openSets=on=>{panel().hidden=!on;$('aSetBtn').setAttribute('aria-expanded',on);if(on){$('setQ').value='';paintSets();const b=$('aSetBtn').getBoundingClientRect();panel().classList.toggle('up',innerHeight-b.bottom<320&&b.top>320);$('setQ').focus({preventScroll:true});panel().scrollIntoView({block:'nearest'})}};
  $('aSetBtn').onclick=e=>{e.stopPropagation();openSets(panel().hidden)};$('setQ').oninput=paintSets;
- $('setList').onclick=e=>{const b=e.target.closest('[data-set]');if(!b)return;e.stopPropagation();$('aSet').value=b.dataset.set;$('aSetBtn').textContent=b.dataset.set?b.querySelector('span').textContent:'Any set';openSets(false)};
+ $('setList').onclick=e=>{const b=e.target.closest('[data-set]');if(!b)return;e.stopPropagation();$('aSet').value=b.dataset.set;$('aSetBtn').innerHTML=b.dataset.set?`${b.querySelector('img')?.outerHTML||''}<span>${esc(b.querySelector('span').textContent)}</span>`:'Any set';openSets(false)};
  $('setQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('setList').querySelector('[data-set]:not([data-set=""])')?.click()}if(e.key==='Escape'){e.stopPropagation();openSets(false)}};
  O.classList.add('show');$('aName').focus();
  O.onclick=e=>{if(!e.target.closest('#setCombo')&&$('setPanel'))$('setPanel').hidden=true;if(e.target===O||e.target.closest('[data-ax]')){O.classList.remove('show');return}if(!e.target.closest('[data-ago]'))return;
