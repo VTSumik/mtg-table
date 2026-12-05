@@ -391,6 +391,17 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 @property --rc{syntax:'<color>';inherits:true;initial-value:#ff4500}
 #fx .rib{transition:--rc .45s ease,opacity .2s}#fx .rib.cur{opacity:.5}#fx .rib.cur.hit{opacity:1}
 .ctrs{display:flex;flex-direction:column;gap:4px;align-self:center}.ctrs:empty{display:none}.ctr{display:inline-flex;align-items:center;gap:4px;background:rgba(14,10,24,.9);border:1px solid #3a2f55;border-radius:999px;padding:2px 8px 2px 6px;font:700 12px/1.2 system-ui,sans-serif}.ctr b{color:#f3eefb}.ctr .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#loopP{position:fixed;left:50%;top:27%;transform:translate(-50%,-50%) scale(.96);z-index:140;min-width:300px;max-width:92vw;background:rgba(10,8,18,.94);border:1px solid #3a2f55;border-radius:18px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;display:flex;flex-direction:column;gap:12px;backdrop-filter:blur(6px)}
+#loopP.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+#loopP .lpH{display:flex;justify-content:space-between;align-items:baseline;gap:16px}#loopP .lpH b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+#loopP .lbl{font:600 11px/1 ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#a39cb8}
+#loopP .lpRows{display:flex;flex-direction:column;gap:6px}#loopP .lpRows:empty{display:none}
+#loopP .lpRow{display:grid;grid-template-columns:1fr auto 64px;gap:12px;align-items:baseline;font-size:14px;color:#c9c1de}
+#loopP .lpRow b{text-align:right;font-size:18px;color:#f3eefb;font-variant-numeric:tabular-nums}
+#loopP .lpRow .d{font:600 12px ui-monospace,monospace;color:#f08a7a}#loopP .lpRow.up .d{color:#7fc8a0}
+#loopP .btn{align-self:stretch}
+body.looping #lp,body.looping #status{visibility:hidden}
+body.looping :is(#oBack,#oFront,#mFront,#mBack,#oL,#oR,#mL,#mR,#hand,#stk){filter:saturate(.55) brightness(.6);transition:filter .3s;pointer-events:none}
 #aim{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:150;color:#ffb74d;overflow:visible}
 #aim path{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(255,160,60,.7));opacity:.85}
 #aim #aimL{stroke-dasharray:10 8;animation:aimDash .6s linear infinite}#aim #aimL.hit{stroke-dasharray:none;stroke-width:5;opacity:1;color:#ffd54d}
@@ -1145,6 +1156,31 @@ function rememberOrder(cs,ids){if(ORDMODE==='auto'||new Set(trigNames(cs)).size<
 const loopSteps=()=>seqH().slice(-LOOPK).map(({b,key,...x})=>x);
 // remembered orders plus every order chosen while the loop was being played
 function loopOrders(){const o={...ORD};for(const x of HIST.slice(-6*Math.max(LOOPK,1)))if(x.t==='OrderTriggers'){const names=x.s.map(g=>(g.match(/o:([^|]*)/)||[])[1]||g);o[names.slice().sort().join(' + ')]=names}return o}
+/* ---------- loop progress panel ----------
+   Arena-style: while a loop runs the cards hold still and this panel counts what changes
+   (round, life totals, energy, storm, tokens, library). Rows appear once their value moves
+   away from where it was when the loop started, so only what this loop affects is shown. */
+const LOOPROWS=[
+ ['Opponent life',()=>G.players.find(p=>p.id===OP)?.life],['Your life',()=>G.players.find(p=>p.id===ME)?.life],
+ ['Energy',()=>G.players.find(p=>p.id===ME)?.energy],['Opponent poison',()=>G.players.find(p=>p.id===OP)?.poison_counters],
+ ['Spells this turn',()=>G.spells_cast_this_turn],['Your tokens',()=>G.battlefield.filter(id=>{const o=G.objects[id];return o&&o.is_token&&o.controller===ME}).length],
+ ['Cards in your library',()=>{const l=G.players.find(p=>p.id===ME)?.library;return Array.isArray(l)?l.length:l}],
+ ['Opponent library',()=>{const l=G.players.find(p=>p.id===OP)?.library;return Array.isArray(l)?l.length:l}]];
+function loopFrame(){let P_=$('loopP');
+ if(!LOOP){if(P_&&P_.classList.contains('show')){P_.classList.remove('show');document.body.classList.remove('looping')}return}
+ if(!P_){P_=document.createElement('div');P_.id='loopP';P_.setAttribute('role','status');document.body.append(P_)}
+ const vals=LOOPROWS.map(([n,f])=>{try{return f()}catch{return undefined}});
+ if(!LOOP.base)LOOP.base=vals.slice();
+ if(!P_.classList.contains('show')){P_.innerHTML=`<div class="lpH"><span class="lbl">Looping</span><b id="lpR"></b></div><div class="lpRows" id="lpRows"></div><button class="btn" id="lpStop">Stop loop</button>`;
+  $('lpStop').onclick=()=>stopLoop('Loop stopped');P_.classList.add('show');document.body.classList.add('looping')}
+ const of=LOOP.max<1e8?' of '+LOOP.max:'';tickNum($('lpR'),LOOP.iter,x=>`Round ${x}${of}`);
+ const rows=$('lpRows');LOOPROWS.forEach(([n],k)=>{const v=vals[k],b=LOOP.base[k];if(typeof v!=='number'||v===b)return;
+  let r=rows.querySelector(`[data-k="${k}"]`);if(!r){r=document.createElement('div');r.className='lpRow';r.dataset.k=k;r.innerHTML=`<span>${n}</span><span class="d"></span><b></b>`;rows.append(r)}
+  tickNum(r.querySelector('b'),v);const d=v-b;r.querySelector('.d').textContent=(d>0?'+':'')+d;r.classList.toggle('up',d>0)});
+ // the totals on the table keep counting too
+ tickNum($('spotRing')?.querySelector('b'),P[S.spot]?.life);tickNum($('mLife'),P.me?.life);
+ for(const o of OPPS){const r=document.querySelector(`#seats [data-seat="${o}"] .ring b`);if(r)tickNum(r,P[o].life)}
+ counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME)}
 function drawLoopBtn(){const b=$('lp');
  if(LOOP){b.style.display='';const mx=LOOP.max<1e8?' / '+LOOP.max:'';tickNum(b,LOOP.iter,x=>`■ Stop loop · ${x}${mx}`);b.onclick=()=>stopLoop('Loop stopped')}
  else{untick(b);if(LOOPK){b.style.display='';b.textContent='⟳ Repeat loop';b.onclick=askLoop}else b.style.display='none'}}
@@ -1225,7 +1261,9 @@ function refresh0(){
  if(!['select','sequence'].includes(VI?.waitingForKind?.code))PK=null;
  const quiet=!!LOOP||PASS?.mode==='hard'||SPEED===0;
  const now=performance.now();
- if(!LOOP||now-lastRender>260){render();lastRender=now;animateDiff(before,quiet)}else{PREV=new Map(S.cards.map(c=>[c.oid,c.zone]))}
+ // while a loop runs the board stays as it was (loopFrame shows the totals); when it ends,
+ // one render slides every card from its pre-loop spot to where it ended up
+ if(LOOP)loopFrame();else{loopFrame();render();lastRender=now;animateDiff(before,quiet)}
  lifeFx();comboWatch();
  const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey)turnBanner(G.active_player===ME?'Your turn':"Opponent's turn",G.active_player!==ME);lastTurnKey=tk}
  if(S.over){hud();marks();$('endT').textContent=G.waiting_for.data?.winner===ME?'Victory':G.waiting_for.data?.winner==null?'Draw':'Defeat';$('endS').textContent=`Round ${S.turn}`;$('end').classList.add('show');return}
