@@ -532,6 +532,20 @@ select.fhid{display:none!important}
 
 .srh{flex-wrap:nowrap;gap:8px}.srh code{flex:1;min-width:0;max-width:none}.srh .lbl{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .srh .btn{white-space:nowrap;flex:none}
+
+/* --- v16 --- */
+.peek{position:relative;overflow:hidden}.peek img.pa,.peek img.pb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:13px;opacity:0;transition:opacity .12s ease}
+.peek img.on{opacity:1}
+.cpop{transition:opacity .1s,transform .1s}
+/* room at the bottom of every scroll pane so the last row can clear the info bar */
+.side{padding-bottom:56px!important}.sres,.body.split #list{padding-bottom:72px!important;box-sizing:border-box}
+.body.split .sres,.body.split #list{position:sticky!important;top:84px}
+/* scrollbars that match the site */
+*{scrollbar-width:thin;scrollbar-color:rgba(169,145,255,.35) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(169,145,255,.28);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(169,145,255,.55);background-clip:padding-box;border:3px solid transparent}
+::-webkit-scrollbar-corner{background:transparent}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -883,8 +897,8 @@ let popT=0;
 document.addEventListener('mouseover',e=>{const pop=$('cardPop');if(!pop)return;let a=e.target.closest('[data-card]'),own=null;
  if(!a){const r=e.target.closest('.split #list [data-i]');if(r&&deck?.cards[+r.dataset.i]?.card){a=r;own=deck.cards[+r.dataset.i].card}}
  if(!a){if(!e.target.closest('#cardPop'))pop.classList.remove('show');return}
- clearTimeout(popT);popT=setTimeout(()=>{if(own)pop.innerHTML=`<img alt="${esc(own.name)}" src="${esc(own.img)}">`;else{pop.innerHTML=imgTag(a.dataset.card);if(!IMGC[ik(a.dataset.card)])hydrateImages()}const r=a.getBoundingClientRect(),w=250,x=Math.min(innerWidth-w-12,Math.max(12,r.left+r.width/2-w/2)),below=r.bottom+360<innerHeight;
-  pop.style.left=x+'px';pop.style.top=(below?r.bottom+8:Math.max(8,r.top-356))+'px';pop.classList.add('show')},80)});
+ clearTimeout(popT);popT=setTimeout(()=>{if(own)pop.innerHTML=`<img alt="${esc(own.name)}" src="${esc(own.img)}">`;else{pop.innerHTML=imgTag(a.dataset.card);if(!IMGC[ik(a.dataset.card)])hydrateImages()}const r=a.getBoundingClientRect(),w=250,h=348,barT=Math.min(document.querySelector('.dls .bar')?.getBoundingClientRect().top||innerHeight,innerHeight),topMin=84,inList=own&&$('list'),LR=inList?$('list').getBoundingClientRect():null,sideRoom=inList?'L':r.left-w-16>8?'l':r.right+w+16<innerWidth?'r':'';let x,y;if(sideRoom){x=sideRoom==='L'?LR.left-w-14:sideRoom==='l'?r.left-w-14:r.right+14;y=Math.min(Math.max(r.top+r.height/2-h/2,topMin),barT-h-10)}else{x=Math.min(innerWidth-w-12,Math.max(12,r.left+r.width/2-w/2));y=r.bottom+h+10<barT?r.bottom+8:Math.max(topMin,r.top-h-8)};
+  pop.style.left=x+'px';pop.style.top=y+'px';pop.classList.add('show')},80)});
 document.addEventListener('scroll',()=>$('cardPop')?.classList.remove('show'),{passive:true});
 
 /* ---------- EDHREC recommendations (no official API: this reads the same public data their site uses, so it can stop working) ---------- */
@@ -1121,7 +1135,9 @@ document.addEventListener('keydown',e=>{const O=$('cdet');if(!O||!O.classList.co
 /* ---------- styled dropdowns ----------
    Every <select> keeps working as before; it's hidden behind a button and a menu in the site's
    style, and choosing an option sets the select and fires its change event. */
-document.addEventListener('click',e=>{const l=e.target.closest('label');if(!l||e.target.closest('.fsel,#fsm'))return;const sel=l.querySelector('select.fhid');if(sel){e.preventDefault();e.stopPropagation();const b=sel.nextElementSibling;if(b?.classList.contains('fsel'))openFsel(sel,b)}},true);
+document.addEventListener('click',e=>{const l=e.target.closest('label');if(!l||e.target.closest('.fsel,#fsm'))return;const sel=l.querySelector('select.fhid');if(sel){e.preventDefault();e.stopPropagation();
+ const kids=[...l.childNodes].map(n=>{if(n.nodeType===3){const rg=document.createRange();rg.selectNodeContents(n);return rg.getBoundingClientRect()}return n.getBoundingClientRect?n.getBoundingClientRect():null}).filter(r=>r&&r.width);
+ if(!kids.some(r=>e.clientX>=r.left-4&&e.clientX<=r.right+4&&e.clientY>=r.top-4&&e.clientY<=r.bottom+4))return;const b=sel.nextElementSibling;if(b?.classList.contains('fsel'))openFsel(sel,b)}},true);
 function upgradeSelects(root){root.querySelectorAll('select.sel:not([data-up]),select.mini:not([data-up])').forEach(sel=>{sel.dataset.up='1';
  const b=document.createElement('button');b.type='button';b.className='fsel '+(sel.classList.contains('mini')?'mini':'')+(sel.classList.contains('op')?' op':'');b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-label',sel.getAttribute('aria-label')||sel.closest('label')?.textContent.trim()||'Choose');
  const sync=()=>{b.innerHTML=`<span>${esc(sel.selectedOptions[0]?.textContent||'')}</span><i aria-hidden="true"></i>`};sync();sel.addEventListener('change',sync);
@@ -1170,7 +1186,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
  ${SHUT.has('decklist')?'':`<div class="bar"><div class="in"><span><b>${S.total}</b> cards</span>${footHTML(S)}<span class="fprice" title="TCGplayer market prices via Scryfall">${money(S.main.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0))}</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px">${GCMARK}Game Changers <b style="color:${S.gc.length>GC_LIMIT[S.bracket]?'var(--amber)':'var(--ink)'}">${S.gc.length}</b></span></div></div>`}</section>
  <div class="ana" id="ana">${analysisHTML(S)}
  ${pricesHTML()}<section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
- wire();paintTokens();paintSearch();applyShut();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
+ wire();paintTokens();paintSearch();applyShut();warmImages();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
 function rerenderList(){const st=$('side')?.scrollTop||0;$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML();$('side').scrollTop=st;hydrateSetIcons();upgradeSelects($('side'));fitSide()}
 function change(){saveSoon();const y=scrollY,st=$('side')?.scrollTop||0,ls=$('list')?.scrollTop||0;render();scrollTo(0,y);if($('side'))$('side').scrollTop=st;if($('list'))$('list').scrollTop=ls}
 function wire(){
@@ -1247,7 +1263,19 @@ document.addEventListener('keydown',e=>{if(!deck||e.key!=='Enter')return;const i
 document.addEventListener('click',e=>{if(!deck||UI.sel<0||UI.tab!=='deck')return;const t=e.target;
  if(t.closest('#side,#list [data-i],#ctx,#fsm,.ovl,.more,.tools,.banner,.sres,.dlh,.bar,button,a,input,select,label'))return;
  UI.sel=-1;rerenderList()});
-let hovT=0;document.addEventListener('mouseover',e=>{if(!deck)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;clearTimeout(hovT);hovT=setTimeout(()=>{UI.hover=i;if(UI.sel<0&&$('side')){$('side').innerHTML=sideHTML();hydrateSetIcons();upgradeSelects($('side'))}},60)});
+const IMGOK=new Set();function preload(u){if(!u||IMGOK.has(u))return Promise.resolve();return new Promise(r=>{const im=new Image();im.onload=im.onerror=()=>{IMGOK.add(u);r()};im.src=u})}
+let hovTok=0;
+function peekTo(i){const e=deck.cards[i],pk=document.querySelector('#side .peek');if(!pk||!e?.card)return false;
+ const fl=e.card.back&&UI.flip.has(i),u=fl?(e.card.backBig||e.card.back):(e.card.big||e.card.img),tok=++hovTok;
+ let a=pk.querySelector('img.pa'),b=pk.querySelector('img.pb');
+ if(!a){pk.innerHTML=`<img class="pa on" alt=""><img class="pb" alt="">`;a=pk.querySelector('img.pa');b=pk.querySelector('img.pb')}
+ const cur=a.classList.contains('on')?a:b,nxt=cur===a?b:a;if(cur.getAttribute('src')===u)return true;
+ const show=()=>{if(tok!==hovTok)return;nxt.src=u;nxt.alt=e.card.name;nxt.classList.add('on');cur.classList.remove('on')};
+ IMGOK.has(u)?show():(preload(u).then(show),cur.style.opacity=cur.style.opacity);return true}
+document.addEventListener('mouseover',e=>{if(!deck||UI.sel>=0)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;UI.hover=i;
+ if(!peekTo(i)&&$('side')){$('side').innerHTML=sideHTML();hydrateSetIcons();upgradeSelects($('side'))}});
+// warm the cache for the cards on screen so hovering never waits
+let warmT=0;function warmImages(){clearTimeout(warmT);warmT=setTimeout(()=>{if(!deck)return;deck.cards.forEach(e=>{if(e.card)preload(e.card.big||e.card.img)})},400)}
 /* ---------- search to add ---------- */
 /* ---------- search to add ----------
    Works like Moxfield's box: a plain name autocompletes; anything with Scryfall syntax
