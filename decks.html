@@ -627,6 +627,29 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .qb .foilic{width:12px;height:12px;margin-right:3px;vertical-align:-2px}
 /* compact grid: flip button sits in the centre of the name strip */
 .gridv.compact .flip{left:50%!important;right:auto!important;top:3px!important;transform:translateX(-50%)!important}
+
+/* --- v22: the Deck list is one panel, like the sections below it --- */
+.dls{max-width:1296px;margin:4px auto 22px;background:var(--panel);border:1px solid var(--edge);border-radius:18px;box-sizing:border-box}
+@media (max-width:1360px){.dls{margin-left:32px;margin-right:32px}}
+@media (max-width:900px){.dls{margin-left:16px;margin-right:16px}}
+.dls .dlh{max-width:none;margin:0;padding:0}
+.dls .dlh h2,.dls .dlh:not(.shut) h2{background:none;border:0;border-radius:0;padding:18px 24px}
+.dls .dlh:not(.shut) h2{padding-bottom:6px}
+.dls .body{max-width:none;padding:8px 24px 24px;margin:0}
+.dls .dlh:not(.shut)+.body{padding-top:8px}
+.dls .bar{border-radius:0 0 18px 18px}.dls .bar .in{max-width:none;padding-left:24px;padding-right:24px}
+
+/* --- v23: export and share --- */
+.xdlg{width:min(720px,100%)}.xbody{display:grid;grid-template-columns:1fr 200px;gap:14px;align-items:start}
+.xtxt{width:100%;height:min(52vh,460px);box-sizing:border-box;resize:vertical;background:var(--panel2,#14161c);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:13px/1.55 var(--mono);padding:12px;overscroll-behavior:contain}
+.xbtns{display:flex;flex-direction:column;gap:8px}.xbtns .btn{display:flex;align-items:center;gap:8px;justify-content:flex-start;height:36px}.xbtns .btn.on{border-color:var(--amber);color:var(--amber)}
+.xwarn{margin-top:8px;font-size:12.5px;color:#ffcf8a}.xwarn summary{cursor:pointer}.xwarn p{color:var(--mute);margin:6px 0 0}
+.shdlg{width:min(440px,100%);text-align:center}.shdlg .dh{text-align:left}
+.qrbox{margin:0 auto;width:248px;height:248px;display:grid;place-items:center;background:#f4f1fa;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.4)}.qrbox img{width:100%;height:100%;image-rendering:pixelated}.qrbox .sub{color:#555}
+.shname{font-family:var(--disp);font-size:22px;margin:16px 0 6px}.shpips{justify-content:center;margin-bottom:12px}.shpips .ms{font-size:22px}
+.shurl{width:100%;box-sizing:border-box;font:12px var(--mono);color:#b99cff;text-align:center}
+@media (max-width:640px){.xbody{grid-template-columns:1fr}}
+.shdlg .df{flex-direction:column;gap:10px;align-items:stretch}.shdlg .df>span:last-child{display:flex;gap:10px;justify-content:center}.shdlg .df>span:last-child .btn{flex:1}.shdlg #shNote:empty{display:none}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -682,7 +705,7 @@ const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 function img(c,size='normal'){return (c.image_uris||(c.card_faces&&c.card_faces[0].image_uris)||{})[size]||''}
 const dedupe=n=>{const p=String(n||'').split(' // ');return p.length===2&&p[0]===p[1]?p[0]:n};
 // mc: mana cost (faces joined), prod: colours it can make, gc: on the Game Changers list, art: crop for banners
-function slim(c){const f=c.card_faces||[];return{rarity:c.rarity||'',usd:+(c.prices?.usd||c.prices?.usd_foil||c.prices?.usd_etched||0)||0,usdN:+(c.prices?.usd||0)||0,usdF:+(c.prices?.usd_foil||c.prices?.usd_etched||0)||0,fin:c.finishes||['nonfoil'],artist:c.artist||'',parts:(c.all_parts||[]).filter(p=>p.component==='token'&&p.name!==c.name).map(p=>({id:p.id,name:p.name})),id:c.id,oracle_id:c.oracle_id||(c.card_faces||[])[0]?.oracle_id||'',name:dedupe(c.name),mc:c.mana_cost??f.map(x=>x.mana_cost||'').filter(Boolean).join(' // '),prod:c.produced_mana||[],gc:!!c.game_changer,art:(c.image_uris||(f[0]&&f[0].image_uris)||{}).art_crop||'',colors:c.colors||(f[0]&&f[0].colors)||[],flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
+function slim(c){const f=c.card_faces||[];return{rarity:c.rarity||'',games:c.games||[],usd:+(c.prices?.usd||c.prices?.usd_foil||c.prices?.usd_etched||0)||0,usdN:+(c.prices?.usd||0)||0,usdF:+(c.prices?.usd_foil||c.prices?.usd_etched||0)||0,fin:c.finishes||['nonfoil'],artist:c.artist||'',parts:(c.all_parts||[]).filter(p=>p.component==='token'&&p.name!==c.name).map(p=>({id:p.id,name:p.name})),id:c.id,oracle_id:c.oracle_id||(c.card_faces||[])[0]?.oracle_id||'',name:dedupe(c.name),mc:c.mana_cost??f.map(x=>x.mana_cost||'').filter(Boolean).join(' // '),prod:c.produced_mana||[],gc:!!c.game_changer,art:(c.image_uris||(f[0]&&f[0].image_uris)||{}).art_crop||'',colors:c.colors||(f[0]&&f[0].colors)||[],flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
  set:c.set,set_name:c.set_name,num:c.collector_number,released:c.released_at,img:img(c),big:img(c,'large'),back:!c.image_uris&&f[1]?.image_uris?.normal||'',backBig:!c.image_uris&&f[1]?.image_uris?.large||'',
  legal:(c.legalities||{}).commander,oracle:(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text).join('\n')||'')}}
 // a name that Scryfall's name lookup missed may be a flavor name printed on an alternate version
@@ -747,7 +770,7 @@ const BAND={lands:[35,37],ramp:[10,14],draw:[8,10],removal:[4,7],wipe:[1,3]};
 function atLeastOne(N,K,n){if(K<=0)return 0;if(n>=N)return 1;let p=1;for(let i=0;i<n;i++)p*=(N-K-i)/(N-i);return 1-Math.max(0,p)}
 const pct=x=>Math.round(x*100)+'%';
 /* ---------- refresh older saved decks with the fields this page reads ---------- */
-async function refreshCards(d){const need=d.cards.filter(e=>e.card&&(e.card.mc===undefined||e.card.art===undefined||e.card.rarity===undefined||e.card.back===undefined));if(!need.length)return false;
+async function refreshCards(d){const need=d.cards.filter(e=>e.card&&(e.card.mc===undefined||e.card.art===undefined||e.card.rarity===undefined||e.card.back===undefined||e.card.games===undefined));if(!need.length)return false;
  for(let s=0;s<need.length;s+=75){const chunk=need.slice(s,s+75);const r=await sf('/cards/collection',{method:'POST',body:JSON.stringify({identifiers:chunk.map(e=>({id:e.card.id}))})});
   const by={};(r.data||[]).forEach(c=>by[c.id]=c);chunk.forEach(e=>{const c=by[e.card.id];if(c)e.card={...slim(c),oracle:e.card.oracle||slim(c).oracle}});await sleep(110)}
  return true}
@@ -1274,6 +1297,55 @@ document.addEventListener('keydown',e=>{if(!deck||UI.tab!=='deck')return;const t
  if((k==='p'||k==='P')&&c.card){act('art');return}
  if((k==='f'||k==='F')&&c.card?.back){act('flip');return}
  if(k==='c'||k==='C'){act('copy');return}});
+/* ---------- export: the list in each site's format ---------- */
+const XF={
+ moxfield:{n:'Moxfield',f:(e,h)=>`${e.qty} ${xname(e)}${e.card?` (${e.card.set.toUpperCase()}) ${e.card.num}`:''}${e.foil?' *F*':''}`,heads:{cmdr:'',main:'',side:'SIDEBOARD:',maybe:'MAYBEBOARD:'}},
+ arena:{n:'Arena',f:e=>`${e.qty} ${xname(e,1)}${e.card?` (${e.card.set.toUpperCase()}) ${e.card.num}`:''}`,heads:{cmdr:'Commander',main:'Deck',side:'Sideboard',maybe:null}},
+ mtgo:{n:'MTGO',f:e=>`${e.qty} ${xname(e,1)}`,heads:{cmdr:'',main:'',side:'',maybe:null},mtgo:1},
+ plain:{n:'plain text',f:e=>`${e.qty} ${xname(e)}`,heads:{cmdr:'',main:'',side:'Sideboard',maybe:'Considering'}}};
+// Arena and MTGO want the front face only for split and double-faced names
+function xname(e,front){const n=e.card?e.card.name:e.asked;return front?n.split(' // ')[0]:n}
+function exportAs(k){const F=XF[k],part=sec=>deck.cards.filter(e=>e.section===sec);
+ if(F.mtgo){const main=[...part('cmdr'),...part('main')].map(F.f),side=[...part('side')].map(F.f);return main.join('\n')+(side.length?'\n\n'+side.join('\n'):'')}
+ const out=[];for(const sec of['cmdr','main','side','maybe']){const es=part(sec);if(!es.length||F.heads[sec]===null)continue;out.push((F.heads[sec]?F.heads[sec]+'\n':'')+es.map(F.f).join('\n'))}
+ return out.join('\n\n')}
+function exportOpen(){let O=$('xpo');if(!O){O=document.createElement('div');O.id='xpo';O.className='ovl';document.body.appendChild(O)}let cur='moxfield';
+ const offArena=deck.cards.filter(e=>(e.section==='main'||e.section==='cmdr')&&e.card&&e.card.games?.length&&!e.card.games.includes('arena'));
+ const paint=()=>{O.innerHTML=`<div class="dlg xdlg" role="dialog" aria-label="Export"><div class="dh"><b>Export</b><button class="btn sm ghost" data-xx aria-label="Close">✕</button></div>
+  <div class="xbody"><div><div class="lbl" style="margin-bottom:6px">Deck list · ${XF[cur].n} format</div><textarea id="xTxt" class="xtxt" readonly spellcheck="false">${esc(exportAs(cur))}</textarea>
+   ${cur==='arena'&&offArena.length?`<details class="xwarn"><summary>${offArena.length} card${offArena.length>1?'s aren\'t':' isn\'t'} on Arena</summary><p>${offArena.map(e=>esc(e.card.name)).join(', ')}</p></details>`:''}</div>
+   <div class="xbtns">${Object.entries(XF).map(([k,F])=>`<button class="btn sm${k===cur?' on':''}" data-xf="${k}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy for ${F.n}</button>`).join('')}</div></div>
+  <div class="df"><span class="sub" style="margin:0">Foils are marked *F* for Moxfield.</span><button class="btn go" data-xdl>Download for ${XF[cur].n}</button></div></div>`;
+  O.classList.add('show')};
+ paint();
+ O.onclick=e=>{const t=e.target;if(t===O||t.closest('[data-xx]')){O.classList.remove('show');return}
+  const b=t.closest('[data-xf]');if(b){cur=b.dataset.xf;paint();navigator.clipboard.writeText(exportAs(cur)).then(()=>toast(`Copied for ${XF[cur].n}`),()=>{$('xTxt').select();toast('Selected — press Ctrl+C to copy')});return}
+  if(t.closest('[data-xdl]')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportAs(cur).replace(/\n/g,'\r\n')],{type:'text/plain'}));a.download=`${(deck.name||'deck').replace(/[^\w\- ]+/g,'').trim()} (${XF[cur].n}).txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}};
+ O.onkeydown=e=>{if(e.key==='Escape')O.classList.remove('show')}}
+
+/* ---------- share: link and QR code ---------- */
+let QRLIB=null;
+function loadQR(){return QRLIB||(QRLIB=new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=()=>{QRLIB=null;no(new Error('QR library didn\'t load'))};document.head.appendChild(s)}))}
+async function shareOpen(){let O=$('shr');if(!O){O=document.createElement('div');O.id='shr';O.className='ovl';document.body.appendChild(O)}
+ const S=stats(),pips=[...'WUBRG'].filter(c=>S.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost"></i>`).join('');
+ O.innerHTML=`<div class="dlg shdlg" role="dialog" aria-label="Share"><div class="dh"><b>Share</b><button class="btn sm ghost" data-sx aria-label="Close">✕</button></div>
+  <p class="sub" style="margin:0 0 14px">Send this link or QR code. Whoever opens it gets a copy of the deck, primer and themes.</p>
+  <div class="qrbox" id="qrBox"><span class="sub">Making the code…</span></div>
+  <h3 class="shname">${esc(deck.name)}</h3><div class="pips shpips">${pips}</div><input class="tagin shurl" id="shUrl" readonly aria-label="Share link">
+  <div class="df"><span class="sub" id="shNote" style="margin:0"></span><span><button class="btn" data-scopy>Copy link</button> <button class="btn go" data-sdl disabled>Download QR</button></span></div></div>`;
+ O.classList.add('show');
+ O.onclick=e=>{const t=e.target;if(t===O||t.closest('[data-sx]')){O.classList.remove('show');return}
+  if(t.closest('[data-scopy]'))navigator.clipboard.writeText($('shUrl').value).then(()=>toast('Link copied'),()=>{$('shUrl').select();toast('Selected — press Ctrl+C to copy')});
+  if(t.closest('[data-sdl]')&&O._png){const a=document.createElement('a');a.href=O._png;a.download=(deck.name||'deck').replace(/[^\w\- ]+/g,'').trim()+' QR.png';a.click()}};
+ O.onkeydown=e=>{if(e.key==='Escape')O.classList.remove('show')};
+ let url;try{url=location.href.split('#')[0]+'#share='+await packShare()}catch(e){$('qrBox').innerHTML='<span class="sub">This browser can\'t make share links.</span>';return}
+ $('shUrl').value=url;
+ try{const qrcode=await loadQR(),qr=qrcode(0,'L');qr.addData(url);qr.make();const n=qr.getModuleCount(),cell=Math.max(2,Math.floor(300/(n+8))),pad=cell*4,W=n*cell+pad*2;
+  const cv=document.createElement('canvas');cv.width=cv.height=W;const g=cv.getContext('2d');g.fillStyle='#f4f1fa';g.fillRect(0,0,W,W);g.fillStyle='#4b2a9e';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))g.fillRect(pad+c*cell,pad+r*cell,cell,cell);
+  O._png=cv.toDataURL('image/png');$('qrBox').innerHTML=`<img alt="QR code for the share link" src="${O._png}">`;O.querySelector('[data-sdl]').disabled=false;
+  if(n>100)$('shNote').textContent='Big deck, dense code: scan it up close on a bright screen.'}
+ catch(e){$('qrBox').innerHTML=`<span class="sub">${esc(e.message||'Couldn\'t make the QR code')}. The link still works.</span>`}}
 /* ---------- page ---------- */
 function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.card.art||'';
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
@@ -1284,7 +1356,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
    <label class="chip">Bracket <select class="sel" id="brk" style="padding:1px 4px;border:0;background:none">${[1,2,3,4,5].map(b=>`<option value="${b}"${b===S.bracket?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label></div>
   <div class="baus sm">${(deck.themes||[]).slice(0,4).map(pill).join('')}${(deck.themes||[]).length>4?`<button class="bau" data-themes title="${esc(deck.themes.slice(4).join(', '))}">+${deck.themes.length-4}</button>`:''}<button class="bau add" data-themes title="Click to add themes" aria-label="Add themes">${deck.themes?.length?'+':'+ Add themes'}</button></div></div>
   <div class="acts"><button class="btn go" id="play">Play this deck</button><button class="btn pbtn${UI.tab==='primer'?' on':''}" data-tab="primer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Primer${deck.primer?'':'<small>empty</small>'}</button><button class="btn" id="share">Share</button>
-   <details class="more"><summary class="btn">More</summary><div class="menu"><button data-tab="recs">Recommendations <small>EDHREC</small></button><button data-tab="combos">Combos <small>Commander Spellbook</small></button><hr><button data-more="copy">Copy list</button><button data-more="download">Download list (.txt)</button><button data-more="dup">Duplicate deck</button><a href="decks.html">All decks</a><button data-more="keys">Keyboard shortcuts <small>?</small></button><button data-more="del" style="color:var(--red)">Delete deck</button></div></details></div></div></section>
+   <details class="more"><summary class="btn">More</summary><div class="menu"><button data-tab="recs">Recommendations <small>EDHREC</small></button><button data-tab="combos">Combos <small>Commander Spellbook</small></button><hr><button data-more="export">Export…</button><button data-more="dup">Duplicate deck</button><a href="decks.html">All decks</a><button data-more="keys">Keyboard shortcuts <small>?</small></button><button data-more="del" style="color:var(--red)">Delete deck</button></div></details></div></div></section>
   ${UI.tab==='primer'?`<div class="ana pv${UI.primerEdit&&UI.pfull?' full':''}">${primerHTML()}</div>`:UI.tab==='recs'?`<div class="ana pv">${recsHTML()}</div>`:UI.tab==='combos'?`<div class="ana pv">${combosHTML()}</div>`:`
  <div class="tools"><div class="search"><label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Find and add cards to ${({main:'your deck',side:'the sideboard',maybe:'Considering'})[UI.addTo]}" autocomplete="off" aria-label="Find and add cards, or search Scryfall"><span id="shint" class="shint"></span><button class="ib" data-scan title="Scan a card with your camera" aria-label="Scan a card with your camera"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg></button></label><div class="sugg" id="sugg" role="listbox"></div></div>
   <details class="more smenu"><summary class="btn sm ghost" aria-label="Search options" title="Search options">⋯</summary><div class="menu"><div class="mh">Add to</div>${[['main','Main deck'],['side','Sideboard'],['maybe','Considering']].map(([k,n])=>`<label><input type="radio" name="addTo" value="${k}"${UI.addTo===k?' checked':''}> ${n}</label>`).join('')}<hr><div class="mh">Options</div><label><input type="checkbox" id="sLegal"${deck.sLegal===false?'':' checked'}> Only Commander-legal cards</label><hr><button data-adv>Advanced search</button><button data-tips>Search tips</button><a href="https://scryfall.com/docs/syntax" target="_blank" rel="noopener">Scryfall syntax help ↗</a></div></details>
@@ -1305,7 +1377,7 @@ function wire(){
  $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
  $('brk').onchange=e=>{deck.bracket=+e.target.value;UI.rec=null;change()};
  $('play').onclick=()=>{saveNow();try{localStorage.setItem('tt.pick',deck.id)}catch(e){}location.href='index.html'};
- $('share').onclick=async()=>{try{const code=await packShare(),url=location.href.split('#')[0]+'#share='+code;await navigator.clipboard.writeText(url);toast('Share link copied — anyone with it can add this deck')}catch(e){toast('Couldn\'t make a share link in this browser')}};
+ $('share').onclick=()=>shareOpen();
  if(UI.tab!=='deck'){const t=$('primerTxt');if(t){t.oninput=pchange;t.onkeydown=e=>{if(!(e.ctrlKey||e.metaKey))return;const k={b:1,i:2,k:8}[e.key.toLowerCase()];if(k){e.preventDefault();ptool(k)}}}
   const rc=$('recCat');if(rc)rc.onchange=e=>{UI.recCat=e.target.value;render()};
   const rs=$('recSrc');if(rs)rs.onchange=e=>{const v=e.target.value;UI.recNoDeck=v!=='deck';UI.recBr=v==='deck'?undefined:+v;UI.recCat='all';loadRecs()};return}
@@ -1346,6 +1418,7 @@ document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
  const rv=t.closest('[data-recview]');if(rv){UI.recView=rv.dataset.recview;render();return}
  const mo=t.closest('[data-more]');if(mo){t.closest('details')?.removeAttribute('open');const k=mo.dataset.more;
   if(k==='keys')keysOpen();
+  if(k==='export')exportOpen();
   if(k==='copy')navigator.clipboard.writeText(exportText()).then(()=>toast('List copied'),()=>toast('Copy blocked by the browser'));
   if(k==='download'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportText()],{type:'text/plain'}));a.download=(deck.name||'deck').replace(/[^\w\- ]+/g,'')+'.txt';a.click()}
   if(k==='dup'){saveNow();const nd={...JSON.parse(JSON.stringify(deck)),id:'d'+Date.now(),name:deck.name+' (copy)',at:Date.now()};const all=load();all.unshift(nd);store(all);location.hash='d='+nd.id;toast('Duplicated')}
