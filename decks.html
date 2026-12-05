@@ -430,7 +430,7 @@ i.sico{display:inline-block}
 .sico.rr svg *{fill:url(#rar-common)}.sico.r-uncommon svg *{fill:url(#rar-uncommon)}.sico.r-rare svg *{fill:url(#rar-rare)}.sico.r-mythic svg *{fill:url(#rar-mythic)}.sico.r-special svg *,.sico.r-bonus svg *{fill:url(#rar-special)}
 .sico.rr img{filter:invert(1)}
 /* leave room for the info bar at the bottom of the screen */
-.side{max-height:calc(100vh - 76px - 72px)!important;padding-bottom:12px}
+.side{padding-bottom:12px}
 /* card details */
 .cdo{align-items:flex-start;overflow:auto;padding:4vh 16px}
 .cdlg{width:min(1060px,100%);background:#0e0c17;border:1px solid var(--edge);border-radius:20px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.7);margin:auto}
@@ -466,7 +466,7 @@ i.sico{display:inline-block}
 @media (max-width:820px){.cdbody{grid-template-columns:1fr}.cdl{position:static;max-width:340px;margin:0 auto}}
 
 /* --- v13 --- */
-.side{max-height:calc(100vh - 76px - var(--barh,60px) - 16px)!important}
+.side{max-height:calc(100vh - 150px)}
 .cdoracle .ms,.pmd .ms,.rulings .ms{margin:0 .14em 0 .06em}
 .cdoracle p>.ms:first-child{margin-left:0}
 /* styled dropdowns */
@@ -497,6 +497,21 @@ select.fhid{position:absolute!important;opacity:0!important;pointer-events:none!
 .qstep output{font:700 22px var(--mono);min-width:40px;text-align:center}
 /* printings window: cards stay card-sized */
 #pG{grid-template-columns:repeat(auto-fill,minmax(150px,190px))!important;justify-content:start}
+
+/* --- v14 --- */
+.setl{display:grid!important;grid-template-columns:auto 1fr;column-gap:10px;row-gap:1px;align-items:center}
+.setl .sico{grid-row:1/3}.setl span{line-height:1.25}.setl small{padding-left:0!important;margin-top:0!important;width:auto!important}
+.setl.big{column-gap:12px}
+.tagadd{display:flex;gap:6px}.tagadd .tagin::placeholder{color:var(--mute)}
+.rtag.off{opacity:.62}
+
+.cdartist{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:0;color:#b99cff;font:inherit;font-size:13px;cursor:pointer;text-align:left}.cdartist:hover{text-decoration:underline}
+.cddl{align-self:flex-start}
+.cdtags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cdtags .tg{margin:0;font-size:12px;padding:5px 9px}.cdtags button.tg{cursor:pointer}
+.tg.a{color:var(--mute);border-style:dashed}
+.cdtagin{flex:0 1 150px;min-width:110px}
+.body.split.sfull{grid-template-columns:1fr}.body.split.sfull #list{display:none}
+.body.split.sfull .sgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -551,7 +566,7 @@ const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 function img(c,size='normal'){return (c.image_uris||(c.card_faces&&c.card_faces[0].image_uris)||{})[size]||''}
 const dedupe=n=>{const p=String(n||'').split(' // ');return p.length===2&&p[0]===p[1]?p[0]:n};
 // mc: mana cost (faces joined), prod: colours it can make, gc: on the Game Changers list, art: crop for banners
-function slim(c){const f=c.card_faces||[];return{rarity:c.rarity||'',usd:+(c.prices?.usd||c.prices?.usd_foil||c.prices?.usd_etched||0)||0,artist:c.artist||'',parts:(c.all_parts||[]).filter(p=>p.component==='token'&&p.name!==c.name).map(p=>({id:p.id,name:p.name})),id:c.id,oracle_id:c.oracle_id,name:dedupe(c.name),mc:c.mana_cost??f.map(x=>x.mana_cost||'').filter(Boolean).join(' // '),prod:c.produced_mana||[],gc:!!c.game_changer,art:(c.image_uris||(f[0]&&f[0].image_uris)||{}).art_crop||'',colors:c.colors||(f[0]&&f[0].colors)||[],flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
+function slim(c){const f=c.card_faces||[];return{rarity:c.rarity||'',usd:+(c.prices?.usd||c.prices?.usd_foil||c.prices?.usd_etched||0)||0,artist:c.artist||'',parts:(c.all_parts||[]).filter(p=>p.component==='token'&&p.name!==c.name).map(p=>({id:p.id,name:p.name})),id:c.id,oracle_id:c.oracle_id||(c.card_faces||[])[0]?.oracle_id||'',name:dedupe(c.name),mc:c.mana_cost??f.map(x=>x.mana_cost||'').filter(Boolean).join(' // '),prod:c.produced_mana||[],gc:!!c.game_changer,art:(c.image_uris||(f[0]&&f[0].image_uris)||{}).art_crop||'',colors:c.colors||(f[0]&&f[0].colors)||[],flavor:c.flavor_name||(c.card_faces&&c.card_faces[0].flavor_name)||'',type:c.type_line||(c.card_faces&&c.card_faces[0].type_line)||'',cmc:c.cmc||0,ci:c.color_identity||[],
  set:c.set,set_name:c.set_name,num:c.collector_number,released:c.released_at,img:img(c),big:img(c,'large'),back:!c.image_uris&&f[1]?.image_uris?.normal||'',backBig:!c.image_uris&&f[1]?.image_uris?.large||'',
  legal:(c.legalities||{}).commander,oracle:(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text).join('\n')||'')}}
 // a name that Scryfall's name lookup missed may be a flavor name printed on an alternate version
@@ -765,7 +780,7 @@ function sideHTML(){const i=UI.sel>=0?UI.sel:UI.hover,e=deck.cards[i];
   <label class="lbl" style="display:flex;align-items:center;gap:8px;margin-top:2px">In <select class="sel" data-a="move">${[['main','the deck'],['side','Sideboard'],['maybe','Considering']].map(([k,n])=>`<option value="${k}"${(s.section==='cmdr'?'main':s.section)===k?' selected':''}>${n}</option>`).join('')}</select></label>
   <div class="lbl" style="margin-top:4px">Tags</div>
   <div class="roles">${t.deck.map(x=>`<button class="tg d" data-untag="d:${esc(x)}" title="Remove deck tag">${esc(x)} ×</button>`).join('')}${t.global.map(x=>`<button class="tg g" data-untag="g:${esc(x)}" title="Remove global tag (all decks)">${esc(x)} ×</button>`).join('')}</div>
-  <div style="display:flex;gap:6px"><input class="tagin" data-tagin="d" placeholder="Deck tag" aria-label="Add a deck tag"><input class="tagin" data-tagin="g" placeholder="Global tag" aria-label="Add a global tag, for every deck"></div>
+  <div class="tagadd"><input class="tagin" data-tagin="d" placeholder="+ Deck tag" aria-label="Add a deck tag" enterkeyhint="done"><input class="tagin" data-tagin="g" placeholder="+ Global tag" aria-label="Add a global tag, for every deck" enterkeyhint="done"></div>
   ${c&&!isLand(c)?`<div class="lbl" style="margin-top:4px">Auto tags · click to change</div><div class="roles">${ROLES.map(r=>`<button class="rtag${rs.includes(r.k)?'':' off'}" style="color:${r.c}" data-role="${r.k}" aria-pressed="${rs.includes(r.k)}">${r.n}</button>`).join('')}</div>`:''}</div>`}
 /* ---------- the footer: card types with icons, hover for what's inside ---------- */
 function footHTML(S){const by={};for(const e of S.lib){const k=typeOf(e);(by[k]=by[k]||[]).push(e)}
@@ -963,7 +978,8 @@ let CTX=null;
 function ctxShow(x,y,model){CTX=model;let M=$('ctx');if(!M){M=document.createElement('div');M.id='ctx';M.className='ctx';M.setAttribute('role','menu');document.body.appendChild(M)}
  const it=(k,l,extra='')=>`<button role="menuitem" data-cx="${k}"${extra}>${l}</button>`,link=(u,l)=>`<a role="menuitem" href="${u}" target="_blank" rel="noopener">${l} ↗</a>`;let h='';
  if(model.kind==='s'||model.kind==='n'){const c=model.card,n=dedupe(c.name),lead=canLead({type:c.type_line||c.type||'',oracle:c.oracle_text||c.oracle||''});
-  h=`<div class="cxh"><b>${esc(n)}</b><small>${esc(c.type_line||c.type||'')}${c.prices?.usd?' · $'+(+c.prices.usd).toFixed(2):''}</small></div>${it('to:main','Add to main deck')}${it('to:side','Add to sideboard')}${it('to:maybe','Add to Considering')}${lead?'<hr>'+it('to:cmdr','Set as commander'):''}<hr>${it('copy','Copy name')}${link(c.scryfall_uri||`https://scryfall.com/search?q=!%22${enc(n)}%22`,'View on Scryfall')}<hr>${buyLinks(n).map(([a,u])=>link(u,'Buy on '+a)).join('')}`}
+  const where=deck.cards.map((e,k)=>({e,k})).filter(x=>x.e.card&&dedupe(x.e.card.name)===n),bn={main:'main deck',cmdr:'command zone',side:'sideboard',maybe:'Considering'};
+  h=`<div class="cxh"><b>${esc(n)}</b><small>${esc(c.type_line||c.type||'')}${c.prices?.usd?' · $'+(+c.prices.usd).toFixed(2):''}${where.length?' · in '+where.map(x=>bn[x.e.section]).join(', '):''}</small></div>${where.length?where.map(x=>it('rm:'+x.k,'Remove from '+bn[x.e.section],'class="red"')).join('')+'<hr>':''}${it('to:main','Add to main deck')}${it('to:side','Add to sideboard')}${it('to:maybe','Add to Considering')}${lead?'<hr>'+it('to:cmdr','Set as commander'):''}<hr>${it('copy','Copy name')}${link(c.scryfall_uri||`https://scryfall.com/search?q=!%22${enc(n)}%22`,'View on Scryfall')}<hr>${buyLinks(n).map(([a,u])=>link(u,'Buy on '+a)).join('')}`}
  else if(model.kind==='d'){const e=deck.cards[model.i],c=e.card,n=cardName(e);
   h=`<div class="cxh"><b>${esc(n)}</b><small>${esc(c?.type||'')}${c?.usd?' · '+money(c.usd):''}</small></div><div class="cxg"><div>${it('plus','Add one')}${it('minus','Remove one')}${it('del','Remove','class="red"')}<hr>
    ${e.section!=='main'&&e.section!=='cmdr'?it('mv:main','Move to main deck'):''}${e.section!=='side'?it('mv:side','Move to sideboard'):''}${e.section!=='maybe'?it('mv:maybe','Move to Considering'):''}</div>
@@ -983,6 +999,7 @@ addEventListener('scroll',e=>{if(!(e.target.closest&&e.target.closest('#ctx')))c
 async function ctxAct(k){const m=CTX;if(!(m?.kind==='q'&&(k==='plus'||k==='minus')))ctxHide();if(!m)return;
  if(m.kind==='s'||m.kind==='n'){let c=m.card;const n=dedupe(c.name);
   if(k==='copy'){navigator.clipboard.writeText(n).then(()=>toast('Copied '+n));return}
+  if(k.startsWith('rm:')){const i=+k.slice(3);if(deck.cards[i]){deck.cards.splice(i,1);UI.sel=-1;UI.flip=new Set();toast('Removed '+n);change()}return}
   if(k.startsWith('to:')){const to=k.slice(3);if(m.kind==='n'){await addCard(n,to==='cmdr'?'main':to);if(to==='cmdr'){const e=deck.cards.find(x=>x.card?.name===n);if(e){e.section='cmdr';change()}}return}
    if(to==='cmdr'){if(deck.cards.filter(x=>x.section==='cmdr').length>=2){toast('Two commanders at most');return}addEntry(c,n,'main',1);const e=deck.cards.find(x=>x.card?.name===n&&x.section==='main');if(e){e.section='cmdr';change()}return}
    addEntry(c,n,to,UI.sres?.qty||1)}return}
@@ -1036,9 +1053,12 @@ async function cardDetails(i){const e=deck.cards[i];if(!e?.card)return;CD={i,fac
  let O=$('cdet');if(!O){O=document.createElement('div');O.id='cdet';O.className='ovl cdo';document.body.appendChild(O)}
  O.innerHTML=`<div class="cdlg" role="dialog" aria-label="Card details"><div class="cdload">Loading ${esc(e.card.name)}…</div></div>`;O.classList.add('show');
  let c,rul=[],prints=[];
- try{c=await sf('/cards/'+e.card.id);const [r,p]=await Promise.all([sf(`/cards/${e.card.id}/rulings`).catch(()=>({data:[]})),sf('/cards/search?unique=prints&order=released&q='+enc('oracleid:'+e.card.oracle_id)).catch(()=>({data:[]}))]);rul=r.data||[];prints=(p.data||[]).slice(0,24)}
+ try{c=await sf('/cards/'+e.card.id);const [r,p]=await Promise.all([sf(`/cards/${e.card.id}/rulings`).catch(()=>({data:[]})),sf('/cards/search?unique=prints&order=released&q='+enc((e=>e.oracle_id?'oracleid:'+e.oracle_id:'!"'+e.name.split(' // ')[0]+'"')(e.card))).catch(()=>({data:[]}))]);rul=r.data||[];prints=(p.data||[]).slice(0,24)}
  catch(err){O.querySelector('.cdlg').innerHTML=`<div class="cdload">Couldn't load this card from Scryfall. <button class="btn sm" data-cdx>Close</button></div>`;return}
  if(CD.i!==i)return;CD.c=c;CD.rul=rul;CD.prints=prints;paintDetails()}
+async function downloadCard(c,face){const u=(face?.image_uris||c.image_uris||{}).png||(face?.image_uris||c.image_uris||{}).large,name=(face?.name||c.name).replace(/[^\w\- ,']+/g,'')+'.png';if(!u)return;
+ try{const r=await fetch(u);if(!r.ok)throw 0;const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Downloaded '+name)}
+ catch(e){open(u,'_blank','noopener');toast('Opened the full-size image — long-press or right-click to save it')}}
 function paintDetails(){const O=$('cdet'),c=CD.c,e=deck.cards[CD.i];if(!O||!c||!e)return;const faces=c.card_faces&&!c.image_uris?c.card_faces:null,F=faces?faces[CD.face]:c;
  const faceInfo=f=>`<div class="cdface"><div class="cdtitle"><h2>${esc(f.name)}</h2><span class="cdcost">${manaHTML(f.mana_cost||'')}</span></div><div class="cdtype">${esc(f.type_line||'')}</div>
   ${f.oracle_text?`<div class="cdoracle"><p>${symText(f.oracle_text)}</p></div>`:''}
@@ -1051,17 +1071,25 @@ function paintDetails(){const O=$('cdet'),c=CD.c,e=deck.cards[CD.i];if(!O||!c||!
  O.innerHTML=`<div class="cdlg" role="dialog" aria-label="Details for ${esc(c.name)}">
  <header class="cdh" style="--art:url('${esc((c.image_uris||faces?.[0]?.image_uris||{}).art_crop||'')}')"><div class="cdnav"><button class="btn sm ghost" data-cdgo="${prev??''}"${prev==null?' disabled':''} aria-label="Previous card">← Prev</button><button class="btn sm ghost" data-cdgo="${next??''}"${next==null?' disabled':''} aria-label="Next card">Next →</button><span class="sub" style="margin:0 0 0 6px">${pos+1} of ${CD.order.length}</span></div><button class="btn sm ghost" data-cdx aria-label="Close">✕</button></header>
  <div class="cdbody"><aside class="cdl"><div class="cdimg"><img alt="${esc(F.name)}" src="${esc(imgOf(F))}">${faces?`<button class="flip big" data-cdflip aria-label="Show the other face" title="Show the other face">${FLIPSVG}</button>`:''}</div>
-  <div class="setl big">${setIcon(c.set,c.rarity)}<span>${esc(c.set_name)}</span><small>${esc(c.set.toUpperCase())} · ${esc(c.collector_number)} · ${esc(c.rarity)}${c.artist?' · '+esc(c.artist):''}</small></div>
+  <div class="setl big">${setIcon(c.set,c.rarity)}<span>${esc(c.set_name)}</span><small>${esc(c.set.toUpperCase())} · ${esc(c.collector_number)} · ${esc(c.rarity)}</small></div>
+  ${c.artist?`<button class="cdartist" data-artist="${esc(c.artist)}" title="See every card illustrated by ${esc(c.artist)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>${esc(c.artist)}</button>`:''}
   <div class="cdprice">${usd?`<b>${money(+usd)}</b><small>TCGplayer market${c.prices?.usd_foil&&c.prices?.usd?` · foil ${money(+c.prices.usd_foil)}`:''}</small>`:'<small>No price on Scryfall</small>'}</div>
   <div class="cdbuy">${buyLinks(c.name).map(([n,u])=>`<a class="btn sm ghost" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>
-  <div class="cdlinks"><a href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a><a href="https://edhrec.com/cards/${edhSlug(c.name.split(' // ')[0])}" target="_blank" rel="noopener">EDHREC ↗</a>${c.related_uris?.gatherer?`<a href="${esc(c.related_uris.gatherer)}" target="_blank" rel="noopener">Gatherer ↗</a>`:''}</div></aside>
+  <button class="btn sm ghost cddl" data-dl aria-label="Download this card's image">Download image</button><div class="cdlinks"><a href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a><a href="https://edhrec.com/cards/${edhSlug(c.name.split(' // ')[0])}" target="_blank" rel="noopener">EDHREC ↗</a>${c.related_uris?.gatherer?`<a href="${esc(c.related_uris.gatherer)}" target="_blank" rel="noopener">Gatherer ↗</a>`:''}</div></aside>
  <main class="cdr">${faces?`<div class="seg cdtabs">${faces.map((f,k)=>`<button data-cdface="${k}" class="${k===CD.face?'on':''}">${esc(f.name)}</button>`).join('')}</div>`:''}${faceInfo(F)}
-  <section class="cds"><h3>In this deck</h3><div class="cdin">${(()=>{const is=cardIssue(e);return`<span class="chip">${e.qty}× in ${({main:'the deck',cmdr:'the command zone',side:'the Sideboard',maybe:'Considering'})[e.section]}</span>${c.game_changer?`<span class="chip gc">${GCMARK} Game Changer</span>`:''}${is?`<span class="chip ${is.k}">${esc(is.m)}</span>`:'<span class="chip okc">Legal here</span>'}${shownTags(e).map(t=>`<span class="tg d">${esc(t)}</span>`).join('')}`})()}</div></section>
+  <section class="cds"><h3>In this deck</h3><div class="cdin">${(()=>{const is=cardIssue(e);return`<span class="chip">${e.qty}× in ${({main:'the deck',cmdr:'the command zone',side:'the Sideboard',maybe:'Considering'})[e.section]}</span>${c.game_changer?`<span class="chip gc">${GCMARK} Game Changer</span>`:''}${is?`<span class="chip ${is.k}">${esc(is.m)}</span>`:'<span class="chip okc">Legal here</span>'}`})()}</div></section>
+  <section class="cds"><h3>Tags</h3>${(()=>{const t=tagsOf(e);return `<div class="cdtags">${t.deck.map(x=>`<button class="tg d" data-cduntag="d:${esc(x)}" title="Remove deck tag">${esc(x)} ×</button>`).join('')}${t.global.map(x=>`<button class="tg g" data-cduntag="g:${esc(x)}" title="Remove global tag (every deck)">${esc(x)} ×</button>`).join('')}${deck.autoTags===false?'':t.auto.map(x=>`<span class="tg a" title="Auto tag from the card's text">${esc(x)}</span>`).join('')}
+   <input class="tagin cdtagin" data-cdtag="d" placeholder="+ Deck tag" aria-label="Add a deck tag" enterkeyhint="done"><input class="tagin cdtagin" data-cdtag="g" placeholder="+ Global tag" aria-label="Add a global tag" enterkeyhint="done"></div><p class="sub" style="margin:6px 0 0">Deck tags stay in this deck. Global tags follow the card into every deck.</p>`})()}</section>
   <section class="cds"><h3>Rulings <span class="mono">${CD.rul.length}</span></h3>${CD.rul.length?`<ol class="rulings">${CD.rul.map(r=>`<li><time>${new Date(r.published_at+'T12:00').toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}</time><p>${symText(r.comment)}</p><small>${r.source==='wotc'?'Wizards of the Coast':'Scryfall'}</small></li>`).join('')}</ol>`:'<p class="sub">No official rulings for this card.</p>'}</section>
   <section class="cds"><h3>Formats</h3><div class="legals">${FMTS.map(([k,n])=>`<span class="${k==='commander'?'main ':''}lg-${L[k]||'not_legal'}">${legal(L[k])}${n}</span>`).join('')}</div></section>
   ${CD.prints.length>1?`<section class="cds"><h3>Printings <span class="mono">${CD.prints.length}${CD.prints.length===24?'+':''}</span></h3><div class="cdprints">${CD.prints.map(p=>`<button class="${p.id===e.card.id?'on':''}" data-cdprint="${esc(p.id)}" title="${esc(p.set_name)} · ${esc(p.collector_number)}${p.prices?.usd?' · $'+p.prices.usd:''}"><img loading="lazy" alt="${esc(p.set_name)}" src="${esc(img(p)||'')}"><small>${esc(p.set.toUpperCase())}${p.prices?.usd?' · $'+(+p.prices.usd).toFixed(2):''}</small></button>`).join('')}</div><p class="sub" style="margin:6px 0 0">Click a printing to use it in this deck.</p></section>`:''}
  </main></div></div>`;
+ O.onchange=ev=>{const inp=ev.target.closest('[data-cdtag]');if(inp&&addTag(e,inp.dataset.cdtag,inp.value)){inp.value='';const k=inp.dataset.cdtag;setTimeout(()=>{paintDetails();rerenderList();$('cdet').querySelector(`[data-cdtag="${k}"]`)?.focus()},0)}};
+ O.onkeydown=ev=>{const inp=ev.target.closest('[data-cdtag]');if(ev.key==='Enter'&&inp){ev.preventDefault();if(addTag(e,inp.dataset.cdtag,inp.value)){inp.value='';const k=inp.dataset.cdtag;setTimeout(()=>{paintDetails();rerenderList();$('cdet').querySelector(`[data-cdtag="${k}"]`)?.focus()},0)}}};
  O.onclick=ev=>{const t=ev.target;if(t===O||t.closest('[data-cdx]')){O.classList.remove('show');return}
+  const ut=t.closest('[data-cduntag]');if(ut){const[k,...r]=ut.dataset.cduntag.split(':');dropTag(e,k,r.join(':'));paintDetails();rerenderList();return}
+  const ar=t.closest('[data-artist]');if(ar){O.classList.remove('show');const q=`a:"${ar.dataset.artist}"`;const box=$('q');if(box)box.value=q;runSearch(q,'released');return}
+  if(t.closest('[data-dl]')){downloadCard(c,faces?faces[CD.face]:null);return}
   const go=t.closest('[data-cdgo]');if(go&&go.dataset.cdgo!==''){cardDetails(+go.dataset.cdgo);return}
   if(t.closest('[data-cdflip]')){CD.face=1-CD.face;paintDetails();return}
   const fc=t.closest('[data-cdface]');if(fc){CD.face=+fc.dataset.cdface;paintDetails();return}
@@ -1089,7 +1117,10 @@ function openFsel(sel,b){let M=$('fsm');if(M&&M._sel===sel&&M.classList.contains
 document.addEventListener('click',e=>{const M=$('fsm');if(M&&!e.target.closest('#fsm'))M.classList.remove('show')});
 addEventListener('scroll',e=>{const M=$('fsm');if(M&&!(e.target.closest&&e.target.closest('#fsm')))M.classList.remove('show')},{passive:true,capture:true});
 // the side panel stops just above the info bar, whatever its height
-function fitSide(){const bar=document.querySelector('.dls .bar');document.documentElement.style.setProperty('--barh',(bar?bar.offsetHeight:0)+'px')}
+function fitSide(){const side=$('side');if(!side||side.offsetParent===null)return;const bar=document.querySelector('.dls .bar');
+ const barTop=bar?Math.min(bar.getBoundingClientRect().top,innerHeight):innerHeight,top=Math.max(side.getBoundingClientRect().top,0);
+ side.style.maxHeight=Math.max(220,barTop-top-14)+'px'}
+let fitRaf=0;addEventListener('scroll',()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitSide)},{passive:true});
 addEventListener('resize',fitSide);
 /* ---------- page ---------- */
 function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.card.art||'';
@@ -1116,7 +1147,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
  <div class="ana" id="ana">${analysisHTML(S)}
  ${pricesHTML()}<section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
  wire();paintTokens();paintSearch();applyShut();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
-function rerenderList(){const st=$('side')?.scrollTop||0;$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML();$('side').scrollTop=st;hydrateSetIcons();upgradeSelects($('side'))}
+function rerenderList(){const st=$('side')?.scrollTop||0;$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML();$('side').scrollTop=st;hydrateSetIcons();upgradeSelects($('side'));fitSide()}
 function change(){saveSoon();const y=scrollY,st=$('side')?.scrollTop||0,ls=$('list')?.scrollTop||0;render();scrollTo(0,y);if($('side'))$('side').scrollTop=st;if($('list'))$('list').scrollTop=ls}
 function wire(){
  $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
@@ -1157,7 +1188,8 @@ document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
  if(t.closest('[data-themes]')){themePick();return}
  if(t.closest('[data-adv]')){t.closest('details')?.removeAttribute('open');advOpen();return}
  if(t.closest('[data-tips]')){t.closest('details')?.removeAttribute('open');tipsOpen();return}
- if(t.closest('[data-sclose]')){UI.sres=null;paintSearch();return}
+ if(t.closest('[data-sclose]')){UI.sres=null;UI.sfull=false;$('body')?.classList.remove('sfull');paintSearch();return}
+ if(t.closest('[data-sfull]')){UI.sfull=!UI.sfull;$('body')?.classList.toggle('sfull',UI.sfull);paintSearch();return}
  const sa=t.closest('[data-sadd]');if(sa&&UI.sres){const c=UI.sres.cards[+sa.dataset.sadd];addEntry(c,dedupe(c.name),UI.sres.to||UI.addTo||'main',UI.sres.qty||1);return}
  const rv=t.closest('[data-recview]');if(rv){UI.recView=rv.dataset.recview;render();return}
  const mo=t.closest('[data-more]');if(mo){t.closest('details')?.removeAttribute('open');const k=mo.dataset.more;
@@ -1173,8 +1205,7 @@ document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
   else if(k==='cmdr'){if(s.section==='cmdr')s.section='main';else{if(deck.cards.filter(x=>x.section==='cmdr').length>=2){toast('Two commanders at most');return}s.section='cmdr'}}
   else if(k==='art'){openPrints(s);return}
   change();return}
- const ut=t.closest('[data-untag]');if(ut){const s=deck.cards[UI.sel],[kind,...rest]=ut.dataset.untag.split(':'),tag=rest.join(':');
-  if(kind==='d')s.tags=(s.tags||[]).filter(x=>x!==tag);else{const n=cardName(s);GT[n]=(GT[n]||[]).filter(x=>x!==tag);if(!GT[n].length)delete GT[n];saveGT()}change();return}
+ const ut=t.closest('#side [data-untag]');if(ut){const s=deck.cards[UI.sel],[kind,...rest]=ut.dataset.untag.split(':');dropTag(s,kind,rest.join(':'));change();return}
  const r=t.closest('[data-role]');if(r){const s=deck.cards[UI.sel];const cur=new Set(rolesOf(s));cur.has(r.dataset.role)?cur.delete(r.dataset.role):cur.add(r.dataset.role);s.roles=[...cur];change();return}
  const f=t.closest('[data-filter]');if(f){UI.filter=f.dataset.filter==='lands'?null:f.dataset.filter;render();scrollTo({top:$('list').getBoundingClientRect().top+scrollY-140,behavior:'smooth'});return}
  if(t.closest('[data-clear]')){UI.filter=null;change();return}
@@ -1183,8 +1214,15 @@ document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
   if(h.dataset.hand==='new'){UI.deckOrder=pool;UI.hand=pool.slice(0,7);UI.handFrom=7}else{const o=UI.deckOrder||pool;if(UI.handFrom<o.length)UI.hand.push(o[UI.handFrom++])}
   const y=scrollY;render();scrollTo(0,y);return}});
 document.addEventListener('change',e=>{if(!deck)return;const m=e.target.closest('select[data-a="move"]');if(!m)return;const s=deck.cards[UI.sel];if(!s)return;s.section=m.value==='main'&&s.section==='cmdr'?'cmdr':m.value;change()});
-document.addEventListener('keydown',e=>{if(!deck||e.key!=='Enter')return;const inp=e.target.closest('[data-tagin]');if(!inp)return;const v=inp.value.trim().replace(/^#!?/,'');const s=deck.cards[UI.sel];if(!v||!s)return;
- if(inp.dataset.tagin==='d')s.tags=[...new Set([...(s.tags||[]),v])];else{const n=cardName(s);GT[n]=[...new Set([...(GT[n]||[]),v])];saveGT()}change()});
+function addTag(s,kind,raw){const v=String(raw||'').trim().replace(/^#!?/,'');if(!v||!s)return false;
+ if(kind==='d')s.tags=[...new Set([...(s.tags||[]),v])];else{const n=cardName(s);GT[n]=[...new Set([...(GT[n]||[]),v])];saveGT()}saveSoon();return true}
+function dropTag(s,kind,tag){if(kind==='d')s.tags=(s.tags||[]).filter(x=>x!==tag);else{const n=cardName(s);GT[n]=(GT[n]||[]).filter(x=>x!==tag);if(!GT[n].length)delete GT[n];saveGT()}saveSoon()}
+// "change" fires on Enter and when the box loses focus, which phone keyboards handle more reliably than keydown
+document.addEventListener('change',e=>{if(!deck)return;const inp=e.target.closest('#side [data-tagin]');if(!inp)return;if(addTag(deck.cards[UI.sel],inp.dataset.tagin,inp.value)){inp.value='';setTimeout(change,0)}});
+document.addEventListener('keydown',e=>{if(!deck||e.key!=='Enter')return;const inp=e.target.closest('#side [data-tagin]');if(inp){e.preventDefault();const k=inp.dataset.tagin;if(addTag(deck.cards[UI.sel],k,inp.value)){inp.value='';setTimeout(()=>{change();$('side')?.querySelector(`[data-tagin="${k}"]`)?.focus()},0)}}});
+document.addEventListener('click',e=>{if(!deck||UI.sel<0||UI.tab!=='deck')return;const t=e.target;
+ if(t.closest('#side,#list [data-i],#ctx,#fsm,.ovl,.more,.tools,.banner,.sres,.dlh,button,a,input,select,label'))return;
+ UI.sel=-1;rerenderList()});
 let hovT=0;document.addEventListener('mouseover',e=>{if(!deck)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;clearTimeout(hovT);hovT=setTimeout(()=>{UI.hover=i;if(UI.sel<0&&$('side')){$('side').innerHTML=sideHTML();hydrateSetIcons();upgradeSelects($('side'))}},60)});
 /* ---------- search to add ---------- */
 /* ---------- search to add ----------
@@ -1195,21 +1233,21 @@ const BOARDS={sb:'side',side:'side',sideboard:'side',maybe:'maybe',maybeboard:'m
 function parseAdd(raw){let v=raw.trim(),to=null,qty=1;const b=v.match(/^(\w+):\s*/);if(b&&BOARDS[b[1].toLowerCase()]){to=BOARDS[b[1].toLowerCase()];v=v.slice(b[0].length)}
  const q=v.match(/^(\d{1,2})x?\s+(.+)$/i);if(q){qty=Math.max(1,+q[1]);v=q[2]}return{q:v.trim(),to,qty}}
 const isSyntax=v=>/(^|\s)-?[a-z]+[:<>=!]|[<>]=?\s*\d|"\s*$/i.test(v)||/\b(or|and)\b/.test(v)&&/[:()]/.test(v);
-function fullQuery(q){const f=[q];if(deck.sLegal!==false&&!/\bf(ormat)?:|\blegal:/i.test(q))f.push('f:commander');
+function fullQuery(q){const f=[q];if(/(^|\s)(a|artist):/i.test(q))return q;if(deck.sLegal!==false&&!/\bf(ormat)?:|\blegal:/i.test(q))f.push('f:commander');
  if(!/\bid(entity)?[:<>=]|\bci[:<>=]|\bc(olor)?i?d?[:<>=]/i.test(q)&&deck.cards.some(e=>e.section==='cmdr'&&e.card)){const ci=[...new Set(deck.cards.filter(e=>e.section==='cmdr'&&e.card).flatMap(e=>e.card.ci))].join('').toLowerCase()||'c';f.push('id<='+ci)}
  return f.join(' ')}
 async function runSearch(raw,order){const p=parseAdd(raw);if(!p.q)return;UI.sres={loading:true,raw,...p};paintSearch();
  const qs=fullQuery(p.q);
- try{const r=await sf(`/cards/search?unique=cards&order=${order||UI.sorder||'edhrec'}&q=`+encodeURIComponent(qs));
+ try{const r=await sf(`/cards/search?unique=${/(^|\s)(a|artist):/i.test(qs)?'art':'cards'}&order=${order||UI.sorder||'edhrec'}&q=`+encodeURIComponent(qs));
   if(r.object==='error'){UI.sres={...p,raw,qs,cards:[],err:r.details||'No cards found.'};paintSearch();return}
   UI.sres={...p,raw,qs,cards:(r.data||[]).slice(0,120),total:r.total_cards||0};paintSearch()}
  catch(e){UI.sres={...p,raw,qs,cards:[],err:/400/.test(e.message)?'Scryfall couldn\'t read that search. Check the syntax (Tips).':e.message}};paintSearch()}
-function paintSearch(){const box=$('sres');if(!box)return;const R=UI.sres;$('body')?.classList.toggle('split',!!R);if(!R){box.innerHTML='';box.classList.remove('show');return}box.classList.add('show');
+function paintSearch(){const box=$('sres');if(!box)return;const R=UI.sres;$('body')?.classList.toggle('split',!!R);$('body')?.classList.toggle('sfull',!!(R&&UI.sfull));if(!R){box.innerHTML='';box.classList.remove('show');return}box.classList.add('show');
  if(R.empty){box.innerHTML=`<div class="srh"><b>Search</b><span style="flex:1"></span><button class="btn sm ghost" data-sclose aria-label="Close search">✕</button></div><div class="sempty"><p>Type a card name, or a Scryfall search like <code>t:creature o:draw mv&lt;=2</code>, then press Enter.</p><p>Results show here with your deck beside them. Right-click a result for more options.</p><p><button class="btn sm" data-adv>Advanced search</button> <button class="btn sm ghost" data-tips>Search tips</button></p></div>`;return}
  const to=R.to||UI.addTo||'main',bn={main:'the deck',side:'the Sideboard',maybe:'Considering'}[to];
  const head=`<div class="srh"><b>${R.loading?'Searching…':R.err?'Nothing found':`${R.total>R.cards.length?R.cards.length+' of '+R.total:R.cards.length} card${R.cards.length===1?'':'s'}`}</b><code>${esc(R.qs||R.q)}</code><span style="flex:1"></span>
   <label class="lbl tl2">Sort <select class="sel" id="sord">${[['edhrec','EDHREC rank'],['name','Name'],['cmc','Mana value'],['usd','Price'],['released','Newest']].map(([k,n])=>`<option value="${k}"${(UI.sorder||'edhrec')===k?' selected':''}>${n}</option>`).join('')}</select></label>
-  <button class="btn sm ghost" data-sclose aria-label="Close results">✕</button></div><p class="sub" style="margin:0 0 10px">Click to add ${R.qty>1?R.qty+'× ':''}to ${bn}. Right-click for more.</p>`;
+  <button class="btn sm ghost" data-sfull title="${UI.sfull?'Show your deck beside the results':'Hide your deck and give the results the full width'}">${UI.sfull?'Show deck ▸':'◂ Hide deck'}</button><button class="btn sm ghost" data-sclose aria-label="Close results">✕</button></div><p class="sub" style="margin:0 0 10px">Click to add ${R.qty>1?R.qty+'× ':''}to ${bn}. Right-click for more.</p>`;
  if(R.loading||R.err){box.innerHTML=head+(R.err?`<p class="sub">${esc(R.err)}</p>`:'');return}
  const have=new Set(deck.cards.map(e=>e.card?.name));
  box.innerHTML=head+`<div class="sgrid">${R.cards.map((c,i)=>`<div class="sc${have.has(dedupe(c.name))?' in':''}"><button class="sa" data-sadd="${i}" title="Add ${esc(c.name)}"><img loading="lazy" alt="${esc(c.name)}" src="${esc(img(c)||'')}"></button>${have.has(dedupe(c.name))?'<span class="qb">in deck</span>':''}<button class="dots" data-sctx="${i}" aria-label="More options for ${esc(c.name)}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></button><b aria-hidden="true">+</b>${c.prices?.usd?`<span class="pr">$${(+c.prices.usd).toFixed(2)}</span>`:''}</div>`).join('')}</div>`}
@@ -1330,7 +1368,7 @@ function analysisHTML(S){
  <div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn sm" data-hand="new">${UI.hand.length?'New hand':'Deal a hand'}</button>${UI.hand.length?'<button class="btn sm" data-hand="draw">Draw a card</button>':''}</div>${hand}</section>`}
 /* ---------- printings ---------- */
 async function openPrints(ent){const O=$('prints');$('pT').textContent=ent.card.name;$('pS').textContent='Loading printings…';$('pG').innerHTML='';O.classList.add('show');
- try{let url='/cards/search?q='+encodeURIComponent('oracleid:'+ent.card.oracle_id)+'&unique=prints&include_extras=true&order=released',all=[];
+ try{let url='/cards/search?q='+encodeURIComponent((e=>e.oracle_id?'oracleid:'+e.oracle_id:'!"'+e.name.split(' // ')[0]+'"')(ent.card))+'&unique=prints&include_extras=true&order=released',all=[];
   for(let k=0;k<4&&url;k++){const r=await sf(url);all=all.concat(r.data||[]);url=r.has_more?r.next_page.replace(API,''):null;await sleep(110)}
   $('pS').textContent=`${all.length} printing${all.length===1?'':'s'}`;
   $('pG').innerHTML=all.map(c=>{const s=slim(c);return `<button class="pr${s.id===ent.card.id?' on':''}" data-id="${esc(s.id)}"><img loading="lazy" alt="" src="${esc(s.img)}"><small>${esc(s.set_name)} · ${esc(s.num)}</small></button>`}).join('');
