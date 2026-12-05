@@ -390,6 +390,7 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 #pb input.tin{min-width:180px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#15181c;color:#fff;font:500 14px Inter}
 @property --rc{syntax:'<color>';inherits:true;initial-value:#ff4500}
 #fx .rib{transition:--rc .45s ease,opacity .2s}#fx .rib.cur{opacity:.5}#fx .rib.cur.hit{opacity:1}
+.ctrs{display:flex;flex-direction:column;gap:4px;align-self:center}.ctrs:empty{display:none}.ctr{display:inline-flex;align-items:center;gap:4px;background:rgba(14,10,24,.9);border:1px solid #3a2f55;border-radius:999px;padding:2px 8px 2px 6px;font:700 12px/1.2 system-ui,sans-serif}.ctr b{color:#f3eefb}.ctr .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #aim{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:150;color:#ffb74d;overflow:visible}
 #aim path{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(255,160,60,.7));opacity:.85}
 #aim #aimL{stroke-dasharray:10 8;animation:aimDash .6s linear infinite}#aim #aimL.hit{stroke-dasharray:none;stroke-width:5;opacity:1;color:#ffd54d}
@@ -663,7 +664,7 @@ function render(){
  for(const k in GROUP)delete GROUP[k];
  rows('me',$('mFront'),$('mBack'));rows(S.spot,$('oFront'),$('oBack'));
  zoneCol('me',$('mL'),$('mR'));zoneCol(S.spot,$('oR'),$('oL'));
- $('spotRing').style.setProperty('--pg',P[S.spot].pg);$('spotRing').querySelector('b').textContent=P[S.spot].life;shields($('spotCdw'),S.spot);shields($('myCdw'),'me');
+ $('spotRing').style.setProperty('--pg',P[S.spot].pg);$('spotRing').querySelector('b').textContent=P[S.spot].life;shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME);
  $('matO').style.setProperty('--mc',P[S.spot].mc);$('mLife').textContent=P.me.life;
  seats();
  const h=inZ('me','hand'),n=h.length,show=n>HANDCAP?h.slice(0,HANDCAP-1):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1));
@@ -704,6 +705,13 @@ function impact(p,col){const r=document.createElement('div');r.className='ring2'
 function drawIn(g,p2){g.querySelectorAll(':scope>path:not(.pulse)').forEach(q=>{const L=q.getTotalLength();q.animate([{strokeDasharray:`0 ${L}`},{strokeDasharray:`${L} 0`}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})});const t=g.querySelector('.tip');t.style.opacity=0;setTimeout(()=>{t.style.opacity=1;if(p2)impact(p2,g.dataset.col)},220)}
 const rect=e=>e.getBoundingClientRect(),ctr=r=>[r.left+r.width/2,r.top+r.height/2];
 const seatEl=p=>document.querySelector(`[data-seat="${p}"]`);
+// player counters beside the life ring, like Arena's badges by the avatar: energy and
+// poison (more kinds slot in here), shown only while above zero
+const CTR=[['energy','Energy','#f0c75a','<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'],['poison_counters','Poison','#7fd08a','<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>']];
+function counters(plate,pid){if(!plate||!G)return;const pl=G.players.find(p=>p.id===pid);let box=plate.querySelector('.ctrs');
+ if(!box){box=document.createElement('div');box.className='ctrs';plate.append(box)}
+ const html=pl?CTR.filter(([k])=>pl[k]>0).map(([k,n,c,svg])=>`<span class="ctr" style="color:${c}" title="${n}: ${pl[k]}"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${svg}</svg><b>${pl[k]}</b><span class="sr">${n}</span></span>`).join(''):'';
+ if(box.innerHTML!==html){const was=box.dataset.v,now=CTR.map(([k])=>pl?.[k]||0).join(',');box.innerHTML=html;if(was&&was!==now)box.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:220});box.dataset.v=now}}
 const ringEl=p=>p==='me'?$('mMed').querySelector('.ring'):$('spotRing');
 const faceOf=c=>EL[c.id]&&EL[c.id].isConnected&&EL[c.id].offsetParent?EL[c.id].querySelector('.face'):null;
 const rOf=c=>{const f=faceOf(c)||(c.zone==='bf'&&[...document.querySelectorAll('.card')].find(x=>x.dataset.n===c.name&&x.offsetParent&&S.cards.find(y=>y.id===x.dataset.id)?.zone==='bf')?.querySelector('.face'));if(f)return rect(f);return c.owner==='me'?rect($('mMed')):rect(seatEl(c.owner))};
