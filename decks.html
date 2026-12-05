@@ -421,9 +421,58 @@ i.sico{display:inline-block}
 .clist button{align-items:center;justify-content:flex-start}.clist button span{flex:1}
 .cbtn{display:flex!important;align-items:center;gap:9px}.cbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .setl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:2px}.setl small{color:var(--faint);font:500 11px var(--mono);width:100%;padding-left:26px;margin-top:-4px}
+
+/* --- v12: quantity box, rarity icons, side panel room, card details --- */
+.tl .qb{top:7px;right:7px;left:auto;background:rgba(10,8,18,.82);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:1px 7px;font:700 12px var(--mono);color:#fff}
+.gridv.compact .tl .qb{top:3px;right:4px;font-size:10.5px;padding:0 5px}
+.sico.rr{display:inline-grid;place-items:center;width:20px;height:20px;flex:none;filter:drop-shadow(0 0 .6px #000) drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.sico.rr svg,.sico.rr img{width:100%;height:100%;display:block}
+.sico.rr svg *{fill:url(#rar-common)}.sico.r-uncommon svg *{fill:url(#rar-uncommon)}.sico.r-rare svg *{fill:url(#rar-rare)}.sico.r-mythic svg *{fill:url(#rar-mythic)}.sico.r-special svg *,.sico.r-bonus svg *{fill:url(#rar-special)}
+.sico.rr img{filter:invert(1)}
+/* leave room for the info bar at the bottom of the screen */
+.side{max-height:calc(100vh - 76px - 72px)!important;padding-bottom:12px}
+/* card details */
+.cdo{align-items:flex-start;overflow:auto;padding:4vh 16px}
+.cdlg{width:min(1060px,100%);background:#0e0c17;border:1px solid var(--edge);border-radius:20px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.7);margin:auto}
+.cdload{padding:60px;text-align:center;color:var(--mute)}
+.cdh{position:relative;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;min-height:64px;background:linear-gradient(90deg,rgba(14,12,23,.96),rgba(14,12,23,.55)),var(--art) center 30%/cover}
+.cdnav{display:flex;align-items:center;gap:6px}.cdnav .btn[disabled]{opacity:.35;pointer-events:none}
+.cdbody{display:grid;grid-template-columns:300px 1fr;gap:28px;padding:22px 26px 28px}
+.cdl{display:flex;flex-direction:column;gap:12px;align-self:start;position:sticky;top:0}
+.cdimg{position:relative}.cdimg img{width:100%;border-radius:4.75%/3.5%;display:block;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.setl.big{font-size:14px}.setl.big .sico.rr{width:24px;height:24px}.setl.big small{padding-left:32px}
+.cdprice{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.cdprice b{font-size:22px}.cdprice small{color:var(--mute);font-size:12px}
+.cdbuy,.cdlinks{display:flex;gap:8px;flex-wrap:wrap}.cdlinks a{color:#b99cff;font-size:13px;text-decoration:none}.cdlinks a:hover{text-decoration:underline}
+.cdr{min-width:0;display:flex;flex-direction:column;gap:22px}
+.cdtabs{align-self:flex-start}
+.cdtitle{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.cdtitle h2{margin:0;font-family:var(--disp);font-size:30px;font-weight:600;letter-spacing:-.01em}.cdcost .ms{font-size:20px}
+.cdtype{color:var(--mute);font-size:15px;margin:4px 0 16px}
+.cdoracle{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));border:1px solid var(--line);border-left:3px solid var(--lav,#a991ff);border-radius:12px;padding:14px 18px;font-size:16px;line-height:1.65}
+.cdoracle p{margin:0 0 8px}.cdoracle p:last-child{margin:0}.cdoracle .rem{color:var(--mute);font-style:italic}.cdoracle .ms{font-size:.85em;vertical-align:-1px}
+.cdpt{margin-top:10px;font:700 18px var(--mono);text-align:right}
+.cdflav{margin-top:12px;color:#bdb5cf;font-style:italic;font-size:14.5px;line-height:1.6;padding-left:14px;border-left:2px solid var(--line)}
+.cds h3{margin:0 0 10px;font-family:var(--disp);font-size:16px;font-weight:600;display:flex;gap:8px;align-items:baseline}.cds h3 .mono{color:var(--faint);font-size:12px}
+.cdin{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cdin .chip{font-size:12.5px}.cdin .chip.bad{border-color:#ff5a5a;color:#ff9a9a}.cdin .chip.soon{border-color:#4aa3ff;color:#9fd0ff}.cdin .chip.okc{color:#8fe3a6;border-color:rgba(143,227,166,.35)}.cdin .chip.gc{color:var(--amber);display:inline-flex;align-items:center;gap:5px}
+.rulings{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.rulings li{position:relative}.rulings li::before{content:'';position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:#0e0c17;border:2px solid var(--lav,#a991ff)}
+.rulings time{font:600 12px var(--mono);color:var(--lav,#a991ff)}.rulings p{margin:3px 0 2px;font-size:15px;line-height:1.6}.rulings small{color:var(--faint);font-size:11.5px}.rulings .ms{font-size:.85em}
+.legals{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px 14px}
+.legals span{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--mute)}.legals span.main{color:var(--ink);font-weight:700}
+.lg{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 10.5px var(--mono);font-style:normal;flex:none}
+.lg.ok{background:rgba(110,214,140,.18);color:#7fe39c}.lg.bn{background:rgba(255,90,90,.18);color:#ff8080}.lg.rs{background:rgba(240,179,90,.18);color:var(--amber)}.lg.no{background:rgba(255,255,255,.05);color:var(--faint)}
+.cdprints{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px}
+.cdprints button{background:none;border:0;padding:0;cursor:pointer;color:var(--mute);text-align:center}.cdprints img{width:100%;border-radius:5px;display:block;aspect-ratio:488/680;background:#15131f;outline:2px solid transparent;outline-offset:2px;transition:outline-color .12s}
+.cdprints button:hover img{outline-color:rgba(255,255,255,.3)}.cdprints button.on img{outline-color:var(--amber)}.cdprints small{font:500 10.5px var(--mono);display:block;margin-top:4px}
+@media (max-width:820px){.cdbody{grid-template-columns:1fr}.cdl{position:static;max-width:340px;margin:0 auto}}
 </style>
 </head>
-<body>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="rar-common" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f1ea"/><stop offset="1" stop-color="#c9c4ba"/></linearGradient>
+<linearGradient id="rar-uncommon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eff5"/><stop offset=".5" stop-color="#9fb4c2"/><stop offset="1" stop-color="#5f7684"/></linearGradient>
+<linearGradient id="rar-rare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e7b0"/><stop offset=".5" stop-color="#c9a44c"/><stop offset="1" stop-color="#8a6a22"/></linearGradient>
+<linearGradient id="rar-mythic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcf6e"/><stop offset=".5" stop-color="#f0782d"/><stop offset="1" stop-color="#b8361a"/></linearGradient>
+<linearGradient id="rar-special" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7c8ff"/><stop offset="1" stop-color="#8a55d6"/></linearGradient>
+</defs></svg>
 <header class="top">
  <a class="brand" href="decks.html"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.5" fill="none" stroke="#9b82ff" stroke-width="1.6"/><path d="M8 9a7 7 0 0 0 9 9" fill="none" stroke="#ebe6f7" stroke-width="1.6" stroke-linecap="round"/></svg>NOCTEM TABLE</a>
  <nav><a href="decks.html" class="on">Decks</a><a href="index.html">Play</a></nav>
@@ -505,7 +554,7 @@ const front=c=>c.type.split('//')[0];
 const isLand=c=>/land/i.test(front(c));
 const GROUPS=[['Creatures',/creature/i],['Planeswalkers',/planeswalker/i],['Battles',/battle/i],['Instants',/instant/i],['Sorceries',/sorcery/i],['Artifacts',/artifact/i],['Enchantments',/enchantment/i],['Lands',/land/i]];
 const typeOf=e=>{if(!e.card)return'Not found';const t=front(e.card);if(/creature/i.test(t))return'Creatures';if(/land/i.test(t))return'Lands';for(const[g,r]of GROUPS)if(r.test(t))return g;return'Other'};
-function manaHTML(mc){if(!mc)return'';return mc.split(' // ')[0].replace(/\{([^}]+)\}/g,(m,s)=>{const k=s.toLowerCase().replace('/','');return `<i class="ms ms-${esc(k)} ms-cost" aria-hidden="true"></i>`})}
+function manaHTML(mc){if(!mc)return'';return mc.split(' // ')[0].replace(/\{([^}]+)\}/g,(m,s)=>{let k=s.toLowerCase().replace('/','');k={t:'tap',q:'untap',e:'e',chaos:'chaos',pw:'planeswalker'}[k]||k;return `<i class="ms ms-${esc(k)} ms-cost" title="{${esc(s)}}" aria-label="{${esc(s)}}"></i>`})}
 const COL={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'};
 /* Roles, read from the card's rules text. It's a best guess like any deck site's,
    so every card's roles can be switched on and off by hand (stored as e.roles). */
@@ -664,7 +713,7 @@ function cardIssue(e){if(!inPlay(e))return null;if(!e.card)return{k:'bad',m:'Not
 const GCMARK='<svg class="gcm" width="12" height="12" viewBox="0 0 24 24" aria-label="Game Changer" role="img"><path d="M6 3h12l4 6-10 12L2 9z" fill="#f0b35a"/><path d="M2 9h20M8 3l4 18M16 3l-4 18" stroke="#7a4f12" stroke-width="1.2" fill="none"/></svg>';
 function chipsHTML(e){if(deck.showTags===false)return'';const t=tagsOf(e);const h=[...t.deck.map(x=>`<span class="tg d">${esc(x)}</span>`),...t.global.map(x=>`<span class="tg g">${esc(x)}</span>`)].join('');return h?`<span class="tgs">${h}</span>`:''}
 function rowHTML(x){const e=x.e,is=cardIssue(e);return `<button class="rw${UI.sel===x.i?' sel':''}${is?' iss-'+is.k:''}" data-i="${x.i}"${is?` title="${esc(is.m)}"`:''}>${is?`<i class="isd" aria-label="${esc(is.m)}"></i>`:''}<span class="q">${e.qty}</span><span class="n">${esc(cardName(e))}</span>${e.card?.gc?GCMARK:''}${deck.showPrice?`<span class="pz">${e.card?.usd?money(e.card.usd*e.qty):'—'}</span>`:''}<span class="mc">${e.card?manaHTML(e.card.mc):''}</span>${chipsHTML(e)}</button>`}
-function tileHTML(x){const e=x.e,fl=e.card?.back&&UI.flip.has(x.i),is=cardIssue(e);return `<button class="tl${UI.sel===x.i?' sel':''}${is?' iss-'+is.k:''}" data-i="${x.i}" aria-label="${esc(cardName(e))}${is?'. '+esc(is.m):''}"${is?` title="${esc(is.m)}"`:''}>${e.card?`<img loading="lazy" alt="" src="${esc(fl?e.card.back:e.card.img)}">`:`<span class="miss">${esc(e.asked)}<br>not found</span>`}${e.qty>1?`<span class="qb">${e.qty}</span>`:''}${e.card?.gc?`<span class="gcb">${GCMARK}</span>`:''}${e.card?.back?`<span class="flip" data-flip="${x.i}" role="button" aria-label="Flip ${esc(cardName(e))}" title="Flip card">${FLIPSVG}</span>`:''}<span class="dots" data-dctx="${x.i}" role="button" aria-label="More options for ${esc(cardName(e))}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></span></button>`}
+function tileHTML(x){const e=x.e,fl=e.card?.back&&UI.flip.has(x.i),is=cardIssue(e);return `<button class="tl${UI.sel===x.i?' sel':''}${is?' iss-'+is.k:''}" data-i="${x.i}" aria-label="${esc(cardName(e))}${is?'. '+esc(is.m):''}"${is?` title="${esc(is.m)}"`:''}>${e.card?`<img loading="lazy" alt="" src="${esc(fl?e.card.back:e.card.img)}">`:`<span class="miss">${esc(e.asked)}<br>not found</span>`}${`<span class="qb">x${e.qty}</span>`}${e.card?.gc?`<span class="gcb">${GCMARK}</span>`:''}${e.card?.back?`<span class="flip" data-flip="${x.i}" role="button" aria-label="Flip ${esc(cardName(e))}" title="Flip card">${FLIPSVG}</span>`:''}<span class="dots" data-dctx="${x.i}" role="button" aria-label="More options for ${esc(cardName(e))}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></span></button>`}
 function groupHTML(g,head){const body=UI.view==='text'?g.items.map(rowHTML).join(''):UI.view==='stacks'?`<div class="stk">${g.items.map(tileHTML).join('')}</div>`:`<div class="tiles">${g.items.map(tileHTML).join('')}</div>`;return `<div class="grp">${head}${body}</div>`}
 function headHTML(k,n){const ic=UI.group==='type'&&TYPEICON[k]?`<i class="ms ${TYPEICON[k]}" aria-hidden="true"></i>`:'';return `<div class="gh"><button class="ghb" data-gmenu="${esc(k)}" aria-haspopup="menu">${ic}${esc(k)} <span>(${n})</span><i class="car">▾</i></button></div>`}
 function listHTML(){LCI=new Set(deck.cards.filter(e=>e.section==='cmdr'&&e.card).flatMap(e=>e.card.ci));const gs=groups(),side=deck.cards.map((e,i)=>({e,i})).filter(x=>x.e.section==='side'),maybe=deck.cards.map((e,i)=>({e,i})).filter(x=>x.e.section==='maybe');
@@ -677,7 +726,7 @@ function sideHTML(){const i=UI.sel>=0?UI.sel:UI.hover,e=deck.cards[i];
  const fl=e?.card?.back&&UI.flip.has(UI.sel>=0?UI.sel:UI.hover);const pv=e&&e.card?`<div class="peek"><img alt="${esc(e.card.name)}" src="${esc(fl?(e.card.backBig||e.card.back):(e.card.big||e.card.img))}">${e.card.back?`<button class="flip big" data-flip="${UI.sel>=0?UI.sel:UI.hover}" aria-label="Flip card" title="Flip card">${FLIPSVG}</button>`:''}</div>`:`<div class="peek">Hover a card to see it here. Click one for its options.</div>`;
  const s=deck.cards[UI.sel];if(!s)return pv;
  const c=s.card,rs=rolesOf(s),t=tagsOf(s);
- return pv+`<div class="pin"><div class="nm">${esc(cardName(s))}</div>${c?`<div style="color:var(--mute);font-size:12.5px">${esc(c.type)}${c.gc?' · <span style="color:var(--amber)">Game Changer</span>':''}</div><div class="setl">${setIcon(c.set)}<span>${esc(c.set_name||c.set.toUpperCase())}</span><small>${esc((c.set||'').toUpperCase())} · ${esc(c.num||'')}${c.rarity?' · '+c.rarity:''}</small></div><div class="buy">${c.usd?`<b>${money(c.usd)}</b><small>TCGplayer market</small>`:'<small>No price on Scryfall</small>'}</div><div class="row">${buyLinks(c.name).map(([n,u])=>`<a class="btn sm ghost" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>`:''}
+ return pv+`<div class="pin"><div class="nm">${esc(cardName(s))}</div>${c?`<button class="btn sm go" data-details="${UI.sel}">Card details · rules & rulings</button>`:''}${c?`<div style="color:var(--mute);font-size:12.5px">${esc(c.type)}${c.gc?' · <span style="color:var(--amber)">Game Changer</span>':''}</div><div class="setl">${setIcon(c.set,c.rarity)}<span>${esc(c.set_name||c.set.toUpperCase())}</span><small>${esc((c.set||'').toUpperCase())} · ${esc(c.num||'')}${c.rarity?' · '+c.rarity:''}</small></div><div class="buy">${c.usd?`<b>${money(c.usd)}</b><small>TCGplayer market</small>`:'<small>No price on Scryfall</small>'}</div><div class="row">${buyLinks(c.name).map(([n,u])=>`<a class="btn sm ghost" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>`:''}
   <div class="row"><button class="btn sm" data-a="minus" aria-label="One fewer">−1</button><button class="btn sm" data-a="plus" aria-label="One more">+1</button>${c?`<button class="btn sm" data-a="art">Printing</button>`:''}<button class="btn sm" data-a="del">Remove</button></div>
   ${c&&(canLead(c)||s.section==='cmdr')?`<button class="btn sm" data-a="cmdr">${s.section==='cmdr'?'Move to the 99':'Make commander'}</button>`:''}
   <label class="lbl" style="display:flex;align-items:center;gap:8px;margin-top:2px">In <select class="sel" data-a="move">${[['main','the deck'],['side','Sideboard'],['maybe','Considering']].map(([k,n])=>`<option value="${k}"${(s.section==='cmdr'?'main':s.section)===k?' selected':''}>${n}</option>`).join('')}</select></label>
@@ -885,7 +934,7 @@ function ctxShow(x,y,model){CTX=model;let M=$('ctx');if(!M){M=document.createEle
  else if(model.kind==='d'){const e=deck.cards[model.i],c=e.card,n=cardName(e);
   h=`<div class="cxh"><b>${esc(n)}</b><small>${esc(c?.type||'')}${c?.usd?' · '+money(c.usd):''}</small></div><div class="cxg"><div>${it('plus','Add one')}${it('minus','Remove one')}${it('del','Remove','class="red"')}<hr>
    ${e.section!=='main'&&e.section!=='cmdr'?it('mv:main','Move to main deck'):''}${e.section!=='side'?it('mv:side','Move to sideboard'):''}${e.section!=='maybe'?it('mv:maybe','Move to Considering'):''}</div>
-   <div>${c?it('art','Switch printing'):''}${c?.back?it('flip','Flip card'):''}${c&&(canLead(c)||e.section==='cmdr')?it('cmdr',e.section==='cmdr'?'Move to the 99':'Set as commander'):''}${c?it('img','Set as deck image'):''}<hr>${it('copy','Copy name')}${c?link(`https://scryfall.com/card/${c.set}/${enc(c.num)}`,'View on Scryfall'):''}${c?link(buyLinks(n)[0][1],'Buy on TCGplayer'):''}</div></div>`}
+   <div>${c?it('details','Card details & rulings'):''}${c?it('art','Switch printing'):''}${c?.back?it('flip','Flip card'):''}${c&&(canLead(c)||e.section==='cmdr')?it('cmdr',e.section==='cmdr'?'Move to the 99':'Set as commander'):''}${c?it('img','Set as deck image'):''}<hr>${it('copy','Copy name')}${c?link(`https://scryfall.com/card/${c.set}/${enc(c.num)}`,'View on Scryfall'):''}${c?link(buyLinks(n)[0][1],'Buy on TCGplayer'):''}</div></div>`}
  else if(model.kind==='g'){const es=model.items.map(x=>x.e),tot=es.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0);
   h=`<div class="cxh"><b>${esc(model.k)}</b><small>${es.reduce((a,e)=>a+e.qty,0)} cards · ${money(tot)}</small></div>${it('gcopy','Copy section to clipboard')}<a role="menuitem" href="${tcgMass(es)}" target="_blank" rel="noopener">Buy all on TCGplayer ↗</a>${it('gck','Buy all on Card Kingdom')}`}
  M.innerHTML=h;M.classList.add('show');const r=M.getBoundingClientRect();M.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';M.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';M.querySelector('[role=menuitem]')?.focus()}
@@ -908,7 +957,7 @@ async function ctxAct(k){const m=CTX;ctxHide();if(!m)return;
  if(k==='plus')e.qty++;else if(k==='minus'){e.qty--;if(e.qty<=0){deck.cards.splice(m.i,1);UI.sel=-1}}else if(k==='del'){deck.cards.splice(m.i,1);UI.sel=-1}
  else if(k.startsWith('mv:'))e.section=k.slice(3);
  else if(k==='cmdr'){if(e.section==='cmdr')e.section='main';else{if(deck.cards.filter(x=>x.section==='cmdr').length>=2){toast('Two commanders at most');return}e.section='cmdr'}}
- else if(k==='art'){openPrints(e);return}else if(k==='flip'){UI.flip.has(m.i)?UI.flip.delete(m.i):UI.flip.add(m.i);rerenderList();return}
+ else if(k==='details'){cardDetails(m.i);return}else if(k==='art'){openPrints(e);return}else if(k==='flip'){UI.flip.has(m.i)?UI.flip.delete(m.i):UI.flip.add(m.i);rerenderList();return}
  else if(k==='img'){deck.art=e.card.art;toast('Deck image set')}else if(k==='copy'){navigator.clipboard.writeText(cardName(e)).then(()=>toast('Copied '+cardName(e)));return}
  change()}
 
@@ -941,6 +990,51 @@ async function scanImage(file){let O=$('scan');if(!O){O=document.createElement('
   if(!found.length){set('Couldn\'t read a card name. Try again with the card filling the photo, the name in focus and no glare.');return}
   set(found.length===1?'Found this card:':'Which one is it?',`<div class="scanr">${found.map(c=>`<div><img alt="${esc(c.name)}" src="${esc(img(c)||'')}"><b>${esc(dedupe(c.name))}</b><span><button class="btn sm go" data-scadd="${esc(dedupe(c.name))}" data-to="main">Add to deck</button><button class="btn sm" data-scadd="${esc(dedupe(c.name))}" data-to="maybe">Considering</button></span></div>`).join('')}</div>`)}
  catch(e){set(esc(e.message||'Scanning failed')+'. You can still type the name.')}}
+/* ---------- card details: rules text, rulings, legality, printings, prices ----------
+   Everything comes from Scryfall: the card, its rulings and its printings. Arrow keys move
+   through the deck in list order. */
+const FMTS=[['commander','Commander'],['duel','Duel Commander'],['oathbreaker','Oathbreaker'],['brawl','Brawl'],['vintage','Vintage'],['legacy','Legacy'],['modern','Modern'],['pioneer','Pioneer'],['standard','Standard'],['pauper','Pauper'],['predh','PreDH'],['paupercommander','Pauper EDH']];
+const symText=t=>esc(t||'').replace(/\{([^}]+)\}/g,m=>manaHTML(m)).replace(/\n/g,'</p><p>').replace(/\(([^)]*)\)/g,'<span class="rem">($1)</span>');
+let CD={i:-1,face:0,order:[]};
+function detailOrder(){return groups().flatMap(g=>g.items.map(x=>x.i)).concat(deck.cards.map((e,i)=>({e,i})).filter(x=>!inPlay(x.e)).map(x=>x.i)).filter((v,k,a)=>a.indexOf(v)===k)}
+async function cardDetails(i){const e=deck.cards[i];if(!e?.card)return;CD={i,face:UI.flip.has(i)?1:0,order:detailOrder()};
+ let O=$('cdet');if(!O){O=document.createElement('div');O.id='cdet';O.className='ovl cdo';document.body.appendChild(O)}
+ O.innerHTML=`<div class="cdlg" role="dialog" aria-label="Card details"><div class="cdload">Loading ${esc(e.card.name)}…</div></div>`;O.classList.add('show');
+ let c,rul=[],prints=[];
+ try{c=await sf('/cards/'+e.card.id);const [r,p]=await Promise.all([sf(`/cards/${e.card.id}/rulings`).catch(()=>({data:[]})),sf('/cards/search?unique=prints&order=released&q='+enc('oracleid:'+e.card.oracle_id)).catch(()=>({data:[]}))]);rul=r.data||[];prints=(p.data||[]).slice(0,24)}
+ catch(err){O.querySelector('.cdlg').innerHTML=`<div class="cdload">Couldn't load this card from Scryfall. <button class="btn sm" data-cdx>Close</button></div>`;return}
+ if(CD.i!==i)return;CD.c=c;CD.rul=rul;CD.prints=prints;paintDetails()}
+function paintDetails(){const O=$('cdet'),c=CD.c,e=deck.cards[CD.i];if(!O||!c||!e)return;const faces=c.card_faces&&!c.image_uris?c.card_faces:null,F=faces?faces[CD.face]:c;
+ const faceInfo=f=>`<div class="cdface"><div class="cdtitle"><h2>${esc(f.name)}</h2><span class="cdcost">${manaHTML(f.mana_cost||'')}</span></div><div class="cdtype">${esc(f.type_line||'')}</div>
+  ${f.oracle_text?`<div class="cdoracle"><p>${symText(f.oracle_text)}</p></div>`:''}
+  ${f.power!=null?`<div class="cdpt">${esc(f.power)} / ${esc(f.toughness)}</div>`:f.loyalty!=null?`<div class="cdpt">Loyalty ${esc(f.loyalty)}</div>`:f.defense!=null?`<div class="cdpt">Defense ${esc(f.defense)}</div>`:''}
+  ${f.flavor_text?`<div class="cdflav">${esc(f.flavor_text).replace(/\n/g,'<br>')}</div>`:''}</div>`;
+ const imgOf=f=>(f.image_uris||c.image_uris||{}).large||(f.image_uris||c.image_uris||{}).normal||'';
+ const pos=CD.order.indexOf(CD.i),prev=CD.order[pos-1],next=CD.order[pos+1],L=c.legalities||{};
+ const legal=v=>v==='legal'?'<i class="lg ok" aria-label="Legal">✓</i>':v==='restricted'?'<i class="lg rs" aria-label="Restricted">R</i>':v==='banned'?'<i class="lg bn" aria-label="Banned">✕</i>':'<i class="lg no" aria-label="Not legal">—</i>';
+ const usd=c.prices?.usd||c.prices?.usd_foil;
+ O.innerHTML=`<div class="cdlg" role="dialog" aria-label="Details for ${esc(c.name)}">
+ <header class="cdh" style="--art:url('${esc((c.image_uris||faces?.[0]?.image_uris||{}).art_crop||'')}')"><div class="cdnav"><button class="btn sm ghost" data-cdgo="${prev??''}"${prev==null?' disabled':''} aria-label="Previous card">← Prev</button><button class="btn sm ghost" data-cdgo="${next??''}"${next==null?' disabled':''} aria-label="Next card">Next →</button><span class="sub" style="margin:0 0 0 6px">${pos+1} of ${CD.order.length}</span></div><button class="btn sm ghost" data-cdx aria-label="Close">✕</button></header>
+ <div class="cdbody"><aside class="cdl"><div class="cdimg"><img alt="${esc(F.name)}" src="${esc(imgOf(F))}">${faces?`<button class="flip big" data-cdflip aria-label="Show the other face" title="Show the other face">${FLIPSVG}</button>`:''}</div>
+  <div class="setl big">${setIcon(c.set,c.rarity)}<span>${esc(c.set_name)}</span><small>${esc(c.set.toUpperCase())} · ${esc(c.collector_number)} · ${esc(c.rarity)}${c.artist?' · '+esc(c.artist):''}</small></div>
+  <div class="cdprice">${usd?`<b>${money(+usd)}</b><small>TCGplayer market${c.prices?.usd_foil&&c.prices?.usd?` · foil ${money(+c.prices.usd_foil)}`:''}</small>`:'<small>No price on Scryfall</small>'}</div>
+  <div class="cdbuy">${buyLinks(c.name).map(([n,u])=>`<a class="btn sm ghost" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>
+  <div class="cdlinks"><a href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a><a href="https://edhrec.com/cards/${edhSlug(c.name.split(' // ')[0])}" target="_blank" rel="noopener">EDHREC ↗</a>${c.related_uris?.gatherer?`<a href="${esc(c.related_uris.gatherer)}" target="_blank" rel="noopener">Gatherer ↗</a>`:''}</div></aside>
+ <main class="cdr">${faces?`<div class="seg cdtabs">${faces.map((f,k)=>`<button data-cdface="${k}" class="${k===CD.face?'on':''}">${esc(f.name)}</button>`).join('')}</div>`:''}${faceInfo(F)}
+  <section class="cds"><h3>In this deck</h3><div class="cdin">${(()=>{const is=cardIssue(e);return`<span class="chip">${e.qty}× in ${({main:'the deck',cmdr:'the command zone',side:'the Sideboard',maybe:'Considering'})[e.section]}</span>${c.game_changer?`<span class="chip gc">${GCMARK} Game Changer</span>`:''}${is?`<span class="chip ${is.k}">${esc(is.m)}</span>`:'<span class="chip okc">Legal here</span>'}${shownTags(e).map(t=>`<span class="tg d">${esc(t)}</span>`).join('')}`})()}</div></section>
+  <section class="cds"><h3>Rulings <span class="mono">${CD.rul.length}</span></h3>${CD.rul.length?`<ol class="rulings">${CD.rul.map(r=>`<li><time>${new Date(r.published_at+'T12:00').toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}</time><p>${symText(r.comment)}</p><small>${r.source==='wotc'?'Wizards of the Coast':'Scryfall'}</small></li>`).join('')}</ol>`:'<p class="sub">No official rulings for this card.</p>'}</section>
+  <section class="cds"><h3>Formats</h3><div class="legals">${FMTS.map(([k,n])=>`<span class="${k==='commander'?'main ':''}lg-${L[k]||'not_legal'}">${legal(L[k])}${n}</span>`).join('')}</div></section>
+  ${CD.prints.length>1?`<section class="cds"><h3>Printings <span class="mono">${CD.prints.length}${CD.prints.length===24?'+':''}</span></h3><div class="cdprints">${CD.prints.map(p=>`<button class="${p.id===e.card.id?'on':''}" data-cdprint="${esc(p.id)}" title="${esc(p.set_name)} · ${esc(p.collector_number)}${p.prices?.usd?' · $'+p.prices.usd:''}"><img loading="lazy" alt="${esc(p.set_name)}" src="${esc(img(p)||'')}"><small>${esc(p.set.toUpperCase())}${p.prices?.usd?' · $'+(+p.prices.usd).toFixed(2):''}</small></button>`).join('')}</div><p class="sub" style="margin:6px 0 0">Click a printing to use it in this deck.</p></section>`:''}
+ </main></div></div>`;
+ O.onclick=ev=>{const t=ev.target;if(t===O||t.closest('[data-cdx]')){O.classList.remove('show');return}
+  const go=t.closest('[data-cdgo]');if(go&&go.dataset.cdgo!==''){cardDetails(+go.dataset.cdgo);return}
+  if(t.closest('[data-cdflip]')){CD.face=1-CD.face;paintDetails();return}
+  const fc=t.closest('[data-cdface]');if(fc){CD.face=+fc.dataset.cdface;paintDetails();return}
+  const pr=t.closest('[data-cdprint]');if(pr){const p=CD.prints.find(x=>x.id===pr.dataset.cdprint);if(p){e.card={...slim(p),oracle:e.card.oracle||slim(p).oracle};saveSoon();CD.c={...CD.c,...p};paintDetails();rerenderList();toast('Printing changed to '+p.set_name)}return}};
+ hydrateSetIcons()}
+document.addEventListener('keydown',e=>{const O=$('cdet');if(!O||!O.classList.contains('show'))return;
+ if(e.key==='Escape')O.classList.remove('show');
+ else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const pos=CD.order.indexOf(CD.i),n=CD.order[pos+(e.key==='ArrowRight'?1:-1)];if(n!=null){e.preventDefault();cardDetails(n)}}});
 /* ---------- page ---------- */
 function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.card.art||'';
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
@@ -965,8 +1059,8 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
  ${SHUT.has('decklist')?'':`<div class="bar"><div class="in"><span><b>${S.total}</b> cards</span>${footHTML(S)}<span class="fprice" title="TCGplayer market prices via Scryfall">${money(S.main.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0))}</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px">${GCMARK}Game Changers <b style="color:${S.gc.length>GC_LIMIT[S.bracket]?'var(--amber)':'var(--ink)'}">${S.gc.length}</b></span></div></div>`}</section>
  <div class="ana" id="ana">${analysisHTML(S)}
  ${pricesHTML()}<section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
- wire();paintTokens();paintSearch();applyShut();if(UI.tab!=='deck')hydrateImages()}
-function rerenderList(){$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML()}
+ wire();paintTokens();paintSearch();applyShut();hydrateSetIcons();if(UI.tab!=='deck')hydrateImages()}
+function rerenderList(){$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML();hydrateSetIcons()}
 function change(){saveSoon();const y=scrollY;render();scrollTo(0,y)}
 function wire(){
  $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
@@ -1002,6 +1096,7 @@ document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
  if(t.closest('[data-scan]')){e.preventDefault();scanStart();return}
  if(t.closest('[data-prices]')){updatePrices(true);return}
  const ck=t.closest('[data-ck]');if(ck){ckBuy(deck.cards.filter(inPlay));return}
+ const dt=t.closest('[data-details]');if(dt){cardDetails(+dt.dataset.details);return}
  if(t.closest('[data-themes]')){themePick();return}
  if(t.closest('[data-adv]')){t.closest('details')?.removeAttribute('open');advOpen();return}
  if(t.closest('[data-tips]')){t.closest('details')?.removeAttribute('open');tipsOpen();return}
@@ -1033,7 +1128,7 @@ document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
 document.addEventListener('change',e=>{if(!deck)return;const m=e.target.closest('select[data-a="move"]');if(!m)return;const s=deck.cards[UI.sel];if(!s)return;s.section=m.value==='main'&&s.section==='cmdr'?'cmdr':m.value;change()});
 document.addEventListener('keydown',e=>{if(!deck||e.key!=='Enter')return;const inp=e.target.closest('[data-tagin]');if(!inp)return;const v=inp.value.trim().replace(/^#!?/,'');const s=deck.cards[UI.sel];if(!v||!s)return;
  if(inp.dataset.tagin==='d')s.tags=[...new Set([...(s.tags||[]),v])];else{const n=cardName(s);GT[n]=[...new Set([...(GT[n]||[]),v])];saveGT()}change()});
-let hovT=0;document.addEventListener('mouseover',e=>{if(!deck)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;clearTimeout(hovT);hovT=setTimeout(()=>{UI.hover=i;if(UI.sel<0&&$('side'))$('side').innerHTML=sideHTML()},60)});
+let hovT=0;document.addEventListener('mouseover',e=>{if(!deck)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;clearTimeout(hovT);hovT=setTimeout(()=>{UI.hover=i;if(UI.sel<0&&$('side')){$('side').innerHTML=sideHTML();hydrateSetIcons()}},60)});
 /* ---------- search to add ---------- */
 /* ---------- search to add ----------
    Works like Moxfield's box: a plain name autocompletes; anything with Scryfall syntax
@@ -1085,7 +1180,11 @@ async function addCard(name,to,qty){to=to||UI.addTo||'main';qty=qty||1;const q=$
 async function loadSets(){try{const c=JSON.parse(localStorage.getItem('tt.sets2')||'null');if(c&&Date.now()-c.at<7*864e5)return c.list}catch{}
  try{const r=await sf('/sets');const list=(r.data||[]).filter(x=>!x.digital&&x.card_count>0&&!['token','memorabilia','minigame'].includes(x.set_type)).map(x=>({code:x.code,name:x.name,icon:x.icon_svg_uri||''}));localStorage.setItem('tt.sets2',JSON.stringify({at:Date.now(),list}));return list}catch{return[]}}
 let SETICON={};loadSets().then(l=>l.forEach(x=>SETICON[x.code]=x.icon));
-const setIcon=code=>SETICON[code]?`<img class="sico" alt="" src="${esc(SETICON[code])}">`:`<img class="sico" alt="" src="https://svgs.scryfall.io/sets/${esc(code)}.svg" onerror="this.remove()">`;
+const SVGTXT={};
+const setIcon=(code,rar)=>`<span class="sico rr r-${esc(rar||'common')}" data-seticon="${esc(code)}" aria-hidden="true">${SVGTXT[code]||''}</span>`;
+async function hydrateSetIcons(){for(const el of document.querySelectorAll('[data-seticon]:empty')){const code=el.dataset.seticon,url=SETICON[code]||`https://svgs.scryfall.io/sets/${code}.svg`;
+  if(SVGTXT[code]===undefined){try{const r=await fetch(url);const t=await r.text();SVGTXT[code]=/<svg[\s>]/.test(t)?t.replace(/<\?xml[^>]*>/,'').replace(/<svg/,'<svg aria-hidden="true" focusable="false"'):''}catch(e){SVGTXT[code]=`<img alt="" src="${url}">`}}
+  document.querySelectorAll(`[data-seticon="${CSS.escape(code)}"]:empty`).forEach(x=>x.innerHTML=SVGTXT[code])}}
 function advOpen(){let O=$('adv');if(!O){O=document.createElement('div');O.id='adv';O.className='ovl';document.body.appendChild(O)}
  const ops=id=>`<select class="sel" id="${id}o">${[['=','Equals'],['<','Less than'],['<=','At most'],['>','Greater than'],['>=','At least'],['!=','Not']].map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input class="tagin" id="${id}" inputmode="numeric">`;
  const cols=id=>`<div class="cks">${'WUBRGC'.split('').map(c=>`<label class="ctog" title="${COL[c]}"><input type="checkbox" data-${id}="${c}" aria-label="${COL[c]}"><i class="ms ms-${c.toLowerCase()} ms-cost"></i></label>`).join('')}</div>`;
