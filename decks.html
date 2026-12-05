@@ -603,6 +603,15 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .pb .btn{height:34px;padding:0 14px;box-sizing:border-box;line-height:1;font-size:13px}.pb .btn .foilic{width:12px;height:12px}
 .pb .btn.on{background:rgba(240,179,90,.08);color:var(--amber);border-color:var(--amber)}
 .prow{align-items:center}
+
+/* --- v19 --- */
+.pp{display:none}
+.pcols{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.pc{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:110px}
+.pv{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 13.5px var(--mono);height:20px;cursor:help}.pv.fp{color:#d9c8ff}.pv .foilic{width:12px;height:12px}
+.pc .btn{width:100%;justify-content:center}
+.srcb{font:800 8.5px/1 var(--sans,Manrope,system-ui);letter-spacing:.04em;color:#cfd8ff;background:#1d2a5c;border:1px solid #33468f;border-radius:4px;padding:3px 4px}
+.pc .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;box-sizing:border-box;font-size:13px}.pc .btn .foilic{width:12px;height:12px}.pc .btn.on{background:rgba(240,179,90,.08);color:var(--amber);border-color:var(--amber)}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1067,6 +1076,7 @@ function pricesHTML(){const sum=f=>deck.cards.filter(f).reduce((a,e)=>a+(e.card?
 function ckBuy(es){navigator.clipboard.writeText(es.filter(e=>e.card).map(e=>`${e.qty} ${e.card.name.split(' // ')[0]}`).join('\n')).then(()=>toast('List copied — paste it into Card Kingdom\'s deck builder'),()=>{});open('https://www.cardkingdom.com/builder','_blank','noopener')}
 
 /* ---------- right-click menu (and the ⋮ button on touch) ---------- */
+const SRC='<span class="srcb" aria-label="TCGplayer">TCG</span>';
 const FOILIC='<svg class="foilic" viewBox="0 0 24 24" aria-label="Foil" role="img"><path d="M12 2l2.6 6.9L22 12l-7.4 3.1L12 22l-2.6-6.9L2 12l7.4-3.1z" fill="url(#foilg)"/></svg>';
 const FLIPSVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg>';
 let CTX=null;
@@ -1275,7 +1285,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
  ${pricesHTML()}<section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
  wire();paintTokens();paintSearch();applyShut();warmImages();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
 function rerenderList(){const st=$('side')?.scrollTop||0;$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML();$('side').scrollTop=st;hydrateSetIcons();upgradeSelects($('side'));fitSide()}
-function change(){saveSoon();const y=scrollY,st=$('side')?.scrollTop||0,ls=$('list')?.scrollTop||0,rs=$('sres')?.scrollTop||0;render();scrollTo(0,y);if($('side'))$('side').scrollTop=st;if($('list'))$('list').scrollTop=ls;if($('sres'))$('sres').scrollTop=rs}
+function change(){const keep=[...document.querySelectorAll('details.more[open]')].map(d=>d.querySelector('summary')?.textContent);saveSoon();const y=scrollY,st=$('side')?.scrollTop||0,ls=$('list')?.scrollTop||0,rs=$('sres')?.scrollTop||0;render();scrollTo(0,y);if($('side'))$('side').scrollTop=st;if($('list'))$('list').scrollTop=ls;if($('sres'))$('sres').scrollTop=rs;document.querySelectorAll('details.more').forEach(d=>{if(keep.includes(d.querySelector('summary')?.textContent))d.setAttribute('open','')})}
 function wire(){
  $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
  $('brk').onchange=e=>{deck.bracket=+e.target.value;UI.rec=null;change()};
@@ -1402,7 +1412,7 @@ function searchWire(){const q=$('q'),box=$('sugg');let t=0,res=[],on=-1,ask=0;
  q.onblur=()=>setTimeout(()=>{box.classList.remove('show')},150);
  const so=$('sord');if(so)so.onchange=e=>{UI.sorder=e.target.value;runSearch(UI.sres.raw)};
  $('sLegal').onchange=e=>{deck.sLegal=e.target.checked;saveSoon();if(UI.sres?.raw)runSearch(UI.sres.raw)};
- document.querySelectorAll('input[name=addTo]').forEach(r=>r.onchange=()=>{UI.addTo=r.value;q.placeholder='Find and add cards to '+({main:'your deck',side:'the sideboard',maybe:'Considering'})[r.value];r.closest('details').removeAttribute('open')})}
+ document.querySelectorAll('input[name=addTo]').forEach(r=>r.onchange=()=>{UI.addTo=r.value;q.placeholder='Find and add cards to '+({main:'your deck',side:'the sideboard',maybe:'Considering'})[r.value];})}
 function addEntry(c,name,to,qty){const have=deck.cards.find(e=>e.card&&e.card.name===name&&(e.section===to||(to==='main'&&e.section==='cmdr')));
  const many=c=>/basic/i.test(c.type||c.type_line||'')||/any number of cards named/i.test(c.oracle||c.oracle_text||'');
  if(have){if(many(have.card)){have.qty+=qty;toast(`${qty>1?qty+' more':'Another'} ${name}`);change()}else toast(name+' is already there');return}
@@ -1523,8 +1533,7 @@ async function openPrints(ent){const O=$('prints');let all=[],q='';const ord=(e=
    return `<div class="prow${cur?' cur':''}"><div class="pimg${cur&&ent.foil?' foil':''}"><img loading="lazy" alt="${esc(c.set_name)}" src="${esc(img(c)||'')}"></div><div class="pinfo">
     <div class="pt"><b>${esc(c.set_name)}</b><span class="yr">${(c.released_at||'').slice(0,4)}</span></div>
     <div class="pm">${setIcon(c.set,c.rarity)}<span>${esc(c.rarity[0].toUpperCase()+c.rarity.slice(1))} · ${esc(c.set.toUpperCase())} (${esc(c.collector_number)})</span></div>
-    <div class="pp">${nf?`<span>${price(c.prices?.usd)}</span>`:''}${fo?`<span class="fp">${FOILIC}${price(c.prices?.usd_foil||c.prices?.usd_etched)}</span>`:''}</div>
-    <div class="pb">${nf?`<button class="btn sm${cur&&!ent.foil?' on':' go'}" data-pick="${esc(c.id)}" data-foil="0">${cur&&!ent.foil?'Selected':'Select'}</button>`:''}${fo?`<button class="btn sm fbtn${cur&&ent.foil?' on':''}" data-pick="${esc(c.id)}" data-foil="1">${FOILIC}${cur&&ent.foil?'Selected foil':'Select foil'}</button>`:''}</div></div></div>`}).join('')||'<p class="sub" style="padding:20px">No printing matches.</p>';hydrateSetIcons()};
+    <div class="pcols">${nf?`<div class="pc"><span class="pv" title="TCGplayer market price, via Scryfall">${SRC}${price(c.prices?.usd)}</span><button class="btn sm${cur&&!ent.foil?' on':' go'}" data-pick="${esc(c.id)}" data-foil="0">${cur&&!ent.foil?'Selected':'Select'}</button></div>`:''}${fo?`<div class="pc"><span class="pv fp" title="TCGplayer market price for the foil, via Scryfall">${SRC}${FOILIC}${price(c.prices?.usd_foil||c.prices?.usd_etched)}</span><button class="btn sm fbtn${cur&&ent.foil?' on':''}" data-pick="${esc(c.id)}" data-foil="1">${FOILIC}${cur&&ent.foil?'Selected foil':'Select foil'}</button></div>`:''}</div></div></div>`}).join('')||'<p class="sub" style="padding:20px">No printing matches.</p>';hydrateSetIcons()};
  const choose=(c,foil)=>{ent.card={...slim(c),oracle:ent.card.oracle||slim(c).oracle};ent.foil=!!foil;ent.card.usd=(foil?ent.card.usdF:ent.card.usdN)||ent.card.usdN||ent.card.usdF;saveSoon();O.classList.remove('show');change();toast(`${c.set_name}${foil?' (foil)':''}`)};
  O.oninput=e=>{if(e.target.id==='pF'){q=e.target.value;paint()}};
  O.onclick=e=>{const t=e.target;if(t===O||t.closest('[data-px]')){O.classList.remove('show');return}
