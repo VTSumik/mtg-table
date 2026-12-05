@@ -1,3 +1,11 @@
+// The table's rules engine (phase.rs compiled to WebAssembly) behind one small
+// message interface. engine-worker.js runs this in the background so the page
+// never freezes; if a browser can't run module workers, the page imports this
+// same file directly, so both paths behave identically.
+//
+// Every request is {op, ...data}; every reply is a plain object. Requests that
+// change the game also return the new view for the player at seat 0, so the
+// page can redraw from a single reply.
 import init, * as E from './engine/engine_wasm.js';
 
 const ME = 0;
@@ -14,6 +22,8 @@ export async function bootEngine(progress = () => {}) {
   try { E.init_panic_hook && E.init_panic_hook(); } catch {}
   progress({ stage: 'wasm' });
 
+  // The card database is ~30 MB of JSON; keep it in the browser's Cache API
+  // (keyed by engine build) so later visits skip the download.
   const key = new URL('engine/card-data.json?v=' + ver.phase_sha, base).href;
   let cache = null, res = null;
   try { cache = await caches.open('tt-engine'); res = await cache.match(key); } catch {}
@@ -36,6 +46,9 @@ export async function bootEngine(progress = () => {}) {
   return { ver, cards: Number(n), fromCache, view: viewKind() };
 }
 
+// The table's engine build adds get_viewer_lite_snapshot_js (phase-patches/
+// viewer-lite.rs): the same view without legacy fields the table never reads,
+// which skips about 40% of the work. Older engine builds fall back to the full one.
 const LITE = typeof E.get_viewer_lite_snapshot_js === 'function';
 export const viewKind = () => (LITE ? 'lean' : 'full');
 function view() {
@@ -65,6 +78,82 @@ function errText(e) {
   return msg;
 }
 
+// ---- loop batching ----------------------------------------------------------
+// The page's "Repeat loop" runs here in batches: as many recorded steps as fit in
+// a time budget, answering the opponent's routine priority with the same AI, then
+// one view goes back to the page. Same step matching as the page's recorder
+// (beta.js sigC / applyStep), so a step that worked by hand works here.
+const ENGINE_LOOP = ['LoopShortcut', 'RespondToShortcut', 'PayAmountChoice'];
+const surf = (c, t) => c.surfaces.filter(s => s.type === t).map(s => s.data);
+function sigC(c) {
+  return c ? c.surfaces.map(x => x.type === 'action' ? x.data.code : x.type === 'object' ? 'o:' + x.data.name
+    : x.type === 'player' ? 'p:' + (x.data.seat === ME ? 'me' : 'op') : x.type === 'value' ? 'v:' + x.data.role + '=' + x.data.value
+    : x.type === 'mana' ? 'm:' + x.data.symbols.join('') : '').filter(Boolean).join('|') : '';
+}
+const rawView = () => (LITE ? E.get_viewer_lite_snapshot_js(ME) : E.get_viewer_snapshot_js(ME));
+function passOf(op) {
+  return op && op.response.type === 'exactChoices' ? op.response.data.choices.find(c => surf(c, 'action')[0]?.code === 'passPriority') : null;
+}
+function stepResponse(st, op) {
+  const list = op.response.type === 'exactChoices' ? op.response.data.choices : op.response.data.candidates, used = [];
+  const find = sg => list.find(c => !used.includes(c.id) && sigC(c) === sg);
+  if (st.k === 'choose') { const c = find(st.s[0]); return c ? { type: 'choose', data: { choiceId: c.id } } : null; }
+  if (st.k === 'number') { const d = op.response.data.spec.data; return { type: 'number', data: { value: Math.max(d.min, Math.min(d.max, st.v)) } }; }
+  if (['select', 'sequence', 'mana'].includes(st.k)) {
+    for (const sg of st.s) { const c = find(sg); if (!c) return null; used.push(c.id); }
+    return st.k === 'mana' ? { type: 'manaGroups', data: { choiceIds: used, count: 1 } } : { type: st.k, data: { choiceIds: used } };
+  }
+  return null;
+}
+function loopRun(m) {
+  const t0 = ms(), budget = m.budget || 250, steps = m.steps;
+  let i = m.i || 0, iter = 0, miss = m.miss || 0, done = 0, stop = null, oppMoves = 0;
+  const choose = (op, c) => E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'choose', data: { choiceId: c.id } } });
+  while (ms() - t0 < budget) {
+    const v = rawView(), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction;
+    if (wf === 'GameOver') { stop = 'over'; break; }
+    if (ENGINE_LOOP.includes(wf)) { stop = 'engine-loop'; break; }
+    const mine = vi.canSubmit && vi.authorizedSubmitters.includes(ME);
+    if (!mine) {
+      // the opponent's routine answer (usually a pass) — same AI the page uses
+      const p = E.get_ai_action_proposal(m.level, m.opp);
+      if (!p) { stop = 'waiting'; break; }
+      const r = E.submit_action(p.actor ?? m.opp, p.action);
+      if (!r || r.status !== 'applied') { stop = 'waiting'; break; }
+      oppMoves++; continue;
+    }
+    const op = vi.opportunities?.[0];
+    if (!op) { stop = 'nothing'; break; }
+    // mana payments inside a loop: floating mana first (confirm), then a land,
+    // otherwise stop and let the player choose (e.g. which creatures to convoke)
+    if (wf === 'ManaPayment') {
+      const cs = op.response.data.choices || [], code = c => surf(c, 'action')[0]?.code;
+      const fin = cs.find(c => code(c) === 'passPriority');
+      if (fin) { const r = choose(op, fin); if (r && r.status === 'applied') continue; }
+      const land = cs.find(c => code(c) === 'tapLandForMana');
+      if (land) { const r = choose(op, land); if (r && r.status === 'applied') continue; }
+      stop = 'pay'; break;
+    }
+    const step = steps[i], pass = passOf(op);
+    // let the stack shrink back to where this step was recorded
+    if (wf === 'Priority' && step.d != null && st.stack.length > step.d && pass && miss++ < 40) { choose(op, pass); continue; }
+    if (wf === step.t) {
+      const resp = stepResponse(step, op);
+      if (resp) {
+        const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: resp });
+        if (r && r.status === 'applied') {
+          miss = 0; done++;
+          if (++i >= steps.length) { i = 0; iter++; if (iter >= m.maxIter) { stop = 'finished'; break; } }
+          continue;
+        }
+      }
+    }
+    if (wf === 'Priority' && pass && miss++ < 8) { choose(op, pass); continue; }
+    stop = 'blocked'; break;
+  }
+  return { i, iter, miss, done, oppMoves, stop, loopMs: ms() - t0, ...view() };
+}
+
 export function handle(m) {
   try {
     switch (m.op) {
@@ -81,6 +170,23 @@ export function handle(m) {
 
       case 'view':
         return view();
+
+      case 'loop':
+        return loopRun(m);
+
+      // tap every untapped land (or those with the given names) for mana in one go
+      case 'tapAll': {
+        let n = 0;
+        for (; n < 60; n++) {
+          const vi = rawView().viewerInteraction, op = vi.opportunities?.[0];
+          if (!op || op.response.type !== 'exactChoices') break;
+          const c = op.response.data.choices.find(c => surf(c, 'action')[0]?.code === 'tapLandForMana' && (!m.names || m.names.includes(surf(c, 'object')[0]?.name)));
+          if (!c) break;
+          const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'choose', data: { choiceId: c.id } } });
+          if (!r || r.status !== 'applied') break;
+        }
+        return { tapped: n, ...view() };
+      }
 
       case 'opview': {
         const t = ms();
@@ -107,6 +213,8 @@ export function handle(m) {
         return { p: p ? { action: p.action, actor: p.actor } : null, thinkMs: ms() - t };
       }
 
+      // Test hook: run a snippet with the engine in scope (used by the automated
+      // browser tests to set up board positions). Same-origin only, like the page.
       case 'run': {
         const f = new Function('E', m.code);
         return { value: f(E) };

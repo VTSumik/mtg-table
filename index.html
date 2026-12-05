@@ -960,9 +960,10 @@ function commitRec(){if(!PEND)return;if(G&&ENGINE_LOOP.includes(G.waiting_for.ty
 function drawLoopBtn(){const b=$('lp');
  if(LOOP){b.style.display='';b.textContent=`■ Stop loop · ${LOOP.iter}${LOOP.max<1e8?' / '+LOOP.max:''}`;b.onclick=()=>stopLoop('Loop stopped')}
  else if(LOOPK){b.style.display='';b.textContent='⟳ Repeat loop';b.onclick=askLoop}else b.style.display='none'}
-function askLoop(){const go=n=>()=>{LOOP={steps:HIST.slice(-LOOPK).map(x=>JSON.parse(x)),i:0,iter:0,max:n,miss:0};closeUI();drawLoopBtn();refresh()};
+let LOOPASK=false;
+function askLoop(){clearTimeout(timer);LOOPASK=true;closeUI();const go=n=>()=>{LOOPASK=false;LOOP={steps:HIST.slice(-LOOPK).map(x=>JSON.parse(x)),i:0,iter:0,max:n,miss:0};closeUI();drawLoopBtn();refresh()};
  setStatus('Repeat this loop',`${LOOPK} actions per loop, copied from what you just did twice`);$('b1').style.display='none';
- [['× 10',10],['× 50',50],['× 100',100],['Until I stop',1e9]].forEach(([l,n])=>$('pb').append(btn(l,go(n),'mega sm')));$('pb').append(btn('Cancel',()=>{refresh()},'dec'))}
+ [['× 10',10],['× 50',50],['× 100',100],['Until I stop',1e9]].forEach(([l,n])=>$('pb').append(btn(l,go(n),'mega sm')));$('pb').append(btn('Cancel',()=>{LOOPASK=false;refresh()},'dec'))}
 function stopLoop(msg,silent){if(silent){LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;drawLoopBtn();return}LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;drawLoopBtn();if(msg)toast(msg);else flash('Loop done');refresh()}
 function applyStep(st,op){if(G.waiting_for.type!==st.t)return false;
  const list=op.response.type==='exactChoices'?op.response.data.choices:op.response.data.candidates,used=[];
@@ -973,11 +974,23 @@ function applyStep(st,op){if(G.waiting_for.type!==st.t)return false;
   submit(st.k==='mana'?{type:'manaGroups',data:{choiceIds:used,count:1}}:{type:st.k,data:{choiceIds:used}});return true}
  return false}
 const ENGINE_LOOP=['LoopShortcut','RespondToShortcut','PayAmountChoice'];
-function runLoop(){snap();if(!LOOP||!isMine())return refresh();if(ENGINE_LOOP.includes(G.waiting_for.type)){stopLoop(null,true);toast('The engine took over this loop — choose how many repeats');return refresh()}const op=opps()[0];if(!op)return stopLoop('Loop stopped: nothing to do');
- {const st=LOOP.steps[LOOP.i];if(G.waiting_for.type==='Priority'&&st.d!=null&&G.stack.length>st.d&&passChoice()&&LOOP.miss++<40)return choose(passChoice(),true)}
- if(applyStep(LOOP.steps[LOOP.i],op)){LOOP.miss=0;if(++LOOP.i>=LOOP.steps.length){LOOP.i=0;LOOP.iter++;drawLoopBtn();if(LOOP&&LOOP.iter>=LOOP.max)stopLoop(null)}return}
- if(G.waiting_for.type==='Priority'&&passChoice()&&LOOP.miss++<8)return choose(passChoice(),true);
- stopLoop(`Loop stopped: step ${LOOP.i+1} of ${LOOP.steps.length} isn't possible anymore`)}
+// The repeater runs in the engine in batches (engine-core.js loopRun): each
+// request plays as many loop steps as fit in ~250 ms, answering the opponent's
+// routine priority along the way, and the board is redrawn once per batch.
+async function runLoop(){if(!LOOP||BUSY)return;if(!isMine())return refresh();
+ if(ENGINE_LOOP.includes(G.waiting_for.type)){stopLoop(null,true);toast('The engine took over this loop — choose how many repeats');return refresh()}
+ BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:LOOP.max-LOOP.iter,level:AI,opp:OP,budget:250})}finally{BUSY--}
+ if(m.error){stopLoop('Loop stopped: '+m.error);return}
+ takeView(m);if(m.loopMs!=null)PERF.mark('loop',m.loopMs);
+ if(!LOOP)return refresh();   // stopped while the batch ran
+ LOOP.i=m.i;LOOP.miss=m.miss;LOOP.iter+=m.iter;drawLoopBtn();
+ if(m.stop==='finished')return stopLoop(null);
+ if(m.stop==='engine-loop'){stopLoop(null,true);toast('The engine took over this loop — choose how many repeats');return refresh()}
+ if(m.stop==='over'){LOOP=null;drawLoopBtn();return refresh()}
+ if(m.stop==='blocked'||m.stop==='nothing')return stopLoop(`Loop stopped: step ${LOOP.i+1} of ${LOOP.steps.length} isn't possible anymore`);
+ if(m.stop==='waiting'){stopLoop('Loop paused: the opponent has a decision to make');return}
+ if(m.stop==='pay'){stopLoop('Loop paused: choose how to pay for this one');return}
+ refresh()}
 
 /* ---------- main loop ---------- */
 /* ---------- the engine lives in the background (engine-worker.js + engine-core.js) ----------
@@ -990,9 +1003,9 @@ const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:fa
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=2');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=3');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('engine-worker.js?v=2',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('engine-worker.js?v=3',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};
@@ -1027,6 +1040,7 @@ function refresh0(){
  lifeFx();comboWatch();
  const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey)turnBanner(G.active_player===ME?'Your turn':"Opponent's turn",G.active_player!==ME);lastTurnKey=tk}
  if(S.over){hud();marks();$('endT').textContent=G.waiting_for.data?.winner===ME?'Victory':G.waiting_for.data?.winner==null?'Draw':'Defeat';$('endS').textContent=`Round ${S.turn}`;$('end').classList.add('show');return}
+ if(LOOPASK&&isMine()){marks();return}LOOPASK=false;
  if(BUSY){hud();marks();return}
  if(isMine()){
   const pc=passChoice(),t=G.waiting_for.type,op=opps()[0];
@@ -1147,12 +1161,10 @@ async function aiStep(){if(AIBUSY||BUSY||!SNAP)return;if(isMine()||G.waiting_for
 
 /* ---------- quick mana: Q twice taps everything, hold Q + click taps the same land name ---------- */
 let QHELD=false,lastQ=0;
-async function tapWhere(pred,limit=60){if(!isMine()||BUSY)return;let n=0;
- for(;n<limit;n++){const op=opps()[0];if(!op||op.response.type!=='exactChoices')break;
-  const c=op.response.data.choices.find(c=>{if(surf(c,'action')[0]?.code!=='tapLandForMana')return false;const r=objRef(c);return r&&pred(obj(+r.reference))});if(!c)break;
-  try{const r=await doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:c.id}}});if(r?.status!=='applied')break}catch{break}}
- if(n){sfx('tap');refresh()}}
-const tapAllNamed=name=>tapWhere(o=>o&&o.name===name);
+// Tap many lands for mana in one engine request (QQ = all lands, hold Q + click = that name).
+async function tapLands(names){if(!isMine()||BUSY)return;BUSY++;let m;try{m=await eng('tapAll',{names})}finally{BUSY--}
+ if(m.error)return toast(m.error);takeView(m);if(m.tapped)sfx('tap');refresh()}
+const tapAllNamed=name=>tapLands([name]);
 
 /* ---------- input ---------- */
 let lp=null,lpFired=false,drag=null,dragFired=false;
@@ -1206,7 +1218,7 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(k===' '){e.preventDefault();const p=passChoice();if(isMine()&&p&&G.waiting_for.type==='Priority')choose(p);return}
  if(k==='enter'){e.preventDefault();PASS={mode:e.shiftKey?'hard':'soft',turn:G.turn_number};flash(e.shiftKey?'Passing the turn — ignoring opponent actions':'Passing the turn — stops if the opponent acts');refresh();return}
- if(k==='q'&&!e.repeat){const now=Date.now();if(now-lastQ<380){tapWhere(o=>o&&isType(o,'Land'));lastQ=0}else lastQ=now;QHELD=true;return}
+ if(k==='q'&&!e.repeat){const now=Date.now();if(now-lastQ<380){tapLands(null);lastQ=0}else lastQ=now;QHELD=true;return}
  if(k==='l'){$('phases').classList.toggle('hide');return}
  if(k==='z'){toast("Undo isn't supported by the rules engine yet");return}});
 document.addEventListener('keyup',e=>{if(e.key==='Control'){fcHold=false;if(G)refresh()}if(e.key.toLowerCase()==='q')QHELD=false});
