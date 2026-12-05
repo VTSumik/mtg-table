@@ -100,10 +100,34 @@ function stepResponse(st, op) {
   if (st.k === 'choose') { const c = find(st.s[0]); return c ? { type: 'choose', data: { choiceId: c.id } } : null; }
   if (st.k === 'number') { const d = op.response.data.spec.data; return { type: 'number', data: { value: Math.max(d.min, Math.min(d.max, st.v)) } }; }
   if (['select', 'sequence', 'mana'].includes(st.k)) {
-    for (const sg of st.s) { const c = find(sg); if (!c) return null; used.push(c.id); }
+    // exact cards first; if one isn't available this time round (e.g. a different
+    // land got tapped), take another candidate of the same kind instead
+    const shape = sg => sg.replace(/o:[^|]*/g, 'o:*');
+    for (const sg of st.s) {
+      const c = find(sg) || list.find(c => !used.includes(c.id) && shape(sigC(c)) === shape(sg));
+      if (!c) {
+        // fewer candidates than last time: still fine if the prompt allows fewer
+        const min = op.response.data.spec?.data?.constraint?.data?.min ?? op.response.data.spec?.data?.min ?? st.s.length;
+        if (st.k !== 'mana' && used.length >= min) break;
+        return null;
+      }
+      used.push(c.id);
+    }
     return st.k === 'mana' ? { type: 'manaGroups', data: { choiceIds: used, count: 1 } } : { type: st.k, data: { choiceIds: used } };
   }
   return null;
+}
+function tapLands(names) {
+  let n = 0;
+  for (; n < 80; n++) {
+    const op = rawView().viewerInteraction.opportunities?.[0];
+    if (!op || op.response.type !== 'exactChoices') break;
+    const c = op.response.data.choices.find(c => surf(c, 'action')[0]?.code === 'tapLandForMana' && (!names || names.includes(surf(c, 'object')[0]?.name)));
+    if (!c) break;
+    const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'choose', data: { choiceId: c.id } } });
+    if (!r || r.status !== 'applied') break;
+  }
+  return n;
 }
 function loopRun(m) {
   const t0 = ms(), budget = m.budget || 250, steps = m.steps;
@@ -135,6 +159,13 @@ function loopRun(m) {
       stop = 'pay'; break;
     }
     const step = steps[i], pass = passOf(op);
+    // a recorded "tap lands for mana" (QQ / hold Q + click): tap what's untapped and move on
+    if (step.k === 'tapAll' && wf === 'Priority') {
+      tapLands(step.v);
+      miss = 0; done++;
+      if (++i >= steps.length) { i = 0; iter++; if (iter >= m.maxIter) { stop = 'finished'; break; } }
+      continue;
+    }
     // let the stack shrink back to where this step was recorded
     if (wf === 'Priority' && step.d != null && st.stack.length > step.d && pass && miss++ < 40) { choose(op, pass); continue; }
     if (wf === step.t) {
@@ -148,7 +179,9 @@ function loopRun(m) {
         }
       }
     }
-    if (wf === 'Priority' && pass && miss++ < 8) { choose(op, pass); continue; }
+    // only pass to let something on the stack resolve — passing on an empty
+    // stack would move the game to the next step (straight into combat)
+    if (wf === 'Priority' && pass && st.stack.length > 0 && miss++ < 8) { choose(op, pass); continue; }
     stop = 'blocked'; break;
   }
   return { i, iter, miss, done, oppMoves, stop, loopMs: ms() - t0, ...view() };
@@ -175,18 +208,8 @@ export function handle(m) {
         return loopRun(m);
 
       // tap every untapped land (or those with the given names) for mana in one go
-      case 'tapAll': {
-        let n = 0;
-        for (; n < 60; n++) {
-          const vi = rawView().viewerInteraction, op = vi.opportunities?.[0];
-          if (!op || op.response.type !== 'exactChoices') break;
-          const c = op.response.data.choices.find(c => surf(c, 'action')[0]?.code === 'tapLandForMana' && (!m.names || m.names.includes(surf(c, 'object')[0]?.name)));
-          if (!c) break;
-          const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'choose', data: { choiceId: c.id } } });
-          if (!r || r.status !== 'applied') break;
-        }
-        return { tapped: n, ...view() };
-      }
+      case 'tapAll':
+        return { tapped: tapLands(m.names), ...view() };
 
       case 'opview': {
         const t = ms();
