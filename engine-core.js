@@ -337,10 +337,31 @@ function loopRun(m) {
   // whose decision is next, from the engine's last answer: the opponent's routine passes
   // are answered without reading the whole board (a board read grows with every loop
   // round, because the engine keeps this turn's history of zone changes)
+  // The opponent gets every priority window a loop passes through, and the AI really
+  // decides each one. Anything it does there besides passing (a spell, an ability) is a
+  // response: the loop stops right away so you can answer it, and nothing is undone.
+  let responded = null;
+  const oppAct = (who, atPriority) => {
+    const p = E.get_ai_action_proposal(m.level, who); if (!p) return null;
+    const r = E.submit_action(p.actor ?? who, p.action);
+    if (r && r.status === 'applied') {
+      oppMoves++;
+      const t = p.action?.type;
+      if (atPriority && t && !/^(PassPriority|TapLandForMana|ActivateManaAbility)$/.test(t)) {
+        const d = p.action.data || {}, id = d.object_id ?? d.card_id ?? d.source_id;
+        let what = ''; try { what = id != null ? leanRead().state.state.objects[id]?.name || '' : ''; } catch {}
+        // a card still being cast can be hidden from you: then don't name it
+        if (/^Hidden/i.test(what)) what = '';
+        responded = what ? (t === 'CastSpell' ? 'cast ' : t === 'ActivateAbility' ? 'activated ' : '') + what : 'responded';
+      }
+    }
+    return r;
+  };
   while (ms() - t0 < budget) {
     if (next && next.type !== 'GameOver' && typeof next.data?.player === 'number' && next.data.player !== ME) {
-      const t1 = ms(); const p = E.get_ai_action_proposal(m.level, next.data.player);
-      if (p) { const r = E.submit_action(p.actor ?? next.data.player, p.action); tick('ai', t1); if (r && r.status === 'applied') { oppMoves++; next = r.result?.waiting_for || null; continue; } }
+      const t1 = ms(); const r = oppAct(next.data.player, next.type === 'Priority'); tick('ai', t1);
+      if (responded) { stop = 'opponent'; break; }
+      if (r && r.status === 'applied') { next = r.result?.waiting_for || null; continue; }
       next = null;
     }
     next = null;
@@ -366,11 +387,10 @@ function loopRun(m) {
     const mine = vi.canSubmit && vi.authorizedSubmitters.includes(ME);
     if (!mine) {
       // the opponent's routine answer (usually a pass) — same AI the page uses
-      const p = E.get_ai_action_proposal(m.level, m.opp);
-      if (!p) { stop = 'waiting'; break; }
-      const r = E.submit_action(p.actor ?? m.opp, p.action);
+      const r = oppAct(st.waiting_for.data?.player ?? m.opp, wf === 'Priority');
+      if (responded) { stop = 'opponent'; break; }
       if (!r || r.status !== 'applied') { stop = 'waiting'; break; }
-      oppMoves++; continue;
+      continue;
     }
     const op = vi.opportunities?.[0];
     if (!op) { stop = 'nothing'; break; }
@@ -453,14 +473,14 @@ function loopRun(m) {
       if (st.stack.length <= base) break;
       const mine = vi.canSubmit && vi.authorizedSubmitters.includes(ME), op = vi.opportunities?.[0];
       if (mine && wf === 'Priority' && op) { const p = passOf(op); if (!p) break; choose(op, p); T('settle'); continue; }
-      if (!mine) { const who = st.waiting_for.data?.player ?? m.opp; const p = E.get_ai_action_proposal(m.level, who); if (!p) break; E.submit_action(p.actor ?? who, p.action); oppMoves++; continue; }
+      if (!mine) { const r = oppAct(st.waiting_for.data?.player ?? m.opp, wf === 'Priority'); if (responded) { stop = 'opponent'; break; } if (!r) break; continue; }
       break;   // a decision of yours: leave it to you
     }
   }
   // a round that can't finish is undone, so the loop stops between rounds
   let rolledBack = false, blockedAt = i;
   if (CK && ['blocked', 'nothing', 'pay', 'library', 'waiting'].includes(stop) && CK.restore()) { rolledBack = true; T('rollback'); i = 0; }
-  return { i, iter, miss, done, oppMoves, declined, stop, payWhy, rolledBack, blockedAt, trace, prof, paid: [...paidWith], loopMs: ms() - t0, ...view() };
+  return { i, iter, miss, done, oppMoves, declined, stop, payWhy, responded, rolledBack, blockedAt, trace, prof, paid: [...paidWith], loopMs: ms() - t0, ...view() };
 }
 
 export function handle(m) {
