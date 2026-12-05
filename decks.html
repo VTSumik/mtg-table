@@ -263,6 +263,28 @@ button.bau.add{cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;colo
 .df{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
 .dk .dkf{flex-wrap:nowrap;white-space:nowrap}.dk .dkf>span:first-child{display:flex;gap:2px}
 .pbadge{position:absolute;z-index:2;top:12px;left:12px;background:#2f6bff;color:#fff;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:6px;letter-spacing:.02em}
+
+/* --- v6: search syntax, advanced search, tips --- */
+.sline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);padding:6px 4px 0}
+.sline button{background:none;border:0;color:#b99cff;font:inherit;cursor:pointer;padding:0}.sline label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}.sline input{accent-color:var(--amber)}
+.shint{color:var(--amber)}
+.sres{max-width:1360px;margin:0 auto;padding:0 32px;display:none}.sres.show{display:block;margin-bottom:22px}
+.srh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}.srh code{color:var(--mute);font-size:12px;background:rgba(255,255,255,.05);padding:3px 8px;border-radius:6px;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:620px;overflow:auto;padding:2px 4px 8px 0;border-bottom:1px solid var(--line)}
+.sc{position:relative;background:none;border:0;padding:0;cursor:pointer;border-radius:5%/3.6%;overflow:hidden}.sc img{width:100%;display:block;aspect-ratio:488/680;background:#15131f}
+.sc b{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:var(--amber);color:#1a1205;display:grid;place-items:center;font-size:20px;opacity:0;transition:opacity .12s}.sc:hover b{opacity:1}
+.sc.in img{opacity:.45}.sc .qb{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.75);color:var(--ink);font-size:11px;padding:2px 7px;border-radius:6px}
+.dlg.wide{width:min(640px,100%)}
+.advf{display:grid;grid-template-columns:130px 1fr;gap:10px 14px;align-items:center;overflow:auto;padding-right:4px}.advf>label{color:var(--mute);font-size:13.5px}
+.advf small{display:block;margin-top:4px;font-size:12px}.advf .sel{width:auto}
+.opr{display:grid;grid-template-columns:150px 1fr;gap:8px}
+.cks{display:flex;gap:12px;align-items:center;margin-bottom:6px}.cks label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}.cks input{accent-color:var(--amber)}.cks .ms{font-size:17px}
+.tipb{overflow:auto;font-size:14.5px;line-height:1.6}.tipb h4{margin:14px 0 4px;font-size:16px}.tipb h4:first-child{margin-top:0}.tipb p{margin:0 0 8px}.tipb code{color:#f0a3c8;background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;font-size:.9em}.tipb a{color:#b99cff}
+@media (max-width:700px){.advf{grid-template-columns:1fr}.opr{grid-template-columns:1fr 1fr}}
+
+.search .sline label{all:unset;display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12.5px;color:var(--mute)}
+.search .sline label input{all:revert;accent-color:var(--amber);margin:0}
+.advf .tagin,.advf>div>.tagin{width:100%;box-sizing:border-box;flex:none}
 </style>
 </head>
 <body>
@@ -691,17 +713,18 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=cm[0]?.card.art||'
   <div class="acts"><button class="btn go" id="play">Play this deck</button><button class="btn pbtn${UI.tab==='primer'?' on':''}" data-tab="primer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Primer${deck.primer?'':'<small>empty</small>'}</button><button class="btn" id="share">Share</button>
    <details class="more"><summary class="btn">More</summary><div class="menu"><button data-tab="recs">Recommendations <small>EDHREC</small></button><button data-tab="combos">Combos <small>Commander Spellbook</small></button><hr><button data-more="copy">Copy list</button><button data-more="download">Download list (.txt)</button><button data-more="dup">Duplicate deck</button><a href="decks.html">All decks</a><button data-more="del" style="color:var(--red)">Delete deck</button></div></details></div></div></section>
   ${UI.tab==='primer'?`<div class="ana pv${UI.primerEdit&&UI.pfull?' full':''}">${primerHTML()}</div>`:UI.tab==='recs'?`<div class="ana pv">${recsHTML()}</div>`:UI.tab==='combos'?`<div class="ana pv">${combosHTML()}</div>`:`
- <div class="tools"><div class="search"><label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Add a card — search Scryfall" autocomplete="off" aria-label="Add a card"><select class="sel" id="addTo" aria-label="Add to">${[['main','to the deck'],['maybe','to Considering'],['side','to the Sideboard']].map(([k,n])=>`<option value="${k}"${UI.addTo===k?' selected':''}>${n}</option>`).join('')}</select></label><div class="sugg" id="sugg" role="listbox"></div></div>
+ <div class="tools"><div class="search"><label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Add a card, or search: t:creature o:draw mv<=2" autocomplete="off" aria-label="Add a card or search Scryfall"><select class="sel" id="addTo" aria-label="Add to">${[['main','to the deck'],['maybe','to Considering'],['side','to the Sideboard']].map(([k,n])=>`<option value="${k}"${UI.addTo===k?' selected':''}>${n}</option>`).join('')}</select></label><div class="sugg" id="sugg" role="listbox"></div><div class="sline"><button data-adv>Advanced search</button>·<button data-tips>Tips</button><span id="shint" class="shint"></span><span style="flex:1"></span><label><input type="checkbox" id="sLegal"${deck.sLegal===false?'':' checked'}> Commander-legal only</label><label><input type="checkbox" id="sCol"${deck.sColours?' checked':''}> In my colours</label></div></div>
   <label class="lbl tl2">View <select class="sel" id="view">${[['text','Text'],['compact','Image grid compact'],['grid','Image grid'],['stacks','Image stacks']].map(([k,n])=>`<option value="${k}"${UI.view===k?' selected':''}>${n}</option>`).join('')}</select></label>
   <label class="lbl tl2">Group <select class="sel" id="grp">${[['type','Type'],['mv','Mana value'],['color','Colour'],['rarity','Rarity'],['tag','Tag'],['none','No grouping']].map(([k,n])=>`<option value="${k}"${UI.group===k?' selected':''}>${n}</option>`).join('')}</select></label>
   <label class="lbl tl2">Sort <select class="sel" id="srt">${[['mv','Mana value'],['name','Name'],['color','Colour'],['rarity','Rarity'],['price','Price']].map(([k,n])=>`<option value="${k}"${UI.sort===k?' selected':''}>${n}</option>`).join('')}</select></label>
   <details class="more"><summary class="btn sm ghost">Tags</summary><div class="menu"><label><input type="checkbox" id="optShow"${deck.showTags===false?'':' checked'}> Show tags in the list</label><label><input type="checkbox" id="optAuto"${deck.autoTags===false?'':' checked'}> Auto tags from card text</label></div></details>
   ${UI.filter?`<button class="chip" data-clear style="cursor:pointer">${esc(ROLES.find(r=>r.k===UI.filter)?.n||'Lands')} only · show all</button>`:''}</div>
+ <div class="sres" id="sres"></div>
  <div class="body"><aside class="side" id="side">${sideHTML()}</aside><div class="main" id="list">${listHTML()}</div></div>
  <div class="bar"><div class="in"><span><b>${S.total}</b> cards</span>${footHTML(S)}<span style="margin-left:auto;display:flex;align-items:center;gap:6px">${GCMARK}Game Changers <b style="color:${S.gc.length>GC_LIMIT[S.bracket]?'var(--amber)':'var(--ink)'}">${S.gc.length}</b></span></div></div>
  <div class="ana" id="ana">${analysisHTML(S)}
  <section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
- wire();paintTokens();if(UI.tab!=='deck')hydrateImages()}
+ wire();paintTokens();paintSearch();if(UI.tab!=='deck')hydrateImages()}
 function rerenderList(){$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML()}
 function change(){saveSoon();const y=scrollY;render();scrollTo(0,y)}
 function wire(){
@@ -730,6 +753,10 @@ document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
  const ptb=t.closest('[data-pt]');if(ptb){ptool(+ptb.dataset.pt);return}
  const pmb=t.closest('[data-pm]');if(pmb){const ta=$('primerTxt');ta.setRangeText('{'+pmb.dataset.pm+'}',ta.selectionStart,ta.selectionEnd,'end');pchange();return}
  if(t.closest('[data-themes]')){themePick();return}
+ if(t.closest('[data-adv]')){advOpen();return}
+ if(t.closest('[data-tips]')){tipsOpen();return}
+ if(t.closest('[data-sclose]')){UI.sres=null;paintSearch();return}
+ const sa=t.closest('[data-sadd]');if(sa&&UI.sres){const c=UI.sres.cards[+sa.dataset.sadd];addEntry(c,dedupe(c.name),UI.sres.to||UI.addTo||'main',UI.sres.qty||1);return}
  const rv=t.closest('[data-recview]');if(rv){UI.recView=rv.dataset.recview;render();return}
  const mo=t.closest('[data-more]');if(mo){t.closest('details')?.removeAttribute('open');const k=mo.dataset.more;
   if(k==='copy')navigator.clipboard.writeText(exportText()).then(()=>toast('List copied'),()=>toast('Copy blocked by the browser'));
@@ -758,18 +785,93 @@ document.addEventListener('keydown',e=>{if(!deck||e.key!=='Enter')return;const i
  if(inp.dataset.tagin==='d')s.tags=[...new Set([...(s.tags||[]),v])];else{const n=cardName(s);GT[n]=[...new Set([...(GT[n]||[]),v])];saveGT()}change()});
 let hovT=0;document.addEventListener('mouseover',e=>{if(!deck)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;clearTimeout(hovT);hovT=setTimeout(()=>{UI.hover=i;if(UI.sel<0&&$('side'))$('side').innerHTML=sideHTML()},60)});
 /* ---------- search to add ---------- */
+/* ---------- search to add ----------
+   Works like Moxfield's box: a plain name autocompletes; anything with Scryfall syntax
+   (t:creature o:draw mv<=2 …) searches on Enter and shows a grid. "sb:", "side:", "maybe:",
+   "consider:" … at the start pick the board, and a leading number adds that many. */
+const BOARDS={sb:'side',side:'side',sideboard:'side',maybe:'maybe',maybeboard:'maybe',consider:'maybe',considering:'maybe',main:'main',deck:'main'};
+function parseAdd(raw){let v=raw.trim(),to=null,qty=1;const b=v.match(/^(\w+):\s*/);if(b&&BOARDS[b[1].toLowerCase()]){to=BOARDS[b[1].toLowerCase()];v=v.slice(b[0].length)}
+ const q=v.match(/^(\d{1,2})x?\s+(.+)$/i);if(q){qty=Math.max(1,+q[1]);v=q[2]}return{q:v.trim(),to,qty}}
+const isSyntax=v=>/(^|\s)-?[a-z]+[:<>=!]|[<>]=?\s*\d|"\s*$/i.test(v)||/\b(or|and)\b/.test(v)&&/[:()]/.test(v);
+function fullQuery(q){const f=[q];if(deck.sLegal!==false&&!/\bf(ormat)?:|\blegal:/i.test(q))f.push('f:commander');
+ if(deck.sColours&&!/\bid(entity)?[:<>=]|\bci[:<>=]/i.test(q)){const ci=[...new Set(deck.cards.filter(e=>e.section==='cmdr'&&e.card).flatMap(e=>e.card.ci))].join('').toLowerCase()||'c';f.push('id<='+ci)}
+ return f.join(' ')}
+async function runSearch(raw,order){const p=parseAdd(raw);if(!p.q)return;UI.sres={loading:true,raw,...p};paintSearch();
+ const qs=fullQuery(p.q);
+ try{const r=await sf(`/cards/search?unique=cards&order=${order||UI.sorder||'edhrec'}&q=`+encodeURIComponent(qs));
+  if(r.object==='error'){UI.sres={...p,raw,qs,cards:[],err:r.details||'No cards found.'};paintSearch();return}
+  UI.sres={...p,raw,qs,cards:(r.data||[]).slice(0,120),total:r.total_cards||0};paintSearch()}
+ catch(e){UI.sres={...p,raw,qs,cards:[],err:/400/.test(e.message)?'Scryfall couldn\'t read that search. Check the syntax (Tips).':e.message}};paintSearch()}
+function paintSearch(){const box=$('sres');if(!box)return;const R=UI.sres;if(!R){box.innerHTML='';box.classList.remove('show');return}box.classList.add('show');
+ const to=R.to||UI.addTo||'main',bn={main:'the deck',side:'the Sideboard',maybe:'Considering'}[to];
+ const head=`<div class="srh"><b>${R.loading?'Searching…':R.err?'Nothing found':`${R.total>R.cards.length?R.cards.length+' of '+R.total:R.cards.length} card${R.cards.length===1?'':'s'}`}</b><code>${esc(R.qs||R.q)}</code><span style="flex:1"></span>
+  <label class="lbl tl2">Sort <select class="sel" id="sord">${[['edhrec','EDHREC rank'],['name','Name'],['cmc','Mana value'],['usd','Price'],['released','Newest']].map(([k,n])=>`<option value="${k}"${(UI.sorder||'edhrec')===k?' selected':''}>${n}</option>`).join('')}</select></label>
+  <span class="sub" style="margin:0">Click to add ${R.qty>1?R.qty+'× ':''}to ${bn}</span><button class="btn sm ghost" data-sclose aria-label="Close results">✕</button></div>`;
+ if(R.loading||R.err){box.innerHTML=head+(R.err?`<p class="sub">${esc(R.err)}</p>`:'');return}
+ const have=new Set(deck.cards.map(e=>e.card?.name));
+ box.innerHTML=head+`<div class="sgrid">${R.cards.map((c,i)=>`<button class="sc${have.has(c.name)?' in':''}" data-sadd="${i}" title="Add ${esc(c.name)}"><img loading="lazy" alt="${esc(c.name)}" src="${esc(img(c)||'')}">${have.has(c.name)?'<span class="qb">in deck</span>':''}<b>+</b></button>`).join('')}</div>`}
 function searchWire(){const q=$('q'),box=$('sugg');let t=0,res=[],on=-1,ask=0;
  const show=()=>{box.innerHTML=res.map((n,k)=>`<button role="option" data-n="${esc(n)}" class="${k===on?'on':''}">${esc(n)}</button>`).join('');box.classList.toggle('show',res.length>0)};
- q.oninput=()=>{clearTimeout(t);const v=q.value.trim();if(v.length<2){res=[];show();return}t=setTimeout(async()=>{const me=++ask;try{const r=await sf('/cards/autocomplete?q='+encodeURIComponent(v));if(me!==ask)return;res=(r.data||[]).slice(0,10);on=res.length?0:-1;show()}catch(e){}},180)};
- q.onkeydown=e=>{if(e.key==='ArrowDown'){on=Math.min(res.length-1,on+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){on=Math.max(0,on-1);show();e.preventDefault()}else if(e.key==='Enter'&&res[on]){addCard(res[on])}else if(e.key==='Escape'){res=[];show()}};
- box.onclick=e=>{const b=e.target.closest('[data-n]');if(b)addCard(b.dataset.n)};
- q.onblur=()=>setTimeout(()=>{box.classList.remove('show')},150)}
-async function addCard(name,to){to=to||UI.addTo||'main';const q=$('q');if(q){q.value='';$('sugg').classList.remove('show')}
- const have=deck.cards.find(e=>e.card&&e.card.name===name&&(e.section===to||(to==='main'&&e.section==='cmdr')));
- if(have){if(/basic/i.test(have.card.type)||/any number of cards named/i.test(have.card.oracle)){have.qty++;toast('Another '+name);change()}else toast(name+' is already there');return}
- try{const c=await sf('/cards/named?exact='+encodeURIComponent(name));if(!c||c.object!=='card'){toast('Scryfall has no card called '+name);return}
-  deck.cards.push({qty:1,asked:name,section:to,card:slim(c)});if(UI.tab==='deck')UI.sel=deck.cards.length-1;toast(`Added ${name}${to==='maybe'?' to Considering':to==='side'?' to the Sideboard':''}`);change();loadTokens()}
+ q.oninput=()=>{clearTimeout(t);const p=parseAdd(q.value);if(p.q.length<2||isSyntax(p.q)){res=[];on=-1;show();$('shint').textContent=isSyntax(p.q)?'Enter to search Scryfall':'';return}$('shint').textContent='';
+  t=setTimeout(async()=>{const me=++ask;try{const r=await sf('/cards/autocomplete?q='+encodeURIComponent(p.q));if(me!==ask)return;res=(r.data||[]).slice(0,10);on=res.length?0:-1;show()}catch(e){}},180)};
+ const pick=n=>{const p=parseAdd(q.value);addCard(n,p.to,p.qty)};
+ q.onkeydown=e=>{if(e.key==='ArrowDown'){on=Math.min(res.length-1,on+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){on=Math.max(0,on-1);show();e.preventDefault()}
+  else if(e.key==='Enter'){e.preventDefault();if(res[on]&&!isSyntax(parseAdd(q.value).q))pick(res[on]);else{res=[];show();runSearch(q.value)}}else if(e.key==='Escape'){res=[];show()}};
+ box.onclick=e=>{const b=e.target.closest('[data-n]');if(b)pick(b.dataset.n)};
+ q.onblur=()=>setTimeout(()=>{box.classList.remove('show')},150);
+ const so=$('sord');if(so)so.onchange=e=>{UI.sorder=e.target.value;runSearch(UI.sres.raw)};
+ $('sLegal').onchange=e=>{deck.sLegal=e.target.checked;saveSoon();if(UI.sres?.raw)runSearch(UI.sres.raw)};
+ $('sCol').onchange=e=>{deck.sColours=e.target.checked;saveSoon();if(UI.sres?.raw)runSearch(UI.sres.raw)}}
+function addEntry(c,name,to,qty){const have=deck.cards.find(e=>e.card&&e.card.name===name&&(e.section===to||(to==='main'&&e.section==='cmdr')));
+ const many=c=>/basic/i.test(c.type||c.type_line||'')||/any number of cards named/i.test(c.oracle||c.oracle_text||'');
+ if(have){if(many(have.card)){have.qty+=qty;toast(`${qty>1?qty+' more':'Another'} ${name}`);change()}else toast(name+' is already there');return}
+ const sc=slim(c);if(qty>1&&!many(sc)&&to!=='maybe'){qty=1;toast('Commander is singleton — added one')}
+ deck.cards.push({qty,asked:name,section:to,card:sc});if(UI.tab==='deck'&&!UI.sres)UI.sel=deck.cards.length-1;toast(`Added ${qty>1?qty+'× ':''}${name}${to==='maybe'?' to Considering':to==='side'?' to the Sideboard':''}`);change();loadTokens()}
+async function addCard(name,to,qty){to=to||UI.addTo||'main';qty=qty||1;const q=$('q');if(q){q.value='';$('sugg').classList.remove('show');const h=$('shint');if(h)h.textContent=''}
+ try{const c=await sf('/cards/named?exact='+encodeURIComponent(name));if(!c||c.object!=='card'){toast('Scryfall has no card called '+name);return}addEntry(c,name,to,qty)}
  catch(e){toast(e.message||'Scryfall lookup failed')}}
+/* ---------- advanced search: a form that writes Scryfall syntax into the box ---------- */
+function advOpen(){let O=$('adv');if(!O){O=document.createElement('div');O.id='adv';O.className='ovl';document.body.appendChild(O)}
+ const ops=id=>`<select class="sel" id="${id}o">${[['=','Equals'],['<','Less than'],['<=','At most'],['>','Greater than'],['>=','At least'],['!=','Not']].map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input class="tagin" id="${id}" inputmode="numeric">`;
+ const cols=id=>`<div class="cks">${'WUBRGC'.split('').map(c=>`<label><input type="checkbox" data-${id}="${c}"><i class="ms ms-${c.toLowerCase()} ms-cost"></i></label>`).join('')}</div>`;
+ O.innerHTML=`<div class="dlg wide" role="dialog" aria-label="Advanced search"><div class="dh"><b>Advanced search</b><button class="btn sm ghost" data-ax aria-label="Close">✕</button></div><div class="advf">
+  <label>Card name</label><input class="tagin" id="aName">
+  <label>Rules text</label><div><input class="tagin" id="aText" placeholder='e.g. draw a card'><small class="sub">Matched as a phrase. Use ~ for the card's own name.</small></div>
+  <label>Type</label><input class="tagin" id="aType" placeholder="e.g. creature elf, or legendary artifact">
+  <label>Colours</label><div>${cols('col')}<select class="sel" id="aColM"><option value=":">Has all selected</option><option value="=">Exactly these</option><option value="<=">At most these</option></select></div>
+  <label>Colour identity</label><div>${cols('ci')}<small class="sub">Fits within the selected colours.</small></div>
+  <label>Mana value</label><div class="opr">${ops('aMv')}</div>
+  <label>Mana cost</label><input class="tagin" id="aCost" placeholder="e.g. {2}{G}">
+  <label>Power</label><div class="opr">${ops('aPow')}</div>
+  <label>Toughness</label><div class="opr">${ops('aTou')}</div>
+  <label>Loyalty</label><div class="opr">${ops('aLoy')}</div>
+  <label>Set code</label><input class="tagin" id="aSet" placeholder="e.g. neo, lea, ltr">
+  <label>Rarity</label><select class="sel" id="aRar"><option value="">Any</option><option value="c">Common</option><option value="u">Uncommon</option><option value="r">Rare</option><option value="m">Mythic</option></select>
+  <label>Game Changer</label><select class="sel" id="aGc"><option value="">Either</option><option value="is:gamechanger">Only Game Changers</option><option value="-is:gamechanger">No Game Changers</option></select>
+ </div><p class="sub" style="margin:12px 0 0">Your search turns into Scryfall syntax in the box, so you can learn it as you go.</p>
+ <div class="df"><button class="btn ghost" data-ax>Cancel</button><button class="btn go" data-ago>Search</button></div></div>`;
+ O.classList.add('show');$('aName').focus();
+ O.onclick=e=>{if(e.target===O||e.target.closest('[data-ax]')){O.classList.remove('show');return}if(!e.target.closest('[data-ago]'))return;
+  const v=id=>$(id).value.trim(),qw=t=>/\s/.test(t)?`"${t}"`:t,parts=[];
+  if(v('aName'))parts.push(v('aName').split(/\s+/).map(w=>w).join(' '));
+  if(v('aText')){const t=v('aText').replace(/^"|"$/g,'');parts.push('o:'+qw(t))}
+  if(v('aType'))v('aType').split(/\s+/).forEach(w=>parts.push('t:'+w));
+  const col=[...O.querySelectorAll('[data-col]:checked')].map(i=>i.dataset.col).join('');if(col)parts.push('c'+$('aColM').value+col.toLowerCase());
+  const ci=[...O.querySelectorAll('[data-ci]:checked')].map(i=>i.dataset.ci).join('');if(ci)parts.push('id<='+ci.toLowerCase());
+  for(const[id,k]of[['aMv','mv'],['aPow','pow'],['aTou','tou'],['aLoy','loy']])if(v(id))parts.push(k+$(id+'o').value+v(id));
+  if(v('aCost'))parts.push('m:'+v('aCost').replace(/\s+/g,''));if(v('aSet'))parts.push('s:'+v('aSet'));if(v('aRar'))parts.push('r:'+v('aRar'));if(v('aGc'))parts.push(v('aGc'));
+  if(!parts.length){toast('Fill in at least one field');return}
+  const q=parts.join(' ');O.classList.remove('show');const box=$('q');box.value=q;runSearch(q)};
+ O.onkeydown=e=>{if(e.key==='Escape')O.classList.remove('show');if(e.key==='Enter'&&e.target.tagName==='INPUT')O.querySelector('[data-ago]').click()}}
+function tipsOpen(){let O=$('tips');if(!O){O=document.createElement('div');O.id='tips';O.className='ovl';document.body.appendChild(O)}
+ O.innerHTML=`<div class="dlg" role="dialog" aria-label="Search tips"><div class="dh"><b>Search tips</b><button class="btn sm ghost" data-tx aria-label="Close">✕</button></div><div class="tipb">
+  <h4>Scryfall search syntax works here</h4><p>Type a name to get suggestions, or a search like <code>t:creature o:"draw a card" mv&lt;=2</code> and press Enter for a grid of matches. <a href="https://scryfall.com/docs/syntax" target="_blank" rel="noopener">Scryfall's syntax guide</a> has everything.</p>
+  <p>A few useful ones: <code>t:</code> type, <code>o:</code> rules text, <code>mv&lt;=3</code> mana value, <code>c:bg</code> colours, <code>id&lt;=bg</code> fits a Golgari deck, <code>is:gamechanger</code>, <code>otag:ramp</code> (Scryfall's own card tags), <code>-</code> in front to exclude.</p>
+  <h4>Add straight to a board</h4><p>Start with <code>sb:</code>, <code>side:</code> or <code>sideboard:</code> for the Sideboard, or <code>maybe:</code>, <code>consider:</code> or <code>considering:</code> for Considering. Example: <code>maybe: Rhystic Study</code>.</p>
+  <h4>Add with a quantity</h4><p>A number first adds that many: <code>12 Forest</code>. Commander is singleton, so this only stacks for basics and "any number" cards.</p>
+  <h4>Filters</h4><p>"Commander-legal only" adds <code>f:commander</code> for you, and "In my colours" adds your commander's colour identity. Write your own <code>f:</code> or <code>id:</code> to override them.</p></div>
+  <div class="df"><span></span><button class="btn go" data-tx>Close</button></div></div>`;
+ O.classList.add('show');O.onclick=e=>{if(e.target===O||e.target.closest('[data-tx]'))O.classList.remove('show')};O.onkeydown=e=>{if(e.key==='Escape')O.classList.remove('show')}}
 // Moxfield-style list: sections as headings, tags as #deck and #!global hashtags
 function exportText(){const tagStr=e=>{const t=tagsOf(e);return[...t.deck.map(x=>' #'+x.replace(/\s+/g,'_')),...t.global.map(x=>' #!'+x.replace(/\s+/g,'_'))].join('')};
  const L=e=>`${e.qty} ${e.card?e.card.name+` (${e.card.set.toUpperCase()}) ${e.card.num}`:e.asked}${tagStr(e)}`,part=(h,sec)=>{const es=deck.cards.filter(e=>e.section===sec);return es.length?`${h}\n${es.map(L).join('\n')}`:''};
