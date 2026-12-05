@@ -10,6 +10,7 @@ on:
         required: false
         default: "v0.138.0"
   schedule:
+
     - cron: "17 9 * * 1"
 
 permissions:
@@ -107,6 +108,7 @@ jobs:
       - name: Generate the card database
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
+
         run: ./scripts/gen-card-data.sh
 
       - name: Build the engine (WebAssembly, release)
@@ -145,8 +147,16 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          S=site/tools/build_tokens.py; [ -f "$S" ] || S=site/build_tokens.py
-          python3 "$S" engine-out/card-data.json engine-out/tokens.json
+          # Normal deploys reuse the token art already on the live site (seconds).
+          # The full Scryfall lookup (~7 min) only runs on the weekly build,
+          # a manual run, or when there is no copy yet.
+          if [ "${{ github.event_name }}" = "push" ] && \
+             curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/engine/tokens.json" -o engine-out/tokens.json; then
+            echo "Reused token art from the live site"
+          else
+            S=site/tools/build_tokens.py; [ -f "$S" ] || S=site/build_tokens.py
+            python3 -u "$S" engine-out/card-data.json engine-out/tokens.json
+          fi
           ls -la engine-out/tokens.json
 
       - name: Publish engine copy to the engine-build branch
