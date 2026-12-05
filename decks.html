@@ -621,6 +621,12 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .gridv.compact .flip svg{width:11px;height:11px}.gridv.compact .tl:hover .flip{opacity:1}
 /* prices start at the left edge of their button */
 .pv{justify-content:flex-start!important;padding-left:2px}
+
+/* --- v21 --- */
+.foilic{filter:none;shape-rendering:geometricPrecision}
+.qb .foilic{width:12px;height:12px;margin-right:3px;vertical-align:-2px}
+/* compact grid: flip button sits in the centre of the name strip */
+.gridv.compact .flip{left:50%!important;right:auto!important;top:3px!important;transform:translateX(-50%)!important}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1086,7 +1092,7 @@ function ckBuy(es){navigator.clipboard.writeText(es.filter(e=>e.card).map(e=>`${
 
 /* ---------- right-click menu (and the ⋮ button on touch) ---------- */
 const SRC='<span class="srcb" aria-label="TCGplayer">TCG</span>';
-const FOILIC='<svg class="foilic" viewBox="0 0 24 24" aria-label="Foil" role="img"><path d="M12 1.5C12.7 7.6 16.4 11.3 22.5 12 16.4 12.7 12.7 16.4 12 22.5 11.3 16.4 7.6 12.7 1.5 12 7.6 11.3 11.3 7.6 12 1.5Z" fill="url(#foilg)"/></svg>';
+const FOILIC='<svg class="foilic" viewBox="0 0 24 24" aria-label="Foil" role="img"><path d="M12 2C12.9 8 16 11.1 22 12 16 12.9 12.9 16 12 22 11.1 16 8 12.9 2 12 8 11.1 11.1 8 12 2Z" fill="url(#foilg)"/></svg>';
 const FLIPSVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg>';
 let CTX=null;
 function ctxShow(x,y,model){CTX=model;let M=$('ctx');if(!M){M=document.createElement('div');M.id='ctx';M.className='ctx';M.setAttribute('role','menu');document.body.appendChild(M)}
