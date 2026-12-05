@@ -343,6 +343,34 @@ button.bau{cursor:pointer;font:inherit}.baus.sm .bau.add{padding:2px 8px;font-si
 #ana>.sec.shut>h2::before{transform:none}#ana>.sec.shut>:not(h2){display:none}#ana>.sec.shut{padding-top:16px;padding-bottom:16px}
 .scanb{display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:start}.scanb .shot{width:100%;border-radius:10px;max-height:240px;object-fit:cover}
 .scanr{display:flex;flex-direction:column;gap:12px}.scanr>div{display:grid;grid-template-columns:70px 1fr;gap:4px 12px;align-items:center}.scanr img{width:70px;border-radius:5px;grid-row:1/3}.scanr span{display:flex;gap:6px;flex-wrap:wrap}
+
+/* --- v8: polish --- */
+.pips{display:inline-flex;align-items:center;gap:5px}.pips .ms{font-size:16px;margin:0}
+.dk .dkf .pips .ms{font-size:15px}
+.dots{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;background:rgba(14,12,23,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.16);color:#f3effb;box-shadow:0 3px 10px rgba(0,0,0,.45);top:7px;right:7px}
+.dots:hover{background:rgba(124,92,255,.9);border-color:transparent}.dots svg{display:block}
+.gridv.compact .dots{top:2px;right:auto;left:4px;width:24px;height:24px}.gridv.compact .dots svg{width:13px;height:13px}
+.flip{top:34%!important;bottom:auto!important;width:36px;height:36px;background:rgba(124,92,255,.88);backdrop-filter:blur(4px)}
+.gridv.compact .flip{top:30%!important;width:30px;height:30px;opacity:0}.gridv.compact .tl:hover .flip{opacity:1}
+.flip.big{top:34%!important;width:44px;height:44px}
+/* the side panel scrolls instead of squeezing what's in it */
+.side>*{flex-shrink:0}
+/* scroll areas keep the wheel to themselves instead of moving the page */
+.side,.sres,.body.split #list,.sgrid,.thl,.advg,.tipb,.ctx,.sugg,.clist,.more .menu,.pedit .pmd,.ptxt,.shlist,.cpanel{overscroll-behavior:contain}
+.ctx{max-height:80vh;overflow:auto}
+.dlh{max-width:1360px;margin:0 auto;padding:6px 32px 8px}.dlh h2{font-family:var(--disp);font-size:20px;font-weight:600;margin:0;display:flex;align-items:baseline;gap:10px;cursor:pointer;user-select:none}
+.dlh h2::before{content:'»';color:var(--faint);font-size:.8em;display:inline-block;transform:rotate(90deg);transition:transform .15s}.dlh.shut h2::before{transform:none}
+.dlh h2 span{font:500 13px var(--mono);color:var(--faint)}.body.gone{display:none}
+.combo{position:relative}.cbtn{width:100%;text-align:left;cursor:pointer}
+.cpanel{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);background:#13111c;border:1px solid var(--edge);border-radius:10px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.cpanel .tagin{width:100%;box-sizing:border-box;margin-bottom:6px}
+.clist{max-height:240px;overflow:auto;display:flex;flex-direction:column}
+.clist button{display:flex;justify-content:space-between;gap:10px;background:none;border:0;color:var(--ink);font:inherit;font-size:13.5px;text-align:left;padding:7px 8px;border-radius:6px;cursor:pointer}
+.clist button:hover,.clist button:focus{background:rgba(255,255,255,.07);outline:none}.clist small{color:var(--faint);font:500 11px var(--mono)}
+.advg{overflow:visible}.dlg.wide{overflow:auto}
+.libtools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 18px}.libtools .search{flex:1;min-width:240px;display:flex;align-items:center;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:0 14px}
+.libtools .search input{flex:1;background:none;border:0;color:var(--ink);font:inherit;padding:11px 0;outline:none}
+.cbtn{background:var(--panel2,#14161c)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px}
 </style>
 </head>
 <body>
@@ -464,19 +492,27 @@ async function refreshCards(d){const need=d.cards.filter(e=>e.card&&(e.card.mc==
 function route(){flushSave();const sh=location.hash.match(/^#share=(.+)$/);if(sh){sharedDeck(sh[1]);return}const m=location.hash.match(/^#d=(.+)$/);if(m){const d=load().find(x=>x.id===decodeURIComponent(m[1]));if(d){openDeck(d);return}}deck=null;library()}
 addEventListener('hashchange',route);
 /* ---------- library ---------- */
+const LIB={q:'',sort:'recent',br:''};
+function libList(all){const q=LIB.q.toLowerCase().trim();let L=all.filter(d=>{if(LIB.br&&String(d.bracket||'')!==LIB.br)return false;if(!q)return true;
+  const cm=d.cards.filter(e=>e.section==='cmdr'&&e.card).map(e=>e.card.name).join(' ');return(d.name+' '+cm+' '+(d.themes||[]).join(' ')).toLowerCase().includes(q)});
+ const ci=d=>[...new Set(d.cards.filter(e=>e.section==='cmdr'&&e.card).flatMap(e=>e.card.ci))].map(c=>'WUBRG'.indexOf(c)).sort().join(''),price=d=>d.cards.filter(e=>e.section==='main'||e.section==='cmdr').reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0);
+ const by={name:(a,b)=>a.name.localeCompare(b.name),bracket:(a,b)=>(b.bracket||0)-(a.bracket||0),colour:(a,b)=>ci(a).length-ci(b).length||ci(a).localeCompare(ci(b)),price:(a,b)=>price(b)-price(a)};
+ return by[LIB.sort]?L.slice().sort(by[LIB.sort]):L}
 function library(){document.title='Decks · Noctem Table';const all=load();
  $('app').innerHTML=`<div class="wrap"><div class="libhead"><div><div class="lbl">Your decks · ${all.length}</div><h1>Decks</h1></div>
   <button class="btn" id="mkEmpty">Start an empty deck</button><button class="btn go" id="mkNew">Import a list</button></div>
+  ${all.length>1?`<div class="libtools"><label class="search"><input id="libQ" placeholder="Search your decks — name, commander or theme" value="${esc(LIB.q)}" aria-label="Search your decks"></label><label class="lbl tl2">Sort <select class="sel" id="libSort">${[['recent','Recently edited'],['name','Name'],['bracket','Bracket'],['colour','Colours'],['price','Price']].map(([k,n])=>`<option value="${k}"${LIB.sort===k?' selected':''}>${n}</option>`).join('')}</select></label><label class="lbl tl2">Bracket <select class="sel" id="libBr"><option value="">Any</option>${[1,2,3,4,5].map(b=>`<option value="${b}"${LIB.br==b?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label></div>`:''}
   <div class="newbox${all.length?'':' show'}" id="newbox"><div class="lbl" style="margin-bottom:8px">Paste a decklist</div>
   <textarea id="paste" spellcheck="false" placeholder="1 Sol Ring&#10;1 Demonic Tutor&#10;...&#10;&#10;1 Witherbloom, the Balancer"></textarea>
   <p style="color:var(--mute);font-size:13px;margin:8px 0 12px">Moxfield, Archidekt and MTG Arena exports all work. The commander is the line under a "Commander" heading, or the last short block after a blank line.</p>
   <div style="display:flex;gap:10px"><button class="btn go" id="imp">Import</button><button class="btn ghost" id="impX">Cancel</button></div><div class="prog" id="prog"><i></i></div></div>
-  ${all.length?`<div class="decks">${all.map(d=>{const cm=d.cards.filter(e=>e.section==='cmdr'&&e.card),art=d.art||cm[0]?.card.art||'',ci=[...new Set(cm.flatMap(e=>e.card.ci))],n=d.cards.filter(e=>e.section==='main'||e.section==='cmdr').reduce((a,e)=>a+e.qty,0);
+  ${all.length?`<div class="decks">${libList(all).map(d=>{const cm=d.cards.filter(e=>e.section==='cmdr'&&e.card),art=d.art||cm[0]?.card.art||'',ci=[...new Set(cm.flatMap(e=>e.card.ci))],n=d.cards.filter(e=>e.section==='main'||e.section==='cmdr').reduce((a,e)=>a+e.qty,0);
    return `<a class="dk" href="#d=${encodeURIComponent(d.id)}"><div class="art" style="background-image:url('${esc(art)}')">${d.primer?'<span class="pbadge">Primer</span>':''}</div><div class="bd"><b>${esc(d.name)}</b><small>${esc(cm.map(e=>e.card.name).join(' & ')||'No commander yet')}</small>
    ${d.themes?.length?`<div class="baus sm">${d.themes.slice(0,3).map(pill).join('')}${d.themes.length>3?`<span class="bau">+${d.themes.length-3}</span>`:''}</div>`:''}
-   <div class="dkf"><span>${[...'WUBRG'].filter(c=>ci.includes(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost"></i>`).join('')||''}</span><span class="mono">${n} cards</span>${d.bracket?`<span>Bracket ${d.bracket}</span>`:''}<span style="margin-left:auto">${new Date(d.at||0).toLocaleDateString()}</span></div></div></a>`}).join('')}</div>`
+   <div class="dkf"><span class="pips">${[...'WUBRG'].filter(c=>ci.includes(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost"></i>`).join('')||''}</span><span class="mono">${n} cards</span>${d.bracket?`<span>Bracket ${d.bracket}</span>`:''}<span style="margin-left:auto">${new Date(d.at||0).toLocaleDateString()}</span></div></div></a>`}).join('')}</div>`
   :`<div class="empty">No decks yet. Paste a list above, or start an empty deck and search for cards.</div>`}</div>`;
  $('mkNew').onclick=()=>{$('newbox').classList.add('show');$('paste').focus()};
+ const lq=$('libQ');if(lq){lq.oninput=()=>{LIB.q=lq.value;const p=lq.selectionStart;library();const n=$('libQ');n.focus();n.setSelectionRange(p,p)};$('libSort').onchange=e=>{LIB.sort=e.target.value;library()};$('libBr').onchange=e=>{LIB.br=e.target.value;library()}}
  $('impX').onclick=()=>$('newbox').classList.remove('show');
  $('mkEmpty').onclick=()=>{const d={id:'d'+Date.now(),name:'New deck',cards:[],at:Date.now()};const all=load();all.unshift(d);store(all);location.hash='d='+d.id};
  $('imp').onclick=async()=>{const items=parse($('paste').value).filter(i=>i.name);if(!items.length){toast('Paste a list first');return}
@@ -570,7 +606,7 @@ function cardName(e){return e.card?e.card.name:e.asked}
 const GCMARK='<svg class="gcm" width="12" height="12" viewBox="0 0 24 24" aria-label="Game Changer" role="img"><path d="M6 3h12l4 6-10 12L2 9z" fill="#f0b35a"/><path d="M2 9h20M8 3l4 18M16 3l-4 18" stroke="#7a4f12" stroke-width="1.2" fill="none"/></svg>';
 function chipsHTML(e){if(deck.showTags===false)return'';const t=tagsOf(e);const h=[...t.deck.map(x=>`<span class="tg d">${esc(x)}</span>`),...t.global.map(x=>`<span class="tg g">${esc(x)}</span>`)].join('');return h?`<span class="tgs">${h}</span>`:''}
 function rowHTML(x){const e=x.e;return `<button class="rw${UI.sel===x.i?' sel':''}" data-i="${x.i}"><span class="q">${e.qty}</span><span class="n">${esc(cardName(e))}</span>${e.card?.gc?GCMARK:''}${deck.showPrice?`<span class="pz">${e.card?.usd?money(e.card.usd*e.qty):'—'}</span>`:''}<span class="mc">${e.card?manaHTML(e.card.mc):''}</span>${chipsHTML(e)}</button>`}
-function tileHTML(x){const e=x.e,fl=e.card?.back&&UI.flip.has(x.i);return `<button class="tl${UI.sel===x.i?' sel':''}" data-i="${x.i}" aria-label="${esc(cardName(e))}">${e.card?`<img loading="lazy" alt="" src="${esc(fl?e.card.back:e.card.img)}">`:`<span class="miss">${esc(e.asked)}<br>not found</span>`}${e.qty>1?`<span class="qb">${e.qty}</span>`:''}${e.card?.gc?`<span class="gcb">${GCMARK}</span>`:''}${e.card?.back?`<span class="flip" data-flip="${x.i}" role="button" aria-label="Flip ${esc(cardName(e))}" title="Flip card">${FLIPSVG}</span>`:''}<span class="dots" data-dctx="${x.i}" role="button" aria-label="More options for ${esc(cardName(e))}">⋮</span></button>`}
+function tileHTML(x){const e=x.e,fl=e.card?.back&&UI.flip.has(x.i);return `<button class="tl${UI.sel===x.i?' sel':''}" data-i="${x.i}" aria-label="${esc(cardName(e))}">${e.card?`<img loading="lazy" alt="" src="${esc(fl?e.card.back:e.card.img)}">`:`<span class="miss">${esc(e.asked)}<br>not found</span>`}${e.qty>1?`<span class="qb">${e.qty}</span>`:''}${e.card?.gc?`<span class="gcb">${GCMARK}</span>`:''}${e.card?.back?`<span class="flip" data-flip="${x.i}" role="button" aria-label="Flip ${esc(cardName(e))}" title="Flip card">${FLIPSVG}</span>`:''}<span class="dots" data-dctx="${x.i}" role="button" aria-label="More options for ${esc(cardName(e))}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></span></button>`}
 function groupHTML(g,head){const body=UI.view==='text'?g.items.map(rowHTML).join(''):UI.view==='stacks'?`<div class="stk">${g.items.map(tileHTML).join('')}</div>`:`<div class="tiles">${g.items.map(tileHTML).join('')}</div>`;return `<div class="grp">${head}${body}</div>`}
 function headHTML(k,n){const ic=UI.group==='type'&&TYPEICON[k]?`<i class="ms ${TYPEICON[k]}" aria-hidden="true"></i>`:'';return `<div class="gh"><button class="ghb" data-gmenu="${esc(k)}" aria-haspopup="menu">${ic}${esc(k)} <span>(${n})</span><i class="car">▾</i></button></div>`}
 function listHTML(){const gs=groups(),side=deck.cards.map((e,i)=>({e,i})).filter(x=>x.e.section==='side'),maybe=deck.cards.map((e,i)=>({e,i})).filter(x=>x.e.section==='maybe');
@@ -802,7 +838,7 @@ document.addEventListener('contextmenu',e=>{if(!deck)return;const sc=e.target.cl
  else if(rc){e.preventDefault();const n=rc.querySelector('[data-addrec]').dataset.addrec;ctxShow(e.clientX,e.clientY,{kind:'n',card:{name:n}})}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')ctxHide()});
 document.addEventListener('click',e=>{document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open')})});
-addEventListener('scroll',()=>ctxHide(),{passive:true,capture:true});
+addEventListener('scroll',e=>{if(!(e.target.closest&&e.target.closest('#ctx')))ctxHide()},{passive:true,capture:true});
 async function ctxAct(k){const m=CTX;ctxHide();if(!m)return;
  if(m.kind==='s'||m.kind==='n'){let c=m.card;const n=dedupe(c.name);
   if(k==='copy'){navigator.clipboard.writeText(n).then(()=>toast('Copied '+n));return}
@@ -821,7 +857,8 @@ async function ctxAct(k){const m=CTX;ctxHide();if(!m)return;
 /* ---------- collapsible page sections, remembered ---------- */
 const SHUT=new Set((()=>{try{return JSON.parse(localStorage.getItem('tt.shut')||'[]')}catch{return[]}})());
 function applyShut(){document.querySelectorAll('#ana > .sec').forEach(sec=>{const h=sec.querySelector('h2');if(!h)return;const k=sec.dataset.sec||h.textContent.trim();sec.dataset.sec=k;sec.classList.toggle('shut',SHUT.has(k));h.setAttribute('role','button');h.setAttribute('tabindex','0');h.setAttribute('aria-expanded',!SHUT.has(k))})}
-document.addEventListener('click',e=>{const h=e.target.closest('#ana > .sec > h2');if(!h)return;const sec=h.parentElement,k=sec.dataset.sec;SHUT.has(k)?SHUT.delete(k):SHUT.add(k);try{localStorage.setItem('tt.shut',JSON.stringify([...SHUT]))}catch{}applyShut()});
+document.addEventListener('click',e=>{const dl=e.target.closest('[data-shut]');if(dl){const k=dl.dataset.shut;SHUT.has(k)?SHUT.delete(k):SHUT.add(k);try{localStorage.setItem('tt.shut',JSON.stringify([...SHUT]))}catch{}const y=scrollY;render();scrollTo(0,y);return}
+ const h=e.target.closest('#ana > .sec > h2');if(!h)return;const sec=h.parentElement,k=sec.dataset.sec;SHUT.has(k)?SHUT.delete(k):SHUT.add(k);try{localStorage.setItem('tt.shut',JSON.stringify([...SHUT]))}catch{}applyShut()});
 
 /* ---------- scan a card with the camera ----------
    The photo is read in the browser (Tesseract, loaded only when first used), and each line
@@ -851,7 +888,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
   <div class="meta"><div class="lbl">Deck · Bracket ${S.bracket} ${BRK[S.bracket]}${S.cm.length?'':' · no commander yet'}</div>
   <input class="dname" id="dname" value="${esc(deck.name)}" aria-label="Deck name">
-  <div class="chips"><span>${esc(cm.map(e=>e.card.name).join(' & ')||'Choose a commander')}</span><span>${[...'WUBRG'].filter(c=>S.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost" style="font-size:16px"></i>`).join(' ')}</span>
+  <div class="chips"><span>${esc(cm.map(e=>e.card.name).join(' & ')||'Choose a commander')}</span><span class="pips">${[...'WUBRG'].filter(c=>S.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost"></i>`).join('')}</span>
    <span class="chip${S.total!==100?' warn':''}"><b class="mono">${S.total}</b> cards</span><span class="chip"><b class="mono">${S.avg.toFixed(2)}</b> avg mana value</span>
    <label class="chip">Bracket <select class="sel" id="brk" style="padding:1px 4px;border:0;background:none">${[1,2,3,4,5].map(b=>`<option value="${b}"${b===S.bracket?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label></div>
   <div class="baus sm">${(deck.themes||[]).slice(0,4).map(pill).join('')}${(deck.themes||[]).length>4?`<button class="bau" data-themes title="${esc(deck.themes.slice(4).join(', '))}">+${deck.themes.length-4}</button>`:''}<button class="bau add" data-themes title="Click to add themes" aria-label="Add themes">${deck.themes?.length?'+':'+ Add themes'}</button></div></div>
@@ -865,7 +902,8 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
   <label class="lbl tl2">Sort <select class="sel" id="srt">${[['mv','Mana value'],['name','Name'],['color','Colour'],['rarity','Rarity'],['price','Price']].map(([k,n])=>`<option value="${k}"${UI.sort===k?' selected':''}>${n}</option>`).join('')}</select></label>
   <details class="more"><summary class="btn sm ghost">View options</summary><div class="menu"><label><input type="checkbox" id="optPrice"${deck.showPrice?' checked':''}> Show prices in the list</label><label><input type="checkbox" id="optShow"${deck.showTags===false?'':' checked'}> Show tags in the list</label><label><input type="checkbox" id="optAuto"${deck.autoTags===false?'':' checked'}> Auto tags from card text</label></div></details>
   ${UI.filter?`<button class="chip" data-clear style="cursor:pointer">${esc(ROLES.find(r=>r.k===UI.filter)?.n||'Lands')} only · show all</button>`:''}</div>
- <div class="body${UI.sres?' split':''}" id="body"><aside class="side" id="side">${sideHTML()}</aside><div class="sres" id="sres"></div><div class="main" id="list">${listHTML()}</div></div>
+ <div class="dlh${SHUT.has('decklist')?' shut':''}"><h2 data-shut="decklist" role="button" tabindex="0" aria-expanded="${!SHUT.has('decklist')}">Deck list <span>${S.total} cards</span></h2></div>
+ <div class="body${UI.sres?' split':''}${SHUT.has('decklist')?' gone':''}" id="body"><aside class="side" id="side">${sideHTML()}</aside><div class="sres" id="sres"></div><div class="main" id="list">${listHTML()}</div></div>
  <div class="bar"><div class="in"><span><b>${S.total}</b> cards</span>${footHTML(S)}<span class="fprice" title="TCGplayer market prices via Scryfall">${money(S.main.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0))}</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px">${GCMARK}Game Changers <b style="color:${S.gc.length>GC_LIMIT[S.bracket]?'var(--amber)':'var(--ink)'}">${S.gc.length}</b></span></div></div>
  <div class="ana" id="ana">${analysisHTML(S)}
  ${pricesHTML()}<section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
@@ -964,7 +1002,7 @@ function paintSearch(){const box=$('sres');if(!box)return;const R=UI.sres;$('bod
   <button class="btn sm ghost" data-sclose aria-label="Close results">✕</button></div><p class="sub" style="margin:0 0 10px">Click to add ${R.qty>1?R.qty+'× ':''}to ${bn}. Right-click for more.</p>`;
  if(R.loading||R.err){box.innerHTML=head+(R.err?`<p class="sub">${esc(R.err)}</p>`:'');return}
  const have=new Set(deck.cards.map(e=>e.card?.name));
- box.innerHTML=head+`<div class="sgrid">${R.cards.map((c,i)=>`<div class="sc${have.has(dedupe(c.name))?' in':''}"><button class="sa" data-sadd="${i}" title="Add ${esc(c.name)}"><img loading="lazy" alt="${esc(c.name)}" src="${esc(img(c)||'')}"></button>${have.has(dedupe(c.name))?'<span class="qb">in deck</span>':''}<button class="dots" data-sctx="${i}" aria-label="More options for ${esc(c.name)}">⋮</button><b aria-hidden="true">+</b>${c.prices?.usd?`<span class="pr">$${(+c.prices.usd).toFixed(2)}</span>`:''}</div>`).join('')}</div>`}
+ box.innerHTML=head+`<div class="sgrid">${R.cards.map((c,i)=>`<div class="sc${have.has(dedupe(c.name))?' in':''}"><button class="sa" data-sadd="${i}" title="Add ${esc(c.name)}"><img loading="lazy" alt="${esc(c.name)}" src="${esc(img(c)||'')}"></button>${have.has(dedupe(c.name))?'<span class="qb">in deck</span>':''}<button class="dots" data-sctx="${i}" aria-label="More options for ${esc(c.name)}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></button><b aria-hidden="true">+</b>${c.prices?.usd?`<span class="pr">$${(+c.prices.usd).toFixed(2)}</span>`:''}</div>`).join('')}</div>`}
 function searchWire(){const q=$('q'),box=$('sugg');let t=0,res=[],on=-1,ask=0;
  const show=()=>{box.innerHTML=res.map((n,k)=>`<button role="option" data-n="${esc(n)}" class="${k===on?'on':''}">${esc(n)}</button>`).join('');box.classList.toggle('show',res.length>0)};
  q.oninput=()=>{clearTimeout(t);const p=parseAdd(q.value);if(p.q.length<2||isSyntax(p.q)){res=[];on=-1;show();$('shint').textContent=isSyntax(p.q)?'Enter to search Scryfall':'';return}$('shint').textContent='';
@@ -1001,13 +1039,19 @@ function advOpen(){let O=$('adv');if(!O){O=document.createElement('div');O.id='a
   <div class="fld"><span>Colour identity <small>fits within</small></span>${cols('ci')}</div>
   <div class="nums w2">${num('aMv','Mana value')}${num('aPow','Power')}${num('aTou','Toughness')}${num('aLoy','Loyalty')}</div>
   <div class="fld"><span>Mana cost</span><input class="tagin" id="aCost" placeholder="{2}{G}"></div>
-  <div class="fld"><span>Set</span><input class="tagin" id="aSet" list="setList" placeholder="Any set — type to find one"><datalist id="setList"></datalist></div>
+  <div class="fld"><span>Set</span><div class="combo" id="setCombo"><button type="button" class="sel cbtn" id="aSetBtn" aria-haspopup="listbox" aria-expanded="false">Any set</button><input type="hidden" id="aSet" value=""><div class="cpanel" id="setPanel" hidden><input class="tagin" id="setQ" placeholder="Search set / expansion" aria-label="Search sets" autocomplete="off"><div class="clist" id="setList" role="listbox"></div></div></div></div>
   <div class="fld"><span>Rarity</span><select class="sel" id="aRar"><option value="">Any</option><option value="c">Common</option><option value="u">Uncommon</option><option value="r">Rare</option><option value="m">Mythic</option></select></div>
   <div class="fld"><span>Game Changers</span><select class="sel" id="aGc"><option value="">Either</option><option value="is:gamechanger">Only Game Changers</option><option value="-is:gamechanger">None</option></select></div>
  </div><div class="df"><span class="sub" style="margin:0">Turns into Scryfall syntax in the box.</span><span><button class="btn ghost" data-ax>Cancel</button> <button class="btn go" data-ago>Search</button></span></div></div>`;
- loadSets().then(list=>{const dl=$('setList');if(dl)dl.innerHTML=list.map(x=>`<option value="${esc(x.name)} (${esc(x.code)})"></option>`).join('')});
+ let SETS=[];const paintSets=()=>{const v=($('setQ')?.value||'').toLowerCase().trim(),L=$('setList');if(!L)return;const hit=SETS.filter(x=>!v||x.name.toLowerCase().includes(v)||x.code===v).slice(0,200);
+  L.innerHTML=(v?'':'<button type="button" role="option" data-set="">Any set</button>')+hit.map(x=>`<button type="button" role="option" data-set="${esc(x.code)}"><span>${esc(x.name)}</span><small>${esc(x.code.toUpperCase())}</small></button>`).join('')+(hit.length?'':'<p class="sub" style="padding:8px">No set matches.</p>')};
+ loadSets().then(list=>{SETS=list.slice().sort((a,b)=>a.name.localeCompare(b.name));paintSets()});
+ const panel=()=>$('setPanel'),openSets=on=>{panel().hidden=!on;$('aSetBtn').setAttribute('aria-expanded',on);if(on){$('setQ').value='';paintSets();$('setQ').focus()}};
+ $('aSetBtn').onclick=e=>{e.stopPropagation();openSets(panel().hidden)};$('setQ').oninput=paintSets;
+ $('setList').onclick=e=>{const b=e.target.closest('[data-set]');if(!b)return;e.stopPropagation();$('aSet').value=b.dataset.set;$('aSetBtn').textContent=b.dataset.set?b.querySelector('span').textContent:'Any set';openSets(false)};
+ $('setQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('setList').querySelector('[data-set]:not([data-set=""])')?.click()}if(e.key==='Escape'){e.stopPropagation();openSets(false)}};
  O.classList.add('show');$('aName').focus();
- O.onclick=e=>{if(e.target===O||e.target.closest('[data-ax]')){O.classList.remove('show');return}if(!e.target.closest('[data-ago]'))return;
+ O.onclick=e=>{if(!e.target.closest('#setCombo')&&$('setPanel'))$('setPanel').hidden=true;if(e.target===O||e.target.closest('[data-ax]')){O.classList.remove('show');return}if(!e.target.closest('[data-ago]'))return;
   const v=id=>$(id).value.trim(),qw=t=>/\s/.test(t)?`"${t}"`:t,parts=[];
   if(v('aName'))parts.push(v('aName').split(/\s+/).map(w=>w).join(' '));
   if(v('aText')){const t=v('aText').replace(/^"|"$/g,'');parts.push('o:'+qw(t))}
@@ -1015,7 +1059,7 @@ function advOpen(){let O=$('adv');if(!O){O=document.createElement('div');O.id='a
   const col=[...O.querySelectorAll('[data-col]:checked')].map(i=>i.dataset.col).join('');if(col)parts.push('c'+$('aColM').value+col.toLowerCase());
   const ci=[...O.querySelectorAll('[data-ci]:checked')].map(i=>i.dataset.ci).join('');if(ci)parts.push('id<='+ci.toLowerCase());
   for(const[id,k]of[['aMv','mv'],['aPow','pow'],['aTou','tou'],['aLoy','loy']])if(v(id))parts.push(k+$(id+'o').value+v(id));
-  if(v('aCost'))parts.push('m:'+v('aCost').replace(/\s+/g,''));if(v('aSet')){const m=v('aSet').match(/\(([a-z0-9]+)\)\s*$/i);parts.push('s:'+(m?m[1]:v('aSet')).toLowerCase())}if(v('aRar'))parts.push('r:'+v('aRar'));if(v('aGc'))parts.push(v('aGc'));
+  if(v('aCost'))parts.push('m:'+v('aCost').replace(/\s+/g,''));if(v('aSet'))parts.push('s:'+v('aSet'));if(v('aRar'))parts.push('r:'+v('aRar'));if(v('aGc'))parts.push(v('aGc'));
   if(!parts.length){toast('Fill in at least one field');return}
   const q=parts.join(' ');O.classList.remove('show');const box=$('q');box.value=q;runSearch(q)};
  O.onkeydown=e=>{if(e.key==='Escape')O.classList.remove('show');if(e.key==='Enter'&&e.target.tagName==='INPUT')O.querySelector('[data-ago]').click()}}
