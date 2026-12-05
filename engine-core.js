@@ -138,11 +138,21 @@ function ctxName(st) {
 }
 function loopRun(m) {
   const t0 = ms(), budget = m.budget || 250, steps = m.steps;
-  let i = m.i || 0, iter = 0, miss = m.miss || 0, done = 0, stop = null, oppMoves = 0;
+  let i = m.i || 0, iter = 0, miss = m.miss || 0, done = 0, stop = null, oppMoves = 0, declined = 0, payN = 0;
+  const paidWith = new Set(m.paid || []), trace = [];
+  const T = x => { if (trace.length < 60) trace.push(x); };
   const choose = (op, c) => E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'choose', data: { choiceId: c.id } } });
   while (ms() - t0 < budget) {
     const v = rawView(), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction;
+    if (wf !== 'ManaPayment') { paidWith.clear(); payN = 0; }
+    T(wf + '@' + i);
     if (wf === 'GameOver') { stop = 'over'; break; }
+    // the engine spotted the loop and offers its own shortcut; when the player
+    // asked our repeater to play it out, say "not now" and keep going for real
+    if (wf === 'LoopShortcut' && m.declineEngine && vi.opportunities?.[0]) {
+      const r = E.submit_interaction_js(ME, { interactionId: vi.opportunities[0].interactionId, response: { type: 'shortcut', data: { decision: { type: 'decline' }, pins: [] } } });
+      if (r && r.status === 'applied') { declined++; continue; }
+    }
     if (ENGINE_LOOP.includes(wf)) { stop = 'engine-loop'; break; }
     // never loop yourself out: once your library is empty, the next draw loses the game
     if (st.players[ME].library.length === 0 && (done > 0 || iter > 0 || m.i > 0)) { stop = 'library'; break; }
@@ -159,12 +169,29 @@ function loopRun(m) {
     if (!op) { stop = 'nothing'; break; }
     // mana payments inside a loop: floating mana first (confirm), then a land,
     // otherwise stop and let the player choose (e.g. which creatures to convoke)
-    if (wf === 'ManaPayment') {
+    if (wf === 'ManaPayment' && steps[i]?.t !== 'ManaPayment') {
       const cs = op.response.data.choices || [], code = c => surf(c, 'action')[0]?.code;
+      if (payN++ > 40) { stop = 'pay'; break; }
       const fin = cs.find(c => code(c) === 'passPriority');
-      if (fin) { const r = choose(op, fin); if (r && r.status === 'applied') continue; }
-      const land = cs.find(c => code(c) === 'tapLandForMana');
-      if (land) { const r = choose(op, land); if (r && r.status === 'applied') continue; }
+      if (fin) { const r = choose(op, fin); T('fin:' + (r && r.status)); if (r && r.status === 'applied') continue; }
+      // which colours does the spell still need? (its coloured pips minus what's floating)
+      const COLN = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
+      const top = st.stack[st.stack.length - 1], spell = top && st.objects[top.source_id ?? top.id], want = {};
+      for (const sh of spell?.mana_cost?.shards || []) if (Object.values(COLN).includes(sh)) want[sh] = (want[sh] || 0) + 1;
+      for (const u of st.players[ME].mana_pool?.mana || []) if (want[u.color]) want[u.color]--;
+      const gives = c => (surf(c, 'mana')[0]?.symbols || []).some(x => want[COLN[x]] > 0);
+      const lands = cs.filter(c => code(c) === 'tapLandForMana');
+      const land = lands.find(gives) || lands[0];
+      if (land) { const r = choose(op, land); T('land:' + (r && r.status)); if (r && r.status === 'applied') continue; }
+      // convoke / improvise is how loops like Sprout Swarm pay: tokens first, then other creatures
+      const tapB = cs.filter(c => ['tapForConvoke', 'tapForImprovise'].includes(code(c)));
+      const isTok = c => { const r = surf(c, 'object')[0]; return !!(r && st.objects[+r.reference]?.is_token); };
+      // never pick the same creature twice in one payment: picking it again un-taps it
+      const ref = c => surf(c, 'object')[0]?.reference;
+      const fresh = tapB.filter(c => !paidWith.has(ref(c)) && !st.objects[+ref(c)]?.tapped);
+      const body = fresh.find(c => isTok(c) && gives(c)) || fresh.find(gives) || fresh.find(isTok) || fresh[0];
+      if (body) paidWith.add(ref(body));
+      if (body) { const r = choose(op, body); T('convoke:' + surf(body, 'object')[0]?.name + ':' + (r && r.status)); if (r && r.status === 'applied') continue; }
       stop = 'pay'; break;
     }
     // prompts the page answers for you by your settings (and so never records):
@@ -204,7 +231,7 @@ function loopRun(m) {
     if (wf === 'Priority' && pass && st.stack.length > 0 && miss++ < 8) { choose(op, pass); continue; }
     stop = 'blocked'; break;
   }
-  return { i, iter, miss, done, oppMoves, stop, loopMs: ms() - t0, ...view() };
+  return { i, iter, miss, done, oppMoves, declined, stop, trace, paid: [...paidWith], loopMs: ms() - t0, ...view() };
 }
 
 export function handle(m) {
