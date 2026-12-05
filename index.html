@@ -477,6 +477,9 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
  <div class="two"><label>Your deck<select id="myDeck"></select></label><label>Opponent<select id="oppDeck"></select></label></div>
  <div class="two"><label>AI level<select id="aiLvl"><option>VeryEasy</option><option>Easy</option><option selected>Medium</option><option>Hard</option><option>VeryHard</option><option value="CEDH">cEDH</option></select></label>
  <label>Who starts<select id="first"><option value="r">Coin flip</option><option value="0">Me</option><option value="1">Opponent</option></select></label></div>
+ <label>Test board<select id="labSel"><option value="">Normal game (your decks)</option></select></label>
+ <div id="labBox" style="display:none"><textarea id="labTxt" rows="8" spellcheck="false" style="width:100%;box-sizing:border-box;font:13px/1.4 ui-monospace,monospace;background:#0b0f16;color:#dfe6ee;border:1px solid #2a3340;border-radius:8px;padding:8px"></textarea>
+ <p class="sm" style="margin:4px 0 0">One line per zone: battlefield, hand, graveyard, library (top card first), life, energy. Put "opponent" in front for their side. Separate cards with commas; write 3x Forest for copies. You start in your main phase; everything else in both libraries is Wastes.</p></div>
  <div class="lbar"><i id="barI"></i></div><div class="steps" id="steps"></div>
  <button class="btn go" id="startB" disabled>Loading engine…</button>
  <p class="sm" style="text-align:center;margin:0"><a href="decks.html">Import a deck</a> · <a href="prototype.html">Old scripted demo</a></p>
@@ -891,8 +894,8 @@ function drawPrompt(op,t){
    openView('Opening hand',(G.active_player===ME?'You go first · ':'Opponent goes first · ')+'Keep this hand?',hand.map(o=>({name:o?.name})),cs.slice().sort((a,b)=>/Keep/.test(choiceLabel(a))-/Keep/.test(choiceLabel(b))).map(c=>{const l=choiceLabel(c),k=/Keep/.test(l);return btn(k?`Keep ${hand.length}`:l,()=>choose(c),k?'go':'')}),'prompt');return}
   if(t==='ManaPayment'){const code=c=>surf(c,'action')[0]?.code,fin=cs.find(c=>code(c)==='passPriority'),cancel=cs.find(c=>code(c)==='cancelCast'),sp=obj(G.stack.at(-1)?.source_id??G.stack.at(-1)?.id),mc=G.pending_cast?.cost||sp?.mana_cost,cost=mc&&mc.type!=='NoCost'?symHTML(mc):'',need=mc?(mc.generic||0)+(mc.shards||[]).length:0,pool=G.players[ME].mana_pool?.mana?.length||0;
    const bodies=cs.some(c=>code(c)==='tapForConvoke'||code(c)==='tapForImprovise');
-   setStatus(`Pay ${cost}${sp&&!hiddenO(sp)?' · '+esc(sp.name):src?' · '+esc(src):''}`,(need?`${Math.min(pool,need)} of ${need} ready · `:pool?`${pool} floating mana will be used · `:'')+(bodies?'tap lands, or creatures to convoke':'tap lands or mana sources'));
-   b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>fin&&choose(fin);b2.style.display='';b2.className='btn dec';b2.textContent='Auto-pay';b2.onclick=async()=>{if(BUSY)return;let pr=null;try{pr=await propose(AI,ME)}catch{}if(pr){const r=await doA(pr.actor??ME,pr.action);lastEv=r?.result?.events||[]}PAYHOLD=-1;refresh()};
+   setStatus(`Pay ${cost}${sp&&!hiddenO(sp)?' · '+esc(sp.name):src?' · '+esc(src):''}`,(need?`${Math.min(pool,need)} of ${need} ready · `:pool?`${pool} floating mana will be used · `:'')+(PAYMSG?esc(PAYMSG):bodies?'tap lands, or creatures to convoke':'tap lands or mana sources'));
+   b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>fin&&choose(fin);b2.style.display='';b2.className='btn dec';b2.textContent=bodies?'Auto-pay (convoke too)':'Auto-pay';b2.onclick=()=>autoPay(true);
    if(cancel)pb.append(btn('Cancel spell',()=>choose(cancel)));if(src)peekShow(src);return}
   if(t==='OptionalCostChoice'){const oc=optCostInfo(),pays=cs.filter(c=>surf(c,'value').some(v=>v.role==='pay')),cancel=cs.find(c=>surf(c,'action')[0]?.code==='cancelCast');
    if(oc&&oc.costs.length===1&&pays.length===2){const yes=pays.find(c=>surf(c,'value').some(v=>v.value==='0')),no=pays.find(c=>c!==yes),k=oc.kind||'Additional cost';
@@ -1058,8 +1061,12 @@ function peekShow(name){$('peek').innerHTML=faceHTML(name);$('peek').classList.a
 const HIST=[];let LOOPK=0,LOOP=null;
 function sigC(c){return c?c.surfaces.map(x=>x.type==='action'?x.data.code:x.type==='object'?'o:'+x.data.name:x.type==='player'?'p:'+(x.data.seat===ME?'me':'op'):x.type==='value'?'v:'+x.data.role+'='+x.data.value:x.type==='mana'?'m:'+x.data.symbols.join(''):'').filter(Boolean).join('|'):''}
 // triggerIndex is just a position in the prompt; the trigger is identified by its card
-const normSig=c=>sigC(c).replace(/\|?v:triggerIndex=\d+/g,'');
-function boardSig(){return G.battlefield.map(obj).filter(o=>o&&o.controller===ME&&!o.is_token).map(o=>o.name+(o.tapped?'*':'')).sort().join('|')}
+// "auto" and "auto except sacrificial mana" are the same choice to you: the engine
+// offers the second instead when paying would need a Treasure
+const normSig=c=>sigC(c).replace(/\|?v:triggerIndex=\d+/g,'').replace(/paymentMode=autoExceptSacrificialMana/,'paymentMode=auto');
+// which permanents you have, not whether they're tapped: a loop that spends lands on
+// its first rounds before going infinite is still a loop
+function boardSig(){return G.battlefield.map(obj).filter(o=>o&&o.controller===ME&&!o.is_token).map(o=>o.name).sort().join('|')}
 // which copy: 0 = the newest of the identical candidates, 1 = the one before, ...
 function copyRank(list,c){const r=objRef(c);if(!r)return 0;const k=normSig(c);return Math.max(0,list.filter(x=>normSig(x)===k).map(x=>+(objRef(x)?.reference??0)).sort((a,b)=>b-a).indexOf(+r.reference))}
 const ACT=/^(castSpell|activateAbility|playLand)/;
@@ -1078,12 +1085,15 @@ function stepOf(sub){if(!G)return null;const t=G.waiting_for.type;if(ENGINE_LOOP
  // a card from the library (scry, surveil, a search) is whatever happens to be on top:
  // the loop remembers the choice you made, not that card's name
  const hid=picks.map(c=>objRef(c)?.zone==='library'?1:0);
- return{...base,k,s:picks.map(normSig),r:picks.map(c=>copyRank(list,c)),h:hid.some(x=>x)?hid:undefined,v,act:picks.some(c=>ACT.test(normSig(c)))?1:0}}
+ // paying (the payment prompt, which Treasure, which colour) depends on what's lying
+ // around that round: the payment solver answers it fresh each time, so it isn't a step
+ const pay=t==='ManaPayment'||t==='ManaSourceSelection'||(t==='ChooseManaColor'&&!!G.pending_cast);
+ return{...base,pay:pay?1:undefined,k,s:picks.map(normSig),r:picks.map(c=>copyRank(list,c)),h:hid.some(x=>x)?hid:undefined,v,act:picks.some(c=>ACT.test(normSig(c)))?1:0}}
 const stepKey=s=>[s.t,s.k,s.s.map((x,i)=>s.h&&s.h[i]?x.replace(/o:[^|]*/g,'o:*'):x).join(','),JSON.stringify(s.v??''),s.d].join('#');
-function pushStep(st){st.key=stepKey(st);HIST.push(st);if(HIST.length>300)HIST.shift();if(st.t!=='OrderTriggers')findLoop()}
+function pushStep(st){st.key=stepKey(st);HIST.push(st);if(HIST.length>300)HIST.shift();if(st.t!=='OrderTriggers'&&!st.pay)findLoop()}
 // trigger ordering isn't a step of the loop: the engine sometimes reuses an order on its
 // own and skips the prompt, so ordering is carried as remembered orders instead
-const seqH=()=>HIST.filter(x=>x.t!=='OrderTriggers');
+const seqH=()=>HIST.filter(x=>x.t!=='OrderTriggers'&&!x.pay);
 // A loop is the last k decisions repeating the k before them, where both rounds happen
 // inside one step of one turn, the round casts or activates something, and your
 // permanents come back to the same state. Spamming Next across turns, or passing with
@@ -1159,9 +1169,9 @@ const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:fa
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=8');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=10');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('engine-worker.js?v=8',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('engine-worker.js?v=10',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};
@@ -1200,6 +1210,14 @@ function refresh0(){
  if(BUSY){hud();marks();return}
  if(isMine()){
   const pc=passChoice(),t=G.waiting_for.type,op=opps()[0];
+  // a running loop answers everything itself (payments included); the page's automatic
+  // answers below would move the game without the loop knowing and throw its count off
+  if(LOOP){timer=setTimeout(runLoop,20);return}
+  // "any colour" mana (a Treasure) mid-payment: the colour the cost still needs
+  if(op&&t==='ChooseManaColor'&&G.pending_cast){const R=op.response,ex=R.type==='exactChoices',c=pickManaColour(ex?R.data.choices:R.data.candidates||[]);
+   if(c){const T=R.data?.spec?.type;timer=setTimeout(()=>ex?choose(c,true):submit(T==='manaGroups'?{type:'manaGroups',data:{choiceIds:[c.id],count:1}}:{type:T,data:{choiceIds:[c.id]}}),0);return}}
+  // "which of these identical Treasures?" isn't a choice: take the first
+  if(op&&t==='ManaSourceSelection'&&op.response.type==='exactChoices'){const ms=op.response.data.choices.filter(c=>surf(c,'action')[0]?.code==='activateManaSource');if(ms.length&&new Set(ms.map(c=>objRef(c)?.name)).size===1){timer=setTimeout(()=>choose(ms[0],true),0);return}}
   if(op&&t==='OrderTriggers'&&op.response.type==='schema'){const ids=trigOrder(op.response.data.candidates);if(ids){timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:ids}}),0);return}}
   if(op&&t==='OptionalEffectChoice'){const k=ctxName(),a=k&&YIELD[k];if(a){const c=op.response.data.choices.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value===a));if(c){timer=setTimeout(()=>choose(c,true),40);return}}}
   if(op&&t==='ManaPayment'&&PAYHOLD!==VER&&G.pending_cast?.payment_mode?.type!=='Manual'){timer=setTimeout(autoPay,0);return}
@@ -1208,7 +1226,6 @@ function refresh0(){
    if(sp.type==='select'&&mn!=null&&mn>=cs.length&&cs.length){timer=setTimeout(()=>submit({type:'select',data:{choiceIds:cs.map(c=>c.id)}}),0);return}
    if(sp.type==='sequence'&&cs.length===1&&sp.data.min>=1){timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:[cs[0].id]}}),0);return}}
   if(op&&op.response.type==='exactChoices'&&t!=='Priority'&&op.response.data.choices.length===1){timer=setTimeout(()=>choose(op.response.data.choices[0],true),0);return}
-  if(LOOP){timer=setTimeout(runLoop,20);return}
   if(pc){
    if(PASS){if(G.turn_number!==PASS.turn)PASS=null;else if(PASS.mode==='soft'&&G.stack.length&&G.stack.at(-1).controller!==ME){PASS=null;flash('Opponent acted — passing stopped')}
     else{hudWait();timer=setTimeout(()=>{snap();if(isMine()&&passChoice())choose(passChoice(),true);else refresh()},60);return}}
@@ -1222,21 +1239,23 @@ function refresh0(){
 // all that's left — the AI must never quietly tap your creatures for you.
 let PAYHOLD=-1;
 const TAPBODY=new Set(['TapForConvoke','TapForImprovise','TapForWaterbend']);
-const COLN={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'};
-const PAINFUL=/damage to you|pay \d+ life|lose \d+ life/i;
-async function autoPay(){if(BUSY)return;const op=opps()[0];if(!op||G.waiting_for.type!=='ManaPayment')return refresh();const cs=op.response.data.choices||[],code=c=>surf(c,'action')[0]?.code;
- // 1. floating mana covers it? confirming spends the pool (the engine rejects this harmlessly if it's short)
- const fin=cs.find(c=>code(c)==='passPriority');if(fin){let r=null;try{r=await doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:fin.id}}})}catch{}if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}
- // 2. tap a land: one that makes a colour the spell still needs, then any painless one, painful ones last
- const sp=obj(G.stack.at(-1)?.source_id??G.stack.at(-1)?.id),want={};
- for(const sh of sp?.mana_cost?.shards||[])if(typeof sh==='string'&&Object.values(COLN).includes(sh))want[sh]=(want[sh]||0)+1;
- for(const u of G.players[ME].mana_pool?.mana||[])if(want[u.color])want[u.color]--;
- const syms=c=>surf(c,'mana')[0]?.symbols||[],pain=c=>{const r=objRef(c),o=r&&obj(+r.reference);return o?(o.abilities||[]).some(a=>PAINFUL.test(a.description||'')):false};
- const lands=cs.filter(c=>code(c)==='tapLandForMana').sort((a,b)=>pain(a)-pain(b));
- const land=lands.find(c=>syms(c).some(x=>want[COLN[x]]>0))||lands.find(c=>!pain(c))||lands[0];
- if(land){let r=null;try{r=await doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:land.id}}})}catch{}if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}
- // 3. only creatures (convoke) or other choices left: your call
- PAYHOLD=VER;refresh()}
+// Auto-pay is the engine-side solver (engine-core.js payAll): it pays the scarcest
+// colour first from the cheapest source, avoids painful lands, keeps Treasures for last,
+// and never taps your creatures to convoke on its own. One round trip for the whole
+// payment. When it can't finish, the payment waits for you with the reason shown.
+// convoke=true (the held prompt's Auto-pay button) lets it tap creatures, tokens first.
+let PAYMSG='';
+// the colour a pending payment still lacks (coloured pips minus floating mana), else the first offered
+function pickManaColour(cs){const SY={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'},pool=(G.players[ME].mana_pool?.mana||[]).map(u=>u.color);
+ const need=(G.pending_cast?.cost?.shards||[]).filter(sh=>{const i=pool.findIndex(c=>typeof sh==='string'&&sh.includes(c));if(i>=0){pool.splice(i,1);return false}return true});
+ const sym=c=>surf(c,'mana')[0]?.symbols?.[0];
+ return cs.find(c=>need.some(sh=>typeof sh==='string'&&sh.includes(SY[sym(c)])))||cs[0]}
+async function autoPay(convoke){if(BUSY)return;if(G.waiting_for.type!=='ManaPayment')return refresh();
+ let m;BUSY++;try{m=await eng('pay',{mode:convoke?'loop':'play'})}catch(e){m={error:String(e)}}finally{BUSY--}
+ if(m.error){PAYHOLD=VER;PAYMSG='';toast('Auto-pay failed: '+m.error);return refresh()}
+ takeView(m);
+ if(G.waiting_for.type==='ManaPayment'){PAYHOLD=VER;PAYMSG=m.stop||''}else PAYMSG='';
+ refresh()}
 function hudWait(){const b1=$('b1');b1.className='btn';b1.textContent=waitLabel();b1.disabled=true;$('b2').style.display='none';$('pb').innerHTML=''}
 function mustStop(){const codes=opps()[0].response.data.choices.map(c=>surf(c,'action')[0]?.code),plays=codes.some(c=>c==='castSpell'||c==='activateAbility'||c==='playLand');
  const top=G.stack.at(-1);
@@ -1451,15 +1470,66 @@ async function boot(){
  if(info.error){(sc||sw||s).bad(info.error);return}
  if(info.view==='lean')step('Fast view').ok('fast view on (table patch)');
  s=step('Combo data');const nc=await loadCombos();nc?s.ok(`${nc.toLocaleString()} combos from Commander Spellbook`):s.ok('Combo data not built yet — arrives with the next weekly build');
- bar.style.width='100%';const b=$('startB');b.disabled=false;b.textContent='Start game';b.onclick=start}
+ bar.style.width='100%';const b=$('startB');b.disabled=false;b.textContent=$('labSel')?.value?'Start test board':'Start game';b.onclick=start}
 // Card numbers restart every game, so anything drawn for the last game (cards,
 // piles, command-zone slots, the background engine) has to go before the next one.
 function resetTable(){for(const k in EL){EL[k].remove();delete EL[k]}for(const k in STK){STK[k].remove();delete STK[k]}for(const k in SKE){SKE[k].remove();delete SKE[k]}for(const k in GROUP)delete GROUP[k];
  PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;PASS=null;ANN.clear();
  document.querySelectorAll('.cs').forEach(e=>e.innerHTML='');document.querySelectorAll('[data-o]').forEach(e=>{delete e.dataset.o});}
+/* ---------- test boards ----------
+   A game that starts on your turn, in your main phase, with a board already set up, so
+   a loop can be tried without building to it. Presets fill the text box; edit it or
+   write your own. The engine reads it (engine-core.js labParse) and deals it (scenario). */
+const LAB={
+ 'Sprout Swarm + Witherbloom':`battlefield: Witherbloom, the Balancer, Llanowar Elves, Elvish Mystic, Fyndhorn Elves, 3x Forest
+hand: Sprout Swarm`,
+ 'Priest of Gix + Chthonian Nightmare':`battlefield: Chthonian Nightmare, Shambling Ghast, Swamp
+graveyard: Priest of Gix
+energy: 3`,
+ 'Karmic Guide + Junji (Blood Artist)':`battlefield: Karmic Guide, Junji, the Midnight Sky, Viscera Seer, Blood Artist, 2x Plains`,
+ 'Warren Soultrader + Forsaken Miner':`battlefield: Warren Soultrader, Forsaken Miner, Blood Artist, Swamp`,
+ 'Super-Skrull + Smothering Tithe + Zirda':`battlefield: Super-Skrull, Smothering Tithe, Zirda, the Dawnwaker, Island, 3x Plains
+opponent life: 40`,
+ "Sensei's Top + Foundry Inspector (decking)":`battlefield: Sensei's Divining Top, Foundry Inspector, Island`,
+ 'Seasons Past + Rude Awakening (rough — edit to your list)':`battlefield: Witherbloom, the Balancer, Llanowar Elves, Elvish Mystic, Fyndhorn Elves, Birds of Paradise, Wall of Roots, 3x Forest, 2x Swamp, Bayou
+hand: Seasons Past
+graveyard: Demonic Tutor, Rude Awakening`,
+ 'Possibility Storm + Void Mirror (trigger order)':`battlefield: Possibility Storm, Void Mirror, 4x Mountain
+hand: Ornithopter, Memnite, Lightning Bolt
+library: Ornithopter, Memnite, Mishra's Bauble`,
+ 'Possibility Storm + Vexing Bauble (trigger order)':`battlefield: Possibility Storm, Vexing Bauble, 4x Mountain
+hand: Ornithopter, Memnite, Lightning Bolt
+library: Ornithopter, Memnite, Mishra's Bauble`,
+ 'Empty — write your own':`battlefield: 
+hand: 
+graveyard: 
+energy: 0
+opponent battlefield: 
+opponent life: 40`};
+function labSetup(){const sel=$('labSel');if(!sel||sel.options.length>1)return;
+ for(const k of Object.keys(LAB)){const o=document.createElement('option');o.value=k;o.textContent=k;sel.append(o)}
+ const last=localStorage.getItem('tt.lab');if(last){const o=document.createElement('option');o.value='__last';o.textContent='My last test board';sel.append(o)}
+ sel.onchange=()=>{const v=sel.value;$('labBox').style.display=v?'':'none';if(v)$('labTxt').value=v==='__last'?localStorage.getItem('tt.lab')||'':LAB[v];
+  $('startB').textContent=v?'Start test board':'Start game'}}
+labSetup();
+async function startLab(){
+ const text=$('labTxt').value;try{localStorage.setItem('tt.lab',text)}catch{}
+ const p=await eng('labParse',{text});if(p.error){step('Could not read that board: '+p.error,'bad');return}
+ if(p.miss?.length)step(`Not cards the engine knows: ${p.miss.slice(0,6).join(', ')}${p.miss.length>6?'…':''}`,'bad');
+ p.me.life??=40;p.opp.life??=40;
+ const m=await eng('scenario',{me:p.me,opp:p.opp,level:AI,seed:Math.floor(Math.random()*1e9)});
+ if(m.error){step('Could not set up the board: '+m.error,'bad');return}
+ resetTable();
+ const mine=[...(p.me.battlefield||[]),...(p.me.hand||[]),...(p.me.graveyard||[]),...(p.me.library||[])];
+ DC[ME]=deckCombos(mine,[]);DC[OP]=deckCombos([],[]);
+ P.o1.name='Opponent';P.me.name='You';
+ $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();
+ toast('Test board ready — your main phase')}
 let STARTING=false;
 async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.disabled=true;
  try{
+  AI=$('aiLvl').value;
+  if($('labSel')?.value){await startLab();return}
   const me=deckFrom($('myDeck').value),op=deckFrom($('oppDeck').value);AI=$('aiLvl').value;
   const [a,ac,o,oc]=await canonAll([me.main,me.commander,op.main,op.commander]),miss=[...a.miss,...ac.miss];
   if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');

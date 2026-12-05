@@ -8,7 +8,7 @@
 // page can redraw from a single reply.
 import init, * as E from './engine/engine_wasm.js';
 
-const ME = 0;
+const ME = 0, OP = 1;
 const ms = () => performance.now();
 
 export async function bootEngine(progress = () => {}) {
@@ -94,9 +94,139 @@ const rawView = () => (LITE ? E.get_viewer_lite_snapshot_js(ME) : E.get_viewer_s
 function passOf(op) {
   return op && op.response.type === 'exactChoices' ? op.response.data.choices.find(c => surf(c, 'action')[0]?.code === 'passPriority') : null;
 }
+// ---------------------------------------------------------------------------
+// Payment solver: one planner for your auto-pay ('play') and for loops ('loop').
+// The engine shows a payment as a list of things to tap or activate; tapping a land,
+// activating a mana ability or tapping a creature for convoke all put mana in your
+// pool, and "finish" pays the cost from the pool. So: work out what the pool still
+// lacks, pay the scarcest coloured pip first with the cheapest source that can make
+// that colour, generic last, re-plan after every tap (the pool is the truth), and
+// finish when the pool covers the cost.
+//   play: lands first (painless before painful, single-colour before flexible), then
+//         mana rocks, then mana creatures; Treasures and other sacrifice sources last.
+//         It never convokes for you: if only creatures could cover it, it stops and
+//         says what's missing (your creatures are yours to tap).
+//   loop: tokens convoke first (a loop's tokens are the renewable resource; lands are
+//         not), then the same order as play, then other creatures.
+const COLW = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' };
+const FIVE = ['White', 'Blue', 'Black', 'Red', 'Green'];
+const PAINFUL = /deals? \d+ damage to you|pay \d+ life|lose \d+ life/i;
+// one coloured pip -> the colours that can pay it (hybrid: either; phyrexian/2-brid: its colour)
+function pipColours(sh) {
+  if (typeof sh !== 'string') return null;
+  if (sh === 'Colorless') return ['Colorless'];
+  const cs = FIVE.filter(c => sh.includes(c));
+  return cs.length ? cs : null;
+}
+const symText = c => ({ White: 'W', Blue: 'U', Black: 'B', Red: 'R', Green: 'G', Colorless: 'C' }[c] || '?');
+// what the pool still lacks for `cost`: [{colours}] coloured pips plus a generic count
+function deficit(cost, poolUnits) {
+  const pips = (cost?.shards || []).map(pipColours).filter(Boolean), pool = poolUnits.map(u => u.color);
+  // exact single-colour pips first, then the flexible ones, so the pool isn't wasted
+  pips.sort((a, b) => a.length - b.length);
+  const left = [];
+  for (const p of pips) { const i = pool.findIndex(c => p.includes(c)); if (i >= 0) pool.splice(i, 1); else left.push(p); }
+  // generic pips that were folded in as shards ('Generic' isn't a colour) are ignored above
+  const generic = Math.max(0, (cost?.generic || 0) - pool.length);
+  return { pips: left, generic };
+}
+// the payment prompt's choices as sources: one per object, with the colours it can make
+function paySources(st, cs, mode, used) {
+  const code = c => surf(c, 'action')[0]?.code, by = new Map();
+  for (const c of cs) {
+    const k = code(c), o = surf(c, 'object')[0], ref = o?.reference;
+    if (!ref || used.has(String(ref))) continue;
+    const obj = st.objects[+ref];
+    if (obj?.tapped) continue;
+    let kind = null, colours = [], amount = 1, sac = false, pain = false;
+    if (k === 'tapLandForMana') { kind = 'land'; colours = (surf(c, 'mana')[0]?.symbols || []).map(x => COLW[x]).filter(Boolean); pain = (obj?.abilities || []).some(a => PAINFUL.test(a.description || '')); }
+    else if (k === 'tapForConvoke' || k === 'tapForImprovise') { kind = 'convoke'; const sy = surf(c, 'mana')[0]?.symbols || []; colours = sy.map(x => COLW[x]).filter(Boolean); if (!colours.length) colours = ['Colorless']; }
+    else if (k === 'activateAbility') {
+      const idx = +(surf(c, 'value').find(v => v.role === 'abilityIndex')?.value ?? 0), ab = (obj?.abilities || [])[idx];
+      if (!ab || !ab.is_mana_ability) continue;
+      const costJ = JSON.stringify(ab.cost || {});
+      if (/"Mana"|"mana_cost"|"ManaCost"/.test(costJ)) continue;          // filters cost mana; skip
+      sac = /Sacrifice/.test(costJ); pain = PAINFUL.test(ab.description || '');
+      const pr = ab.effect?.produced || {};
+      if (pr.type === 'Fixed' && Array.isArray(pr.colors) && pr.colors.length) { colours = [...new Set(pr.colors)]; amount = pr.colors.length; }
+      else colours = [...FIVE, 'Colorless'];                               // any colour / unknown: let the engine pick
+      kind = obj?.card_types?.core_types?.includes('Creature') ? 'creature' : 'rock';
+    } else continue;
+    const key = String(ref), cur = by.get(key);
+    if (cur) { for (const x of colours) if (!cur.colours.includes(x)) cur.colours.push(x); cur.choices.push(c); continue; }
+    by.set(key, { ref: key, kind, colours: [...colours], amount, sac, pain, tok: !!obj?.is_token, manaCreature: !!obj?.has_mana_ability, choices: [c], name: o.name });
+  }
+  const cost = s => {
+    if (s.kind === 'convoke') { if (mode !== 'loop') return Infinity; return s.tok ? 0.5 : s.manaCreature ? 3.5 : 2.5; }
+    if (s.kind === 'land') return (s.pain ? 4 : 1) + (s.colours.length > 1 ? 0.3 : 0);
+    if (s.sac) return 6;
+    if (s.kind === 'rock') return 2 + (s.pain ? 2 : 0);
+    return 3 + (s.pain ? 2 : 0);   // a creature's own mana ability
+  };
+  return [...by.values()].map(s => ({ ...s, cost: cost(s) })).filter(s => s.cost < Infinity);
+}
+// the full plan for what's still owed; null entries mean "nothing can make this"
+function planPay(need, sources) {
+  const free = sources.slice().sort((a, b) => a.cost - b.cost || a.colours.length - b.colours.length), plan = [], short = [];
+  const pips = need.pips.slice().sort((a, b) => free.filter(s => s.colours.some(x => a.includes(x))).length - free.filter(s => s.colours.some(x => b.includes(x))).length);
+  for (const p of pips) {
+    const i = free.findIndex(s => s.colours.some(x => p.includes(x)));
+    if (i < 0) { short.push('{' + p.map(symText).join('/') + '}'); continue; }
+    plan.push({ src: free[i], colour: p.find(x => free[i].colours.includes(x)) }); free.splice(i, 1);
+  }
+  let g = need.generic;
+  while (g > 0 && free.length) { const s = free.shift(); plan.push({ src: s, colour: s.colours.includes('Colorless') ? 'Colorless' : s.colours[0] }); g -= s.amount; }
+  if (g > 0) short.push('{' + g + '}');
+  return { plan, short };
+}
+// one step of paying: what to press next, 'done' (press finish), or a stop with the reason
+function payNext(st, op, mode, used) {
+  const cs = op.response.data.choices || [], code = c => surf(c, 'action')[0]?.code;
+  const fin = cs.find(c => code(c) === 'passPriority');
+  const cost = st.pending_cast?.cost;
+  const need = deficit(cost, st.players[ME].mana_pool?.mana || []);
+  if (!need.pips.length && !need.generic) return { fin };
+  const { plan, short } = planPay(need, paySources(st, cs, mode, used));
+  if (short.length || !plan.length) {
+    const what = short.join('');
+    return { fin, stop: mode === 'play'
+      ? `Needs ${what || 'more mana'}${cs.some(c => code(c) === 'tapForConvoke') ? ' — tap creatures to convoke, or' : ' —'} pay by hand`
+      : `out of mana for ${what || 'this cost'}` };
+  }
+  // pay the most constrained pip first: it's the first entry of the plan
+  const { src, colour } = plan[0], sym = symText(colour);
+  const pick = src.choices.find(c => (surf(c, 'mana')[0]?.symbols || []).includes(sym)) || src.choices[0];
+  return { choice: pick, ref: src.ref, label: `${src.kind}:${src.name}:${sym}` };
+}
+// pay a whole payment prompt inside the engine (the page's Auto-pay): one round trip
+function payAll(mode) {
+  const used = new Set(); let n = 0, msg = null;
+  for (; n < 60; n++) {
+    const v = leanRead(), st = v.state.state;
+    if (st.waiting_for.type !== 'ManaPayment') return { done: true, steps: n };
+    const op = v.viewerInteraction.opportunities?.[0];
+    if (!op || op.response.type !== 'exactChoices') return { stop: 'This payment needs your input', steps: n };
+    const nx = payNext(st, op, mode, used);
+    if (nx.choice) {
+      used.add(nx.ref);
+      const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'choose', data: { choiceId: nx.choice.id } } });
+      if (r && r.status === 'applied') continue;
+      msg = 'The engine refused ' + nx.label; break;
+    }
+    // the pool covers it, or we're out of ideas: let the engine finish (it also taps
+    // lands for anything it knows how to pay that we don't); refused means we're short
+    if (nx.fin) {
+      const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response: { type: 'choose', data: { choiceId: nx.fin.id } } });
+      if (r && r.status === 'applied') continue;
+    }
+    msg = nx.stop || 'Not enough mana'; break;
+  }
+  return { stop: msg || 'Payment took too many steps', steps: n };
+}
+
 // Same identity rules as the page's recorder (beta.js stepOf): triggerIndex is only a
 // position, and a card is "which copy, counting from the newest" among identical ones.
-const normSig = c => sigC(c).replace(/\|?v:triggerIndex=\d+/g, '');
+const normSig = c => sigC(c).replace(/\|?v:triggerIndex=\d+/g, '').replace(/paymentMode=autoExceptSacrificialMana/, 'paymentMode=auto');
 const refOf = c => +(surf(c, 'object')[0]?.reference ?? 0);
 const shape = sg => sg.replace(/o:[^|]*/g, 'o:*');
 function stepResponse(st, op) {
@@ -156,9 +286,33 @@ function ctxName(st) {
   (function walk(x, depth) { if (id != null || !x || typeof x !== 'object' || depth > 3) return; for (const [k, v] of Object.entries(x)) { if ((k === 'source_id' || k === 'object_id' || k === 'card_id') && typeof v === 'number') { id = v; return; } walk(v, depth + 1); } })(d, 0);
   const o = id != null && st.objects[id]; return o && o.name && o.name !== 'Hidden Card' ? o.name : '';
 }
+// Lean reads (phase-patches/loop-read.rs): the decision, its options and a few numbers
+// without serializing the whole game state, which inside a long loop keeps growing with
+// the turn's history. Falls back to the full read on engines built without the patch.
+// The result is shaped like the full read for the fields the loop runner uses; objects
+// are fetched in one batch, only for prompts that look at them.
+let LEANF = null;
+const leanFns = () => LEANF ?? (LEANF = typeof E.get_viewer_interaction_js === 'function' && typeof E.get_objects_js === 'function' ? { vi: (p) => E.get_viewer_interaction_js(p), ob: (p, ids) => E.get_objects_js(p, ids) } : false);
+export function __setLean(f) { LEANF = f; }   // tests
+const OBJ_PROMPTS = new Set(['ManaPayment', 'ManaSourceSelection', 'ChooseManaColor', 'OptionalEffectChoice']);
+function leanRead() {
+  const L = leanFns(); if (!L) return rawView();
+  const r = L.vi(ME); if (!r) return rawView();
+  const cache = {}, want = new Set();
+  if (OBJ_PROMPTS.has(r.waiting_for?.type)) {
+    // every object the options mention, and the prompt's own source (for its name)
+    (function walk(x, d) { if (!x || typeof x !== 'object' || d > 8) return; if (Array.isArray(x)) { for (const y of x) walk(y, d + 1); return; }
+      for (const [k, v] of Object.entries(x)) { if ((k === 'reference' || k === 'source_id' || k === 'object_id' || k === 'card_id') && (typeof v === 'number' || /^\d+$/.test(v))) want.add(+v); else walk(v, d + 1); } })([r.viewerInteraction?.opportunities, r.waiting_for?.data], 0);
+    if (want.size) Object.assign(cache, L.ob(ME, [...want]) || {});
+  }
+  const objects = new Proxy(cache, { get(t, k) { if (typeof k !== 'string' || !/^\d+$/.test(k)) return t[k]; if (!(k in t)) Object.assign(t, L.ob(ME, [+k]) || {}); return t[k]; } });
+  const players = []; for (let p = 0; p < (r.library_len || []).length; p++) players[p] = { library: { length: r.library_len[p] } };
+  Object.assign(players[ME] ||= {}, { mana_pool: r.mana_pool, energy: r.energy });
+  return { state: { state: { waiting_for: r.waiting_for, stack: { length: r.stack_len }, players, pending_cast: r.pending_cost ? { cost: r.pending_cost } : null, objects } }, viewerInteraction: r.viewerInteraction, lean: true };
+}
 function loopRun(m) {
   const t0 = ms(), budget = m.budget || 250, steps = m.steps;
-  let i = m.i || 0, iter = 0, miss = m.miss || 0, done = 0, stop = null, oppMoves = 0, declined = 0, payN = 0;
+  let i = m.i || 0, iter = 0, miss = m.miss || 0, done = 0, stop = null, oppMoves = 0, declined = 0, payN = 0, payWhy = null;
   const paidWith = new Set(m.paid || []), trace = [];
   const T = x => { if (trace.length < 60) trace.push(x); };
   // every submit of ours notes whose decision comes next (see `next` below)
@@ -178,7 +332,7 @@ function loopRun(m) {
       next = null;
     }
     next = null;
-    const tv = ms(), v = rawView(), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction; tick('view', tv);
+    const tv = ms(), v = leanRead(), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction; tick('view', tv);
     if (wf !== 'ManaPayment') {
       paidWith.clear(); payN = 0;
       // the payment finished (perhaps paid differently than recorded): skip its leftover steps
@@ -216,28 +370,11 @@ function loopRun(m) {
         const resp = stepResponse(steps[i], op);
         if (resp) { const r = sub(op, resp); T('rec-pay:' + (r && r.status)); if (r && r.status === 'applied') { if (adv()) { stop = 'finished'; break; } continue; } }
       }
-      const cs = op.response.data.choices || [], code = c => surf(c, 'action')[0]?.code;
-      if (payN++ > 40) { stop = 'pay'; break; }
-      const fin = cs.find(c => code(c) === 'passPriority');
-      if (fin) { const r = choose(op, fin); T('fin:' + (r && r.status)); if (r && r.status === 'applied') continue; }
-      // which colours does the spell still need? (its coloured pips minus what's floating)
-      const COLN = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
-      const top = st.stack[st.stack.length - 1], spell = top && st.objects[top.source_id ?? top.id], want = {};
-      for (const sh of spell?.mana_cost?.shards || []) if (Object.values(COLN).includes(sh)) want[sh] = (want[sh] || 0) + 1;
-      for (const u of st.players[ME].mana_pool?.mana || []) if (want[u.color]) want[u.color]--;
-      const gives = c => (surf(c, 'mana')[0]?.symbols || []).some(x => want[COLN[x]] > 0);
-      const lands = cs.filter(c => code(c) === 'tapLandForMana');
-      const land = lands.find(gives) || lands[0];
-      if (land) { const r = choose(op, land); T('land:' + (r && r.status)); if (r && r.status === 'applied') continue; }
-      // convoke / improvise is how loops like Sprout Swarm pay: tokens first, then other creatures
-      const tapB = cs.filter(c => ['tapForConvoke', 'tapForImprovise'].includes(code(c)));
-      const isTok = c => { const r = surf(c, 'object')[0]; return !!(r && st.objects[+r.reference]?.is_token); };
-      // never pick the same creature twice in one payment: picking it again un-taps it
-      const ref = c => surf(c, 'object')[0]?.reference;
-      const fresh = tapB.filter(c => !paidWith.has(ref(c)) && !st.objects[+ref(c)]?.tapped);
-      const body = fresh.find(c => isTok(c) && gives(c)) || fresh.find(gives) || fresh.find(isTok) || fresh[0];
-      if (body) paidWith.add(ref(body));
-      if (body) { const r = choose(op, body); T('convoke:' + surf(body, 'object')[0]?.name + ':' + (r && r.status)); if (r && r.status === 'applied') continue; }
+      if (payN++ > 60) { stop = 'pay'; payWhy = 'payment took too many steps'; break; }
+      const nx = payNext(st, op, 'loop', paidWith);
+      if (nx.choice) { paidWith.add(nx.ref); const r = choose(op, nx.choice); T('pay:' + nx.label + ':' + (r && r.status)); if (r && r.status === 'applied') continue; }
+      if (nx.fin) { const r = choose(op, nx.fin); T('fin:' + (r && r.status)); if (r && r.status === 'applied') continue; }
+      payWhy = nx.stop || 'not enough mana';
       stop = 'pay'; break;
     }
     // prompts the page answers for you by your settings (and so never records):
@@ -245,6 +382,21 @@ function loopRun(m) {
     if (wf === 'OrderTriggers' && m.autoOrder && op.response.type === 'schema' && steps[i]?.t !== 'OrderTriggers') {
       const r = sub(op, { type: 'sequence', data: { choiceIds: orderIds(op.response.data.candidates, m.orders) } });
       if (r && r.status === 'applied') continue;
+    }
+    // "any colour" mana mid-payment: the colour the cost still lacks
+    if (wf === 'ChooseManaColor' && st.pending_cast) {
+      const ex = op.response.type === 'exactChoices', cs = (ex ? op.response.data.choices : op.response.data.candidates) || [];
+      const need = deficit(st.pending_cast.cost, st.players[ME].mana_pool?.mana || []);
+      const c = cs.find(c => need.pips.some(p => p.includes(COLW[surf(c, 'mana')[0]?.symbols?.[0]]))) || cs[0];
+      const T = op.response.data?.spec?.type;
+      if (c) { const r = ex ? choose(op, c) : sub(op, T === 'manaGroups' ? { type: 'manaGroups', data: { choiceIds: [c.id], count: 1 } } : { type: T, data: { choiceIds: [c.id] } }); if (r && r.status === 'applied') continue; }
+    }
+    // which sacrificial source pays (a Treasure, a Gold...): payments are solved, not
+    // replayed; tokens first
+    if (wf === 'ManaSourceSelection' && op.response.type === 'exactChoices') {
+      const msrc = op.response.data.choices.filter(c => surf(c, 'action')[0]?.code === 'activateManaSource');
+      const tok = msrc.find(c => st.objects[+surf(c, 'object')[0]?.reference]?.is_token) || msrc[0];
+      if (tok) { const r = choose(op, tok); if (r && r.status === 'applied') continue; }
     }
     if (wf === 'OptionalEffectChoice' && m.yields && steps[i]?.t !== 'OptionalEffectChoice') {
       const a = m.yields[ctxName(st)];
@@ -272,7 +424,7 @@ function loopRun(m) {
     if (wf === 'Priority' && pass && st.stack.length > 0 && miss++ < 8) { choose(op, pass); continue; }
     stop = 'blocked'; break;
   }
-  return { i, iter, miss, done, oppMoves, declined, stop, trace, prof, paid: [...paidWith], loopMs: ms() - t0, ...view() };
+  return { i, iter, miss, done, oppMoves, declined, stop, payWhy, trace, prof, paid: [...paidWith], loopMs: ms() - t0, ...view() };
 }
 
 export function handle(m) {
@@ -280,6 +432,35 @@ export function handle(m) {
     switch (m.op) {
       case 'canon':
         return { res: m.lists.map(canon) };
+
+      // Test board text -> card lists. One line per zone ("battlefield: ...", "opponent
+      // hand: ..."), comma-separated; "3x Forest" or "Forest x3" for copies. Card names
+      // with commas in them ("Junji, the Midnight Sky") are rejoined by trying the
+      // longest run of pieces that is a real card name.
+      case 'labParse': {
+        const KEYS = { battlefield: 'battlefield', bf: 'battlefield', board: 'battlefield', field: 'battlefield', hand: 'hand', graveyard: 'graveyard', gy: 'graveyard', yard: 'graveyard', library: 'library', deck: 'library', top: 'library', life: 'life', energy: 'energy' };
+        const out = { me: {}, opp: {} }, miss = [];
+        const one = n => { try { return E.canonicalCardNames([n])[0] || null; } catch { return null; } };
+        for (const raw of String(m.text || '').split('\n')) {
+          const mm = raw.match(/^\s*(opponent'?s?\s+|opp\s+|their\s+)?([a-z ]+?)\s*:\s*(.*)$/i); if (!mm) continue;
+          const who = mm[1] ? out.opp : out.me, key = KEYS[mm[2].toLowerCase().trim()]; if (!key) continue;
+          if (key === 'life' || key === 'energy') { who[key] = parseInt(mm[3], 10) || 0; continue; }
+          const pieces = mm[3].split(',').map(x => x.trim()).filter(Boolean), list = [];
+          for (let i = 0; i < pieces.length;) {
+            let done = false;
+            for (let len = Math.min(3, pieces.length - i); len >= 1 && !done; len--) {
+              let txt = pieces.slice(i, i + len).join(', '), n = 1;
+              const c1 = txt.match(/^(\d+)\s*x\s+(.+)$/i), c2 = txt.match(/^(.+?)\s+x\s*(\d+)$/i);
+              if (c1) { n = +c1[1]; txt = c1[2]; } else if (c2) { n = +c2[2]; txt = c2[1]; }
+              const name = one(txt);
+              if (name) { for (let k = 0; k < Math.min(n, 99); k++) list.push(name); i += len; done = true; }
+            }
+            if (!done) { miss.push(pieces[i]); i++; }
+          }
+          who[key] = list;
+        }
+        return { ...out, miss };
+      }
 
       case 'start': {
         const fmt = E.getFormatRegistry().find(x => x.format === 'FreeformCommander').default_config;
@@ -292,6 +473,52 @@ export function handle(m) {
         return view();
       }
 
+      // Test board: a game on your turn, in your first main phase, with these cards
+      // where they're asked for. m.me / m.opp: { battlefield, hand, graveyard, library
+      // (top first), life, energy } as lists of card names. Everything else in each
+      // library is filler (Wastes), so nothing random gets in the way.
+      case 'scenario': {
+        const side = x => ({ battlefield: [], hand: [], graveyard: [], library: [], ...(x || {}) });
+        const me = side(m.me), op = side(m.opp), FILL = m.filler || 'Wastes';
+        const named = x => [...x.battlefield, ...x.hand, ...x.graveyard, ...x.library];
+        const fmt = E.getFormatRegistry().find(x => x.format === 'Freeform').default_config;
+        const r0 = E.initialize_game({ player: { main_deck: [...named(me), ...Array(80).fill(FILL)], commander: [] }, opponent: { main_deck: [...named(op), ...Array(80).fill(FILL)], commander: [] }, ai_decks: [], ai_difficulties: [m.level || 'Medium'] },
+          m.seed ?? 7, fmt, { match_type: 'Bo1', loop_detection: { type: 'Off' } }, 2, ME);
+        if (r0 && r0.error) return { error: (r0.reasons || []).join('; ') || r0.error };
+        // play the opening (mulligans, draws) on autopilot until it's your main phase
+        for (let k = 0; k < 400; k++) {
+          const v = E.get_viewer_snapshot_js(ME), st = v.state.state, w = st.waiting_for;
+          if (w.type === 'Priority' && st.active_player === ME && /PreCombatMain/.test(st.phase) && w.data?.player === ME && !st.stack.length) break;
+          const who = w.data?.player ?? (v.viewerInteraction.canSubmit ? ME : OP);
+          const p = E.get_ai_action_proposal('VeryEasy', who) || E.get_ai_action_proposal('VeryEasy', 1 - who);
+          if (!p) return { error: 'could not reach your main phase' };
+          E.submit_ai_action_proposal(p.token, p.actor, p.action);
+        }
+        // everything back to the libraries, then deal the board as asked
+        const j = JSON.parse(E.export_game_state_json()), g = j.state, missing = [];
+        const home = (P, pid) => {
+          for (const z of ['hand', 'graveyard']) for (const id of [...P[z]]) { P[z].splice(P[z].indexOf(id), 1); g.objects[id].zone = 'Library'; P.library.push(id); }
+          for (const id of [...g.battlefield]) if (g.objects[id].owner === pid) { g.battlefield.splice(g.battlefield.indexOf(id), 1); const o = g.objects[id]; o.zone = 'Library'; o.tapped = false; P.library.push(id); }
+        };
+        const deal = (P, x) => {
+          const take = n => { const id = P.library.find(id => g.objects[id].name === n && !taken.has(id)); if (id == null) { missing.push(n); return null; } taken.add(id); P.library.splice(P.library.indexOf(id), 1); return id; };
+          const taken = new Set();
+          for (const n of x.battlefield) { const id = take(n); if (id == null) continue; const o = g.objects[id]; o.zone = 'Battlefield'; o.tapped = false; o.entered_battlefield_turn = 0; g.battlefield.push(id); }
+          for (const n of x.hand) { const id = take(n); if (id != null) { g.objects[id].zone = 'Hand'; P.hand.push(id); } }
+          for (const n of x.graveyard) { const id = take(n); if (id != null) { g.objects[id].zone = 'Graveyard'; P.graveyard.push(id); } }
+          const top = x.library.map(take).filter(id => id != null);
+          P.library.unshift(...top);     // library[0] is the top
+          if (x.life != null) P.life = +x.life;
+          if (x.energy != null) P.energy = +x.energy;
+        };
+        const P0 = g.players.find(p => p.id === ME), P1 = g.players.find(p => p.id === OP);
+        home(P0, ME); home(P1, OP); deal(P0, me); deal(P1, op);
+        for (const p of g.players) if (p.mana_pool) p.mana_pool.mana = [];
+        const r1 = E.restore_game_state(JSON.stringify(j));
+        if (r1 && r1.error) return { error: String(r1.error) };
+        return { missing, ...view() };
+      }
+
       case 'view':
         return view();
 
@@ -299,7 +526,8 @@ export function handle(m) {
         return loopRun(m);
 
       // tap every untapped land (or those with the given names) for mana in one go
-      case 'tapAll':
+      case 'pay': { const r = payAll(m.mode || 'play'); return { ...r, ...view() }; }
+    case 'tapAll':
         return { tapped: tapLands(m.names), ...view() };
 
       case 'opview': {
