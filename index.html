@@ -890,9 +890,16 @@ function drawPick(title,spec,cands){
  const allB=!seq&&max>=cands.length&&cands.length>1?[btn('All',()=>{picked=cands.map(c=>c.id);pkSync()})]:[];
  const nb=nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b});
  setStatus(title,sub+(off.length&&off.length<cands.length?' · cards on the table work too':off.length?'':' · click highlighted cards'));
- if(off.length){$('b1').style.display='none';const conf=btn('Confirm',doConf,'go');PK.conf=conf;openView(title.split(' · ')[0]==='Search Choice'?'Search your library'+(title.includes(' · ')?' · '+title.split(' · ')[1]:''):title,sub,off.map(c=>({name:refName(c),cid:c.id,click:()=>togglePick(c.id)})),[...nb,...allB,conf],'prompt')}
- else{closeView();const b1=$('b1');b1.style.display='';b1.className='btn go';b1.onclick=doConf;PK.conf=b1;[...nb,...allB].forEach(b=>$('pb').append(b))}
- pkSync()}
+ // Arena-style browser: when anything to choose from isn't on the table, or you're
+ // choosing among a big hand (discard to hand size after a draw-heavy turn), show
+ // EVERY candidate in one pickable row instead of making you hunt on the table.
+ const handC=cands.filter(c=>{const r=objRef(c),o=r&&obj(+r.reference);return o&&o.zone==='Hand'&&o.owner===ME}).length;
+ const browse=off.length>0||handC>8;
+ const vTitle=title.split(' · ')[0]==='Search Choice'?'Search your library'+(title.includes(' · ')?' · '+title.split(' · ')[1]:''):title;
+ PK.reopen=()=>{const conf=btn('Confirm',doConf,'go');PK.conf=conf;const nb2=nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b}),all2=!seq&&max>=cands.length&&cands.length>1?[btn('All',()=>{picked=cands.map(c=>c.id);pkSync()})]:[];
+  openView(vTitle,sub,cands.filter(c=>objRef(c)).map(c=>({name:refName(c),cid:c.id,click:()=>togglePick(c.id)})),[...nb2,...all2,conf],'prompt');pkSync()};
+ if(browse){$('b1').style.display='none';PK.reopen()}
+ else{closeView();const b1=$('b1');b1.style.display='';b1.className='btn go';b1.onclick=doConf;PK.conf=b1;[...nb,...allB].forEach(b=>$('pb').append(b));pkSync()}}
 function togglePick(id){if(!PK)return;const i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else{if(picked.length>=PK.max){if(PK.max===1)picked=[];else return}picked.push(id)}
  if(PK.max===1&&PK.min===1&&picked.length===1&&PK.conf){pkSync();return PK.conf.click()}pkSync()}
 function pkSync(){document.querySelectorAll('#pb [data-cid],#view [data-cid]').forEach(x=>{const i=picked.indexOf(x.dataset.cid);x.classList.toggle('sel',i>=0);x.querySelector('em')?.remove();if(i>=0&&PK.seq&&x.classList.contains('vc'))x.insertAdjacentHTML('beforeend',`<em>${i+1}</em>`)});
@@ -941,7 +948,7 @@ function openView(title,sub,items,buttons,mode){VIEWMODE=mode||'zone';$('viewT')
 function focusView(){const R=$('viewRow'),c=rect(R),mid=c.left+c.width/2;let best=null,bd=1e9;for(const e of R.children){if(!e.classList.contains('vc'))continue;const r=rect(e),d=Math.abs(r.left+r.width/2-mid);if(d<bd){bd=d;best=e}}
  R.querySelectorAll('.vc.focus').forEach(e=>e!==best&&e.classList.remove('focus'));if(best&&+$('viewSl').max>4)best.classList.add('focus')}
 function closeView(){$('view').classList.remove('show');$('viewBtns').innerHTML='';$('viewRow').innerHTML='';VIEWMODE=null;if(G)render()}
-function viewHand(){if(VIEWMODE==='hand')return closeView();const hand=G.players[ME].hand;openView('Your hand',`${hand.length} cards`,hand.map(id=>{const o=obj(id);return{name:o?.name,on:!!(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}),
+function viewHand(){if(VIEWMODE==='hand')return closeView();if(PK&&PK.reopen&&isMine()&&G.waiting_for.type!=='Priority'&&opps()[0]?.response?.type==='schema'){return PK.reopen()}const hand=G.players[ME].hand;openView('Your hand',`${hand.length} cards`,hand.map(id=>{const o=obj(id);return{name:o?.name,on:!!(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}),
   click:ev=>{if(!byRef[id])return;closeView();const c=S.cards.find(x=>x.oid===id);onCardClick(c,{clientX:innerWidth/2,clientY:innerHeight*.6})}}}),[btn('Done',closeView,'go')],'hand')}
 function openZone(o,z){if(z==='lib')return;const cs=inZ(o,z),who=o==='me'?'Your':"Opponent's",nc=cs.filter(c=>castable(c.oid)).length;
  openView(`${who} ${z==='gy'?'graveyard':'exile'}`,`${cs.length} card${cs.length===1?'':'s'}`+(nc?` · ${nc} you can cast or use (glowing)`:''),cs.slice().reverse().map(c=>({name:c.name,on:castable(c.oid),click:castable(c.oid)?ev=>{closeView();onCardClick(c,{clientX:ev.clientX||innerWidth/2,clientY:ev.clientY||innerHeight*.6})}:null})),[btn('Done',closeView,'go')],'zone')}
