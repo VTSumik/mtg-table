@@ -412,6 +412,10 @@ function loopRun(m) {
     }
     // let the stack shrink back to where this step was recorded
     if (wf === 'Priority' && step.d != null && st.stack.length > step.d && pass && miss++ < 40) { choose(op, pass); continue; }
+    // fewer things on the stack than when this pass was recorded (an opponent drew 2
+    // cards instead of 4, so two triggers never happened): nothing is waiting for this
+    // pass, so skip it. Playing it on an empty stack would move the game to combat.
+    if (wf === 'Priority' && step.k === 'choose' && step.s[0] === 'passPriority' && step.d > st.stack.length) { T('skip-pass@' + step.d); if (adv()) { stop = 'finished'; break; } continue; }
     if (wf === step.t) {
       const resp = stepResponse(step, op);
       if (resp) {
@@ -438,13 +442,13 @@ export function handle(m) {
       // with commas in them ("Junji, the Midnight Sky") are rejoined by trying the
       // longest run of pieces that is a real card name.
       case 'labParse': {
-        const KEYS = { battlefield: 'battlefield', bf: 'battlefield', board: 'battlefield', field: 'battlefield', hand: 'hand', graveyard: 'graveyard', gy: 'graveyard', yard: 'graveyard', library: 'library', deck: 'library', top: 'library', life: 'life', energy: 'energy' };
+        const KEYS = { battlefield: 'battlefield', bf: 'battlefield', board: 'battlefield', field: 'battlefield', hand: 'hand', graveyard: 'graveyard', gy: 'graveyard', yard: 'graveyard', library: 'library', deck: 'library', top: 'library', life: 'life', energy: 'energy', 'library size': 'librarySize', 'cards in library': 'librarySize' };
         const out = { me: {}, opp: {} }, miss = [];
         const one = n => { try { return E.canonicalCardNames([n])[0] || null; } catch { return null; } };
         for (const raw of String(m.text || '').split('\n')) {
           const mm = raw.match(/^\s*(opponent'?s?\s+|opp\s+|their\s+)?([a-z ]+?)\s*:\s*(.*)$/i); if (!mm) continue;
           const who = mm[1] ? out.opp : out.me, key = KEYS[mm[2].toLowerCase().trim()]; if (!key) continue;
-          if (key === 'life' || key === 'energy') { who[key] = parseInt(mm[3], 10) || 0; continue; }
+          if (key === 'life' || key === 'energy' || key === 'librarySize') { who[key] = parseInt(mm[3], 10) || 0; continue; }
           const pieces = mm[3].split(',').map(x => x.trim()).filter(Boolean), list = [];
           for (let i = 0; i < pieces.length;) {
             let done = false;
@@ -508,6 +512,8 @@ export function handle(m) {
           for (const n of x.graveyard) { const id = take(n); if (id != null) { g.objects[id].zone = 'Graveyard'; P.graveyard.push(id); } }
           const top = x.library.map(take).filter(id => id != null);
           P.library.unshift(...top);     // library[0] is the top
+          // a smaller library: the extra cards go to exile, so they never come back
+          if (x.librarySize != null) { const n = Math.max(0, +x.librarySize); for (const id of P.library.splice(n)) { g.objects[id].zone = 'Exile'; g.exile.push(id); } }
           if (x.life != null) P.life = +x.life;
           if (x.energy != null) P.energy = +x.energy;
         };
