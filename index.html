@@ -379,6 +379,9 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 .vc.on .face{box-shadow:0 0 0 3px #4aa3ff,0 0 22px rgba(74,163,255,.6)}
 .stack .card:not(:nth-last-child(2)) .tokc{display:none}
 .f.tok img{display:block}
+#perfHud{position:fixed;top:8px;right:8px;z-index:200;min-width:250px;padding:8px 10px;border-radius:10px;background:rgba(8,10,12,.86);border:1px solid rgba(255,255,255,.12);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:#cfd6dc;pointer-events:none}
+#perfHud div{display:grid;grid-template-columns:112px auto;column-gap:8px}#perfHud span{color:#8b96a0}#perfHud b{font-weight:700}#perfHud i{grid-column:2;font-style:normal;color:#7d8790;font-size:10px}
+#perfHud .g{color:#6fdc8c}#perfHud .a{color:#f2c15c}#perfHud .r{color:#ff6b6b}
 .pile.play{border-radius:8px;box-shadow:0 0 0 2px #4aa3ff,0 0 18px rgba(74,163,255,.6);animation:pileGlow 1.6s ease-in-out infinite}
 @keyframes pileGlow{50%{box-shadow:0 0 0 2px #4aa3ff,0 0 28px rgba(74,163,255,.85)}}
 #mFront .card.flier:not(.tapped)>.face,#oFront .card.flier:not(.tapped)>.face,#mBack .card.flier:not(.tapped)>.face,#oBack .card.flier:not(.tapped)>.face{animation:flyBob 4.2s ease-in-out infinite;animation-delay:var(--fd,0s);box-shadow:0 14px 16px rgba(0,0,0,.42),0 22px 28px rgba(0,0,0,.22)}
@@ -490,7 +493,7 @@ let imgOK=false,muted=false;
 /* ---------- settings ---------- */
 const ST=(()=>{try{return JSON.parse(localStorage.getItem('tt.play')||'{}')}catch{return{}}})();
 let SPEED=ST.speed??1,AUTO_ORDER=ST.order??true,YIELD=ST.yield||{},autoPass=ST.auto??true,FC=false,fcHold=false,PASS=null,RA=false,lastEv=[],timer=0;
-function save(){try{localStorage.setItem('tt.play',JSON.stringify({speed:SPEED,order:AUTO_ORDER,yield:YIELD,auto:autoPass}))}catch{}}
+function save(){try{localStorage.setItem('tt.play',JSON.stringify({speed:SPEED,order:AUTO_ORDER,yield:YIELD,auto:autoPass,perf:PERF.on}))}catch{}}
 
 /* ---------- view model (shape the prototype renderer expects) ---------- */
 const P={me:{name:'You',life:40,cd:{},rc:'#b9a3d6',pg:'radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 55%,#1b1220)'},
@@ -992,16 +995,17 @@ async function wkThink(){if(!WK.w||!WK.ready)return null;
  const id=++WK.seq;
  const soft=setTimeout(()=>{if(WK.pending&&WK.pending.id===id&&!isMine()){$('b1').textContent='Opponent is thinking…'}},SOFT);
  const r=await new Promise(res=>{WK.pending={id,res};WK.w.postMessage({op:'think',id,ver:VER,level:AI,player:OP});setTimeout(()=>{if(WK.pending&&WK.pending.id===id){WK.pending=null;res({timeout:true})}},HARD)});clearTimeout(soft);
- WK.st.ms+=performance.now()-t0;if(r.timeout){WK.st.timeout++;try{WK.w.terminate()}catch{}WK.w=null;WK.ready=false;WK.ver=-1;setTimeout(wkStart,30);return r}
+ WK.st.ms+=performance.now()-t0;PERF.mark('ai',performance.now()-t0,r.timeout?'timeout':'background');if(r.timeout){WK.st.timeout++;try{WK.w.terminate()}catch{}WK.w=null;WK.ready=false;WK.ver=-1;setTimeout(wkStart,30);return r}
  if(r.stale){WK.st.stale++;WK.ver=-1}return r}
 function aiFallback(){let s1;try{s1=E.get_viewer_snapshot_js(OP)}catch{return false}const v1=s1.viewerInteraction,op=v1?.opportunities?.[0];if(!op)return false;
  if(op.response.type==='exactChoices'){const pc=op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority');if(pc){const r=doI(OP,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:pc.id}}});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}}
  if(v1.availability?.type==='progressAvailable'){const r=doI(OP,v1.availability.data.witness);if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}
  return false}
 let SNAPV=-1;
-function snap(){if(SNAP&&SNAPV===VER)return;SNAP=E.get_viewer_snapshot_js(ME);SNAPV=VER;G=SNAP.state.state;VI=SNAP.viewerInteraction}
+function snap(){if(SNAP&&SNAPV===VER)return;const t0=performance.now();SNAP=E.get_viewer_snapshot_js(ME);PERF.mark('read',performance.now()-t0);SNAPV=VER;G=SNAP.state.state;VI=SNAP.viewerInteraction}
 let lastRender=0,lastTurnKey='';
-function refresh(){
+function refresh(){const t0=performance.now();try{refresh0()}finally{PERF.mark('draw',performance.now()-t0)}}
+function refresh0(){
  clearTimeout(timer);
  const before=G?captureRects():{};
  snap();build();
@@ -1117,7 +1121,7 @@ async function aiStep(){if(AIBUSY)return;snap();if(isMine()||G.waiting_for.type=
   if(r&&r.stale){WK.st.main++;let p=null;try{p=E.get_ai_action_proposal(AI,OP)}catch{}if(p)act={action:p.action,actor:p.actor??OP}}
   else if(!r||r.timeout){if(!aiFallback()){let p=null;try{p=E.get_ai_action_proposal('VeryEasy',OP)}catch{}if(p){const x=doA(p.actor??OP,p.action);lastEv=x?.result?.events||[]}}return refresh()}
   else if(r.action)act={action:r.action,actor:r.actor??OP}}
- else{WK.st.main++;let p=null;try{p=E.get_ai_action_proposal(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}if(p)act={action:p.action,actor:p.actor??OP}}
+ else{WK.st.main++;let p=null;const ta=performance.now();try{p=E.get_ai_action_proposal(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}finally{PERF.mark('ai',performance.now()-ta,'on page')}if(p)act={action:p.action,actor:p.actor??OP}}
  if(!act){if(aiFallback())return refresh();if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+').');stuck=0;return hud()}timer=setTimeout(aiStep,400);return}
  stuck=0;try{const r=doA(act.actor,act.action);if(r?.status!=='applied'){if(!aiFallback())toast('AI move rejected')}else lastEv=r.result?.events||[]}catch(e){toast('AI move rejected: '+(e.message||e))}
  refresh()}
@@ -1194,6 +1198,27 @@ $('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'Sound off':'Sound
 $('apb').onclick=()=>{autoPass=!autoPass;save();apbSync();if(G)refresh()};
 function apbSync(){$('apb').classList.toggle('on',autoPass);$('apb').title=autoPass?'Auto-pass on: skips stops where you have nothing to do':'Auto-pass off'}
 $('mnb').onclick=()=>{const m=$('mn'),on=m.style.display!=='flex';m.style.display=on?'flex':'none';if(on)drawMenu()};
+/* ---------- performance overlay: frame rate, freezes, engine and AI timings ---------- */
+const PERF={on:!!ST.perf,last:{},avg:{},n:{},via:{},frames:0,fps:0,worst:0,lastT:0,longs:[],el:null,raf:0,tick:0,obs:null,
+ mark(k,ms,via){this.last[k]=ms;this.n[k]=(this.n[k]||0)+1;this.avg[k]=this.avg[k]==null?ms:this.avg[k]*.85+ms*.15;if(via)this.via[k]=via}};
+function perfStart(){if(PERF.raf)return;let e=$('perfHud');if(!e){e=document.createElement('div');e.id='perfHud';document.body.append(e)}e.style.display='';PERF.el=e;PERF.lastT=performance.now();PERF.frames=0;PERF.worst=0;
+ // a freeze is any gap between drawn frames over 100 ms (works on every browser, unlike the longtask API)
+ document.addEventListener('visibilitychange',()=>{PERF.prev=0});
+ const loop=t=>{PERF.frames++;const gap=t-(PERF.prev||t);PERF.prev=t;if(gap>100&&gap<15000&&!document.hidden)PERF.longs.push([t,gap]);
+  if(t-PERF.lastT>=1000){PERF.fps=Math.round(PERF.frames*1000/(t-PERF.lastT));PERF.frames=0;PERF.lastT=t;perfDraw()}PERF.raf=requestAnimationFrame(loop)};PERF.raf=requestAnimationFrame(loop)}
+function perfStop(){if(PERF.raf)cancelAnimationFrame(PERF.raf);PERF.raf=0;PERF.prev=0;try{PERF.obs?.disconnect()}catch{}PERF.obs=null;const e=$('perfHud');if(e)e.style.display='none'}
+function perfDraw(){const now=performance.now();PERF.longs=PERF.longs.filter(x=>now-x[0]<10000);
+ const lv=(v,ok,bad)=>v==null?'':v<=ok?'g':v>=bad?'r':'a',f=v=>v==null?'—':v<10?v.toFixed(1):Math.round(v),row=(l,v,c,sub='')=>`<div><span>${l}</span><b class="${c}">${v}</b>${sub?`<i>${sub}</i>`:''}</div>`;
+ const L=PERF.last,A=PERF.avg,lmax=PERF.longs.reduce((m,x)=>Math.max(m,x[1]),0),mem=performance.memory?.usedJSHeapSize;
+ const objs=G?Object.keys(G.objects||{}).length:0,toks=G?(G.battlefield||[]).filter(id=>G.objects[id]?.is_token).length:0;
+ PERF.el.innerHTML=row('FPS',PERF.fps,lv(-PERF.fps,-55,-30))
+  +row('Freezes (10s)',PERF.longs.length,PERF.longs.length?lv(lmax,100,500):'g',PERF.longs.length?`longest ${Math.round(lmax)} ms`:'none')
+  +row('Engine read',f(L.read),lv(L.read,50,300),`avg ${f(A.read)} ms`)
+  +row('Screen update',f(L.draw),lv(L.draw,50,300),`avg ${f(A.draw)} ms`)
+  +row('Opponent think',f(L.ai),lv(L.ai,500,2000),`${PERF.via.ai||''} · avg ${f(A.ai)} ms`)
+  +row('Cards on page',document.querySelectorAll('.card').length,'g',`engine objects ${objs} · tokens ${toks}`)
+  +(mem?row('Page memory',Math.round(mem/1048576)+' MB',lv(mem/1048576,300,700),'excludes the engine'):'')
+  +row('Background engine',WK.failed?'off':WK.ready?'ready':'starting',WK.failed?'r':WK.ready?'g':'a',`thinks ${WK.st.think} · resyncs ${WK.st.sync} · timeouts ${WK.st.timeout}`)}
 function drawMenu(){const m=$('mn');m.innerHTML='';
  const add=(l,v,fn)=>{const b=document.createElement('button');b.innerHTML=`<span>${l}</span><em>${v}</em>`;b.onclick=()=>{fn();save();drawMenu();if(G)refresh()};m.append(b)};
  add('Opponent speed',{1:'Normal',0.4:'Fast',0:'Instant'}[SPEED],()=>SPEED=SPEED===1?.4:SPEED===.4?0:1);
@@ -1201,6 +1226,7 @@ function drawMenu(){const m=$('mn');m.innerHTML='';
  const n=Object.keys(YIELD).length;add('Saved yes/no answers',n?`${n} · tap to clear`:'None',()=>YIELD={});
  add('Hand cards shown',HANDCAP,()=>HANDCAP=HANDCAP===12?9:HANDCAP===9?16:12);
  add('Combos in my deck',CB?String(DC[ME].length):'—',()=>{$('mn').style.display='none';showCombos()});
+ add('Performance overlay',PERF.on?'On':'Off',()=>{PERF.on=!PERF.on;PERF.on?perfStart():perfStop()});
  add('Keys','Space · Enter · ⇧Enter · Ctrl · QQ · L',()=>toast('Space: pass once · Enter: pass the turn (stops if the opponent acts) · Shift+Enter: pass the turn no matter what · hold Ctrl: full control · Ctrl+Shift: toggle full control · Q twice: tap all lands · hold Q + click: tap every land with that name · L: phase strip'));
  add('New game','',()=>location.reload())}
 function size(){const W=innerWidth,H=innerHeight,seat=W<900?60:66;const hw=Math.max(70,Math.min(W*.092,H*.155,170));const cw=Math.max(36,Math.min(W*.062,(H-seat-40-hw*.9)/6.3,110));
@@ -1256,7 +1282,7 @@ function start(){
  DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
  P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:'Opponent';P.me.name='You';
  $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;wkStart();refresh()}
-apbSync();size();
+apbSync();size();if(PERF.on)perfStart();
 const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
 window.__tt={refresh:()=>{VER++;WK.ver=-1;refresh()},get E(){return E},get WK(){return {ready:WK.ready,ver:WK.ver,VER,failed:WK.failed,st:WK.st}},get G(){return G},get VI(){return VI},get S(){return S},engineFor,choose,submit};
 boot();
