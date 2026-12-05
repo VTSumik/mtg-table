@@ -793,17 +793,17 @@ function marks(){
  if(prio)for(const ref of Object.keys(byRef)){const c=S.cards.find(x=>x.oid===+ref);if(!c||!['gy','exile'].includes(c.zone)||!castable(+ref))continue;const z=pileEl(c.owner,c.zone);if(z)z.classList.add('play')}}
 function castable(id){return(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'&&a!=='passPriority'})}
 let PEND=null;
-function submit(resp,interactionId){
- const id=interactionId||opps()[0]?.interactionId;closeUI();
- let r;try{r=doI(ME,{interactionId:id,response:resp})}catch(e){PEND=null;toast('Engine said no: '+(e.message||e));refresh();return}
+async function submit(resp,interactionId){
+ if(BUSY)return;const id=interactionId||opps()[0]?.interactionId;closeUI();
+ let r;try{r=await doI(ME,{interactionId:id,response:resp})}catch(e){PEND=null;toast('Engine said no: '+(e.message||e));refresh();return}
  if(r&&r.status&&r.status!=='applied'){PEND=null;toast('Not accepted: '+(r.rejection?.message||JSON.stringify(r).slice(0,200)))}else commitRec();
  lastEv=r?.result?.events||[];refresh()}
 function choose(c,auto){if(!auto)rec('choose',[c]);submit({type:'choose',data:{choiceId:c.id}})}
-function engineFor(){
- try{if(VI.availability.type==='progressAvailable'&&G.waiting_for.type!=='Priority'){closeUI();const r=doI(ME,VI.availability.data.witness);lastEv=r?.result?.events||[];return refresh()}
-  const p=E.get_ai_action_proposal(AI,ME);if(p){closeUI();const r=doA(p.actor??ME,p.action);lastEv=r?.result?.events||[];return refresh()}
+async function engineFor(){if(BUSY)return;
+ try{if(VI.availability.type==='progressAvailable'&&G.waiting_for.type!=='Priority'){closeUI();const r=await doI(ME,VI.availability.data.witness);lastEv=r?.result?.events||[];return refresh()}
+  const p=await propose(AI,ME);if(p){closeUI();const r=await doA(p.actor??ME,p.action);lastEv=r?.result?.events||[];return refresh()}
   toast('Engine has no suggestion here')}catch(e){toast(String(e.message||e))}}
-function cancelCast(){let r;try{r=doA(ME,{type:'CancelCast'})}catch(e){r={error:String(e.message||e)}}if(r&&(r.error||r.status&&r.status!=='applied'))toast("Can't cancel here");closeUI();refresh()}
+async function cancelCast(){if(BUSY)return;let r;try{r=await doA(ME,{type:'CancelCast'})}catch(e){r={error:String(e.message||e)}}if(r&&(r.error||r.status&&r.status!=='applied'))toast("Can't cancel here");closeUI();refresh()}
 function passChoice(){const op=opps()[0];if(!op||op.response.type!=='exactChoices')return null;return op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority')}
 function closeUI(){PROMPT=null;$('pb').innerHTML='';$('menu').style.display='none';picked=[];rel={};if(VIEWMODE&&VIEWMODE!=='hand'&&VIEWMODE!=='zone')closeView()}
 function btn(label,fn,cls=''){const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=label;b.onclick=fn;return b}
@@ -851,7 +851,7 @@ function drawPrompt(op,t){
   if(t==='ManaPayment'){const code=c=>surf(c,'action')[0]?.code,fin=cs.find(c=>code(c)==='passPriority'),cancel=cs.find(c=>code(c)==='cancelCast'),sp=obj(G.stack.at(-1)?.source_id??G.stack.at(-1)?.id),mc=G.pending_cast?.cost||sp?.mana_cost,cost=mc&&mc.type!=='NoCost'?symHTML(mc):'',need=mc?(mc.generic||0)+(mc.shards||[]).length:0,pool=G.players[ME].mana_pool?.mana?.length||0;
    const bodies=cs.some(c=>code(c)==='tapForConvoke'||code(c)==='tapForImprovise');
    setStatus(`Pay ${cost}${sp&&!hiddenO(sp)?' · '+esc(sp.name):src?' · '+esc(src):''}`,(need?`${Math.min(pool,need)} of ${need} ready · `:pool?`${pool} floating mana will be used · `:'')+(bodies?'tap lands, or creatures to convoke':'tap lands or mana sources'));
-   b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>fin&&choose(fin);b2.style.display='';b2.className='btn dec';b2.textContent='Auto-pay';b2.onclick=()=>{let pr=null;try{pr=E.get_ai_action_proposal(AI,ME)}catch{}if(pr){const r=doA(pr.actor??ME,pr.action);lastEv=r?.result?.events||[]}PAYHOLD=-1;refresh()};
+   b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>fin&&choose(fin);b2.style.display='';b2.className='btn dec';b2.textContent='Auto-pay';b2.onclick=async()=>{if(BUSY)return;let pr=null;try{pr=await propose(AI,ME)}catch{}if(pr){const r=await doA(pr.actor??ME,pr.action);lastEv=r?.result?.events||[]}PAYHOLD=-1;refresh()};
    if(cancel)pb.append(btn('Cancel spell',()=>choose(cancel)));if(src)peekShow(src);return}
   if(t==='OptionalCostChoice'){const oc=optCostInfo(),pays=cs.filter(c=>surf(c,'value').some(v=>v.role==='pay')),cancel=cs.find(c=>surf(c,'action')[0]?.code==='cancelCast');
    if(oc&&oc.costs.length===1&&pays.length===2){const yes=pays.find(c=>surf(c,'value').some(v=>v.value==='0')),no=pays.find(c=>c!==yes),k=oc.kind||'Additional cost';
@@ -924,7 +924,7 @@ function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed'
  const pv=(d.preview||[]).at(-1),per=pv?.entries?.length?pv.entries.map(e=>`${e.amount>0?'+':''}${e.amount} ${e.family}`).join(' · '):'';
  const cl=opps()[0]?.response.data.candidates||[];
  const pins=(d.points||[]).filter(p=>!p.readOnly).map(p=>{let ids=p.candidateIds;if(p.kind==='mayChoice'){const y=ids.find(id=>{const x=cl.find(q=>q.id===id);return x&&x.surfaces.some(s=>s.type==='value'&&(s.data.value==='true'||/yes|accept/i.test(s.data.value)))});ids=[y||ids[0]]}else ids=ids.slice(0,Math.max(p.min,1));return{group:p.group,choiceIds:ids,amounts:[]}});
- const send=dec=>{closeUI();let r;try{r=doI(ME,{interactionId:opps()[0].interactionId,response:{type:'shortcut',data:{decision:dec,pins}}})}catch(e){r={status:String(e)}}
+ const send=async dec=>{if(BUSY)return;closeUI();let r;try{r=await doI(ME,{interactionId:opps()[0].interactionId,response:{type:'shortcut',data:{decision:dec,pins}}})}catch(e){r={status:String(e)}}
   if(r&&r.status!=='applied')toast("The engine couldn't take this loop as offered — tap Not now, then use ⟳ Repeat loop");else lastEv=r?.result?.events||[];refresh()};
  const mega=btn('',()=>send({type:'fixed',data:{iterations:v}}),'mega');const upd=()=>mega.textContent=`⟳ Repeat × ${v}`;upd();
  const step=(l,n)=>btn(l,()=>{v=Math.max(mn,Math.min(mx,n==='max'?mx:v+n));upd()},'xs');
@@ -980,33 +980,43 @@ function runLoop(){snap();if(!LOOP||!isMine())return refresh();if(ENGINE_LOOP.in
  stopLoop(`Loop stopped: step ${LOOP.i+1} of ${LOOP.steps.length} isn't possible anymore`)}
 
 /* ---------- main loop ---------- */
-/* ---------- background engine: AI thinks off the main thread ---------- */
-let VER=0;const WK={w:null,ready:false,ver:-1,seq:0,pending:null,failed:false,st:{think:0,sync:0,stale:0,timeout:0,main:0,ms:0}};
-function wkStart(){if(WK.failed)return;try{const w=new Worker('engine-worker.js',{type:'module'});WK.w=w;WK.ready=false;WK.ver=-1;
- w.onmessage=e=>{const m=e.data;if(m.type==='ready')WK.ready=true;else if(m.type==='fail'){WK.failed=true;WK.w=null;WK.ready=false}else if(m.type==='think'&&WK.pending&&WK.pending.id===m.id){const p=WK.pending;WK.pending=null;p.res(m)}};
- w.onerror=()=>{WK.failed=true;WK.w=null;WK.ready=false}}catch{WK.failed=true;WK.w=null}}
-function wkPost(m){if(WK.w&&WK.ready&&WK.ver>=0&&WK.ver+1===m.ver){WK.w.postMessage(m);WK.ver=m.ver}else WK.ver=-1}
-function doI(actor,sub){const r=E.submit_interaction_js(actor,sub);if(r?.status==='applied'){VER++;wkPost({op:'i',actor,sub,ver:VER})}return r}
-function doA(actor,action){const r=E.submit_action(actor,action);if(r?.status==='applied'){VER++;wkPost({op:'a',actor,action,ver:VER})}return r}
-const SOFT=2500,HARD=25000;
-async function wkThink(){if(!WK.w||!WK.ready)return null;
- if(WK.ver!==VER){WK.st.sync++;WK.w.postMessage({op:'sync',state:E.export_game_state_json(),ver:VER});WK.ver=VER}
- WK.st.think++;const t0=performance.now();
- const id=++WK.seq;
- const soft=setTimeout(()=>{if(WK.pending&&WK.pending.id===id&&!isMine()){$('b1').textContent='Opponent is thinking…'}},SOFT);
- const r=await new Promise(res=>{WK.pending={id,res};WK.w.postMessage({op:'think',id,ver:VER,level:AI,player:OP});setTimeout(()=>{if(WK.pending&&WK.pending.id===id){WK.pending=null;res({timeout:true})}},HARD)});clearTimeout(soft);
- WK.st.ms+=performance.now()-t0;PERF.mark('ai',performance.now()-t0,r.timeout?'timeout':'background');if(r.timeout){WK.st.timeout++;try{WK.w.terminate()}catch{}WK.w=null;WK.ready=false;WK.ver=-1;setTimeout(wkStart,30);return r}
- if(r.stale){WK.st.stale++;WK.ver=-1}return r}
-function aiFallback(){let s1;try{s1=E.get_viewer_snapshot_js(OP)}catch{return false}const v1=s1.viewerInteraction,op=v1?.opportunities?.[0];if(!op)return false;
- if(op.response.type==='exactChoices'){const pc=op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority');if(pc){const r=doI(OP,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:pc.id}}});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}}
- if(v1.availability?.type==='progressAvailable'){const r=doI(OP,v1.availability.data.witness);if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}
+/* ---------- the engine lives in the background (engine-worker.js + engine-core.js) ----------
+   The page holds no engine. It sends a request, the engine replies, and any reply
+   that changed the game carries the new view, so the screen never waits on the
+   engine and never freezes while it works. Browsers without module workers load
+   engine-core.js on the page instead — same requests, same replies. */
+let VER=0,BUSY=0;
+const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:false,info:null,onProgress:null,st:{calls:0,rt:0,work:0}};
+function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
+function engBoot(onProgress){ENG.onProgress=onProgress;
+ return new Promise(resolve=>{
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=2');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
+  let w;try{w=new Worker('engine-worker.js?v=2',{type:'module'})}catch(e){return local('no module workers')}
+  ENG.w=w;ENG.mode='background';let settled=false;
+  w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
+   if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};
+  w.onerror=ev=>{if(!settled){settled=true;try{w.terminate()}catch{}ENG.w=null;local('worker error: '+(ev.message||'unknown'))}else{ENG.failed=true;toast('The engine stopped — reload the page to continue');for(const p of ENG.pend.values())p.res({error:'engine stopped'});ENG.pend.clear()}}})}
+function eng(op,data={}){const id=++ENG.seq,t0=performance.now();if(window.__engLog)console.log('ENG>',id,op,JSON.stringify(data).slice(0,140));
+ if(ENG.mode==='page'){const m={id,...ENG.core.handle({op,...data}),workMs:0};return new Promise(res=>{ENG.pend.set(id,{res,t0});setTimeout(()=>engReply(m),0)})}
+ return new Promise(res=>{ENG.pend.set(id,{res,t0});ENG.w.postMessage({id,op,...data})})}
+function takeView(m){if(!m||!m.view)return;SNAP=m.view;G=SNAP.state.state;VI=SNAP.viewerInteraction;VER++;if(m.readMs!=null)PERF.mark('read',m.readMs)}
+// Every change to the game goes through these two, one at a time.
+async function doI(actor,sub){BUSY++;try{const m=await eng('i',{actor,sub});if(m.error)throw new Error(m.error);takeView(m);return m.r}finally{BUSY--}}
+async function doA(actor,action){BUSY++;try{const m=await eng('a',{actor,action});if(m.error)throw new Error(m.error);takeView(m);return m.r}finally{BUSY--}}
+async function propose(level,player){const m=await eng('propose',{level,player});if(m.thinkMs!=null&&player===OP)PERF.mark('ai',m.thinkMs,ENG.mode);if(m.error)throw new Error(m.error);return m.p}
+async function opView(){const m=await eng('opview',{player:OP});return m.error?null:m.opv}
+const SOFT=2500;
+async function aiFallback(){const s1=await opView();const v1=s1?.viewerInteraction,op=v1?.opportunities?.[0];if(!op)return false;
+ if(op.response.type==='exactChoices'){const pc=op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority');if(pc){const r=await doI(OP,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:pc.id}}});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}}
+ if(v1.availability?.type==='progressAvailable'){const r=await doI(OP,v1.availability.data.witness);if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}
  return false}
-let SNAPV=-1;
-function snap(){if(SNAP&&SNAPV===VER)return;const t0=performance.now();SNAP=E.get_viewer_snapshot_js(ME);PERF.mark('read',performance.now()-t0);SNAPV=VER;G=SNAP.state.state;VI=SNAP.viewerInteraction}
+// The view is pushed with every reply, so there is nothing to fetch here any more.
+function snap(){}
 let lastRender=0,lastTurnKey='';
 function refresh(){const t0=performance.now();try{refresh0()}finally{PERF.mark('draw',performance.now()-t0)}}
 function refresh0(){
- clearTimeout(timer);
+ clearTimeout(timer);if(!SNAP)return;
  const before=G?captureRects():{};
  snap();build();
  if(G.waiting_for.type!=='DeclareAttackers'&&G.waiting_for.type!=='DeclareBlockers'){RL=null;S.mode=''}
@@ -1017,6 +1027,7 @@ function refresh0(){
  lifeFx();comboWatch();
  const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey)turnBanner(G.active_player===ME?'Your turn':"Opponent's turn",G.active_player!==ME);lastTurnKey=tk}
  if(S.over){hud();marks();$('endT').textContent=G.waiting_for.data?.winner===ME?'Victory':G.waiting_for.data?.winner==null?'Draw':'Defeat';$('endS').textContent=`Round ${S.turn}`;$('end').classList.add('show');return}
+ if(BUSY){hud();marks();return}
  if(isMine()){
   const pc=passChoice(),t=G.waiting_for.type,op=opps()[0];
   if(op&&t==='OrderTriggers'&&AUTO_ORDER&&op.response.type==='schema'){const ids=op.response.data.candidates.map(c=>c.id);timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:ids}}),0);return}
@@ -1041,11 +1052,20 @@ function refresh0(){
 // all that's left — the AI must never quietly tap your creatures for you.
 let PAYHOLD=-1;
 const TAPBODY=new Set(['TapForConvoke','TapForImprovise','TapForWaterbend']);
-function autoPay(){snap();const op=opps()[0];if(!op||G.waiting_for.type!=='ManaPayment')return refresh();const cs=op.response.data.choices||[],code=c=>surf(c,'action')[0]?.code;
- const fin=cs.find(c=>code(c)==='passPriority');if(fin){let r=null;try{r=doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:fin.id}}})}catch{}if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}
- let pr=null;try{pr=E.get_ai_action_proposal(AI,ME)}catch{}
- if(pr&&!TAPBODY.has(pr.action?.type)){try{const r=doA(pr.actor??ME,pr.action);if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}catch{}}
- const land=cs.find(c=>code(c)==='tapLandForMana');if(land){let r=null;try{r=doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:land.id}}})}catch{}if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}
+const COLN={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'};
+const PAINFUL=/damage to you|pay \d+ life|lose \d+ life/i;
+async function autoPay(){if(BUSY)return;const op=opps()[0];if(!op||G.waiting_for.type!=='ManaPayment')return refresh();const cs=op.response.data.choices||[],code=c=>surf(c,'action')[0]?.code;
+ // 1. floating mana covers it? confirming spends the pool (the engine rejects this harmlessly if it's short)
+ const fin=cs.find(c=>code(c)==='passPriority');if(fin){let r=null;try{r=await doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:fin.id}}})}catch{}if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}
+ // 2. tap a land: one that makes a colour the spell still needs, then any painless one, painful ones last
+ const sp=obj(G.stack.at(-1)?.source_id??G.stack.at(-1)?.id),want={};
+ for(const sh of sp?.mana_cost?.shards||[])if(typeof sh==='string'&&Object.values(COLN).includes(sh))want[sh]=(want[sh]||0)+1;
+ for(const u of G.players[ME].mana_pool?.mana||[])if(want[u.color])want[u.color]--;
+ const syms=c=>surf(c,'mana')[0]?.symbols||[],pain=c=>{const r=objRef(c),o=r&&obj(+r.reference);return o?(o.abilities||[]).some(a=>PAINFUL.test(a.description||'')):false};
+ const lands=cs.filter(c=>code(c)==='tapLandForMana').sort((a,b)=>pain(a)-pain(b));
+ const land=lands.find(c=>syms(c).some(x=>want[COLN[x]]>0))||lands.find(c=>!pain(c))||lands[0];
+ if(land){let r=null;try{r=await doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:land.id}}})}catch{}if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}
+ // 3. only creatures (convoke) or other choices left: your call
  PAYHOLD=VER;refresh()}
 function hudWait(){const b1=$('b1');b1.className='btn';b1.textContent=waitLabel();b1.disabled=true;$('b2').style.display='none';$('pb').innerHTML=''}
 function mustStop(){const codes=opps()[0].response.data.choices.map(c=>surf(c,'action')[0]?.code),plays=codes.some(c=>c==='castSpell'||c==='activateAbility'||c==='playLand');
@@ -1080,17 +1100,17 @@ function counterFits(desc,topObj){desc=desc||'';if(!/counter target/i.test(desc)
  if(/counter target spell/i.test(desc))return true;if(/noncreature/i.test(desc))return!ts.includes('Creature');
  if(/instant or sorcery|instant, or sorcery/i.test(desc))return ts.includes('Instant')||ts.includes('Sorcery')||(/enchantment/i.test(desc)&&ts.includes('Enchantment'));
  if(/creature spell/i.test(desc))return ts.includes('Creature');return false}
-function aiSteer(){const wt=G.waiting_for.type,top=G.stack.at(-1);
+async function aiSteer(){const wt=G.waiting_for.type,top=G.stack.at(-1);
  if(!/PayCost|Discard|Search|Dig|Tutor|Library/i.test(wt)&&!(CB&&DC[ME].length&&wt==='Priority'&&top&&top.controller===ME))return false;
- let s1;try{s1=E.get_viewer_snapshot_js(OP)}catch{return false}
+ const s1=await opView();if(!s1)return false;
  const G1=s1.state.state,v1=s1.viewerInteraction;if(!(v1&&v1.canSubmit&&v1.authorizedSubmitters.includes(OP)))return false;
  const op=v1.opportunities[0];if(!op)return false;const t=G1.waiting_for.type,o1=id=>G1.objects[id]||G1.objects[String(id)];
- const send=resp=>{try{const r=doI(OP,{interactionId:op.interactionId,response:resp});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}catch{}return false};
+ const send=async resp=>{try{const r=await doI(OP,{interactionId:op.interactionId,response:resp});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}catch{}return false};
  if(op.response.type==='schema'&&op.response.data.spec.type==='select'&&/PayCost|Discard/i.test(t)){const cs=op.response.data.candidates,need=G1.waiting_for.data?.count??op.response.data.spec.data?.constraint?.data?.max??1;
   const by={};cs.forEach(c=>{const r=objRef(c);const n=r?.name||'';(by[n]=by[n]||[]).push(c)});
   const groups=Object.values(by).sort((a,b)=>b.length-a.length);let pick=[];
   if(groups[0]&&groups[0].length>=need)pick=groups[0].slice(0,need);else{const lands=cs.filter(c=>{const r=objRef(c),o=r&&o1(+r.reference);return o&&types(o).includes('Land')});pick=[...lands,...cs.filter(c=>!lands.includes(c))].slice(0,need)}
-  if(pick.length&&send({type:'select',data:{choiceIds:pick.map(c=>c.id)}}))return true}
+  if(pick.length&&await send({type:'select',data:{choiceIds:pick.map(c=>c.id)}}))return true}
  // tutors and digs: take the missing piece of the AI's closest combo
  if(CB&&DC[OP].length&&op.response.type==='schema'&&op.response.data.spec.type==='select'&&/Search|Dig|Tutor|Library/i.test(t)){
   const sp=op.response.data.spec.data,mx=sp.constraint?.data?.max??1,mn=sp.constraint?.data?.min??0;
@@ -1098,13 +1118,13 @@ function aiSteer(){const wt=G.waiting_for.type,top=G.stack.at(-1);
    for(const ci of DC[OP].slice(0,200)){const c=CB.combos[ci],ks=c[1].map(k=>ckey(CB.cards[k])),miss=ks.filter(k=>!have.has(k));
     if(miss.length===1)want.set(miss[0],(want.get(miss[0])||0)+10+c[5]/1000);else if(miss.length===2)miss.forEach(m=>want.set(m,(want.get(m)||0)+1))}
    let best=null,bs=0;for(const c of op.response.data.candidates){const r=objRef(c);if(!r)continue;const sc=want.get(ckey(r.name))||0;if(sc>bs){bs=sc;best=c}}
-   if(best&&send({type:'select',data:{choiceIds:[best.id]}}))return true}}
+   if(best&&await send({type:'select',data:{choiceIds:[best.id]}}))return true}}
  // the human is about to complete a combo: counter that spell if possible
  if(CB&&DC[ME].length&&t==='Priority'&&op.response.type==='exactChoices'&&G1.stack.length){const top=G1.stack.at(-1);
   if(top.controller===ME&&top.kind?.type==='Spell'){const so=o1(top.id);
    if(so&&so.name&&completesHumanCombo(so.name,G1)){const c=op.response.data.choices.find(ch=>{if(surf(ch,'action')[0]?.code!=='castSpell'||surf(ch,'value').some(v=>v.value==='manual'))return false;
      const r=objRef(ch),ob=r&&o1(+r.reference);return ob&&(ob.abilities||[]).some(ab=>ab.effect?.type==='Counter'&&counterFits(ab.description,so))});
-    if(c&&send({type:'choose',data:{choiceId:c.id}})){flash(`Opponent responds to your combo piece`);return true}}}}
+    if(c&&await send({type:'choose',data:{choiceId:c.id}})){flash(`Opponent responds to your combo piece`);return true}}}}
  return false}
 function showCombos(){if(!CB){toast('Combo data arrives with the next weekly build');return}
  const on=piecesWhere(G,ME,true),list=DC[ME];
@@ -1113,25 +1133,24 @@ function showCombos(){if(!CB){toast('Combo data arrives with the next weekly bui
   return `<div class="cb${have===ns.length?' ready':''}"><b>${ns.map(n=>`<span class="${on.has(ckey(n))?'h':''}">${esc(n)}</span>`).join(' + ')}</b><small>${esc(comboText(c))}${c[4].length?' · also needs '+esc(c[4].map(k=>CB.tpls[k].toLowerCase()).join(', ')):''} · <a href="https://commanderspellbook.com/combo/${esc(c[0])}/" target="_blank" rel="noopener">how it works</a></small></div>`}).join(''):'<p class="vempty">No known combos — this deck may win another way</p>'}</div>`}
 let stuck=0;
 let AIBUSY=false;
-async function aiStep(){if(AIBUSY)return;snap();if(isMine()||G.waiting_for.type==='GameOver')return refresh();
- if(aiSteer()){stuck=0;return refresh()}
- let act=null;
- if(!WK.failed&&!WK.w)wkStart();   // until the background engine is ready, the AI thinks here as before
- if(WK.w&&WK.ready){AIBUSY=true;let r=await wkThink();for(let k=0;k<2&&r&&r.stale;k++)r=await wkThink();AIBUSY=false;
-  if(r&&r.stale){WK.st.main++;let p=null;try{p=E.get_ai_action_proposal(AI,OP)}catch{}if(p)act={action:p.action,actor:p.actor??OP}}
-  else if(!r||r.timeout){if(!aiFallback()){let p=null;try{p=E.get_ai_action_proposal('VeryEasy',OP)}catch{}if(p){const x=doA(p.actor??OP,p.action);lastEv=x?.result?.events||[]}}return refresh()}
-  else if(r.action)act={action:r.action,actor:r.actor??OP}}
- else{WK.st.main++;let p=null;const ta=performance.now();try{p=E.get_ai_action_proposal(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}finally{PERF.mark('ai',performance.now()-ta,'on page')}if(p)act={action:p.action,actor:p.actor??OP}}
- if(!act){if(aiFallback())return refresh();if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+').');stuck=0;return hud()}timer=setTimeout(aiStep,400);return}
- stuck=0;try{const r=doA(act.actor,act.action);if(r?.status!=='applied'){if(!aiFallback())toast('AI move rejected')}else lastEv=r.result?.events||[]}catch(e){toast('AI move rejected: '+(e.message||e))}
- refresh()}
+async function aiStep(){if(AIBUSY||BUSY||!SNAP)return;if(isMine()||G.waiting_for.type==='GameOver')return refresh();
+ AIBUSY=true;let soft=0;
+ try{
+  if(await aiSteer()){stuck=0;return}
+  soft=setTimeout(()=>{if(!isMine())$('b1').textContent='Opponent is thinking…'},SOFT);
+  let p=null;try{p=await propose(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}
+  clearTimeout(soft);
+  if(!p){if(await aiFallback()){stuck=0;return}if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+').');stuck=0}return}
+  stuck=0;let r=null;try{r=await doA(p.actor??OP,p.action)}catch(e){r={status:'error',rejection:{message:String(e.message||e)}}}
+  if(r?.status!=='applied'){if(!(await aiFallback()))toast('AI move rejected'+(r?.rejection?.message?': '+r.rejection.message:''))}else lastEv=r.result?.events||[]
+ }finally{clearTimeout(soft);AIBUSY=false;refresh()}}
 
 /* ---------- quick mana: Q twice taps everything, hold Q + click taps the same land name ---------- */
 let QHELD=false,lastQ=0;
-function tapWhere(pred,limit=60){if(!isMine())return;let n=0;
- for(;n<limit;n++){snap();const op=opps()[0];if(!op||op.response.type!=='exactChoices')break;
+async function tapWhere(pred,limit=60){if(!isMine()||BUSY)return;let n=0;
+ for(;n<limit;n++){const op=opps()[0];if(!op||op.response.type!=='exactChoices')break;
   const c=op.response.data.choices.find(c=>{if(surf(c,'action')[0]?.code!=='tapLandForMana')return false;const r=objRef(c);return r&&pred(obj(+r.reference))});if(!c)break;
-  try{const r=doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:c.id}}});if(r?.status!=='applied')break}catch{break}}
+  try{const r=await doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:c.id}}});if(r?.status!=='applied')break}catch{break}}
  if(n){sfx('tap');refresh()}}
 const tapAllNamed=name=>tapWhere(o=>o&&o.name===name);
 
@@ -1213,12 +1232,13 @@ function perfDraw(){const now=performance.now();PERF.longs=PERF.longs.filter(x=>
  const objs=G?Object.keys(G.objects||{}).length:0,toks=G?(G.battlefield||[]).filter(id=>G.objects[id]?.is_token).length:0;
  PERF.el.innerHTML=row('FPS',PERF.fps,lv(-PERF.fps,-55,-30))
   +row('Freezes (10s)',PERF.longs.length,PERF.longs.length?lv(lmax,100,500):'g',PERF.longs.length?`longest ${Math.round(lmax)} ms`:'none')
-  +row('Engine read',f(L.read),lv(L.read,50,300),`avg ${f(A.read)} ms`)
+  +row('Engine read',f(L.read),lv(L.read,50,300),`avg ${f(A.read)} ms · ${ENG.mode==='background'?'in background':'on page'}`)
+  +row('Round trip',f(L.trip),lv(L.trip,120,500),`avg ${f(A.trip)} ms · click to new view`)
   +row('Screen update',f(L.draw),lv(L.draw,50,300),`avg ${f(A.draw)} ms`)
   +row('Opponent think',f(L.ai),lv(L.ai,500,2000),`${PERF.via.ai||''} · avg ${f(A.ai)} ms`)
   +row('Cards on page',document.querySelectorAll('.card').length,'g',`engine objects ${objs} · tokens ${toks}`)
   +(mem?row('Page memory',Math.round(mem/1048576)+' MB',lv(mem/1048576,300,700),'excludes the engine'):'')
-  +row('Background engine',WK.failed?'off':WK.ready?'ready':'starting',WK.failed?'r':WK.ready?'g':'a',`thinks ${WK.st.think} · resyncs ${WK.st.sync} · timeouts ${WK.st.timeout}`)}
+  +row('Engine',ENG.failed?'stopped':!ENG.ready?'starting':ENG.mode==='background'?'background':'on page',ENG.failed?'r':!ENG.ready?'a':ENG.mode==='background'?'g':'a',`requests ${ENG.st.calls}${BUSY?' · busy':''}`)}
 function drawMenu(){const m=$('mn');m.innerHTML='';
  const add=(l,v,fn)=>{const b=document.createElement('button');b.innerHTML=`<span>${l}</span><em>${v}</em>`;b.onclick=()=>{fn();save();drawMenu();if(G)refresh()};m.append(b)};
  add('Opponent speed',{1:'Normal',0.4:'Fast',0:'Instant'}[SPEED],()=>SPEED=SPEED===1?.4:SPEED===.4?0:1);
@@ -1248,43 +1268,41 @@ function deckFrom(key){
  for(const e of d.cards){if(!e.card||e.section==='side')continue;const n=e.card.name;if(e.card.img){IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
   for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
  return{name:d.name,commander:cm,main:mn}}
-function canon(list){const out=[],miss=[];let c;try{c=E.canonicalCardNames(list)}catch{c=list}
- list.forEach((n,i)=>{const k=c[i];if(k)out.push(k);else{const f=n.split(' // ')[0];const k2=f!==n?E.canonicalCardNames([f])[0]:null;k2?out.push(k2):miss.push(n)}});return{out,miss}}
+async function canonAll(lists){const m=await eng('canon',{lists});if(m.error)throw new Error(m.error);return m.res}
 async function boot(){
- const bar=$('barI');let ver;let s=step('Engine build');
- try{const r=await fetch('engine/version.json',{cache:'no-store'});if(!r.ok)throw new Error('engine/version.json missing — the build Action has not published yet');ver=await r.json();s.ok(`phase ${ver.phase_ref} · ${String(ver.phase_sha).slice(0,8)}`)}catch(e){s.bad(e.message);return}
- s=step('Rules engine');bar.style.width='10%';
- try{const m=await import('./engine/engine_wasm.js');await m.default({module_or_path:new URL('engine/engine_wasm_bg.wasm',location.href)});E=m;try{E.init_panic_hook&&E.init_panic_hook()}catch{}s.ok()}catch(e){s.bad('Engine failed: '+(e.message||e));return}
- s=step('Card database');bar.style.width='25%';
- try{const key='engine/card-data.json?v='+ver.phase_sha;let cache=null,res=null;
-  try{cache=await caches.open('tt-engine');res=await cache.match(key)}catch{}const fromCache=!!res;
-  if(!res){res=await fetch('engine/card-data.json');if(!res.ok)throw new Error('HTTP '+res.status);if(cache){try{await cache.put(key,res.clone());(await cache.keys()).forEach(k=>{if(!k.url.endsWith(key))cache.delete(k)})}catch{}}}
-  let txt=await res.text();bar.style.width='70%';await sleep(30);const n=E.load_card_database(txt);txt=null;s.ok(`${Number(n).toLocaleString()} cards${fromCache?' (cached)':''}`)}catch(e){s.bad('Card data: '+(e.message||e));return}
+ const bar=$('barI');let s=step('Engine build');bar.style.width='5%';let sw=null,sc=null;
+ const info=await engBoot(p=>{
+  if(p.stage==='version'){s.ok(`phase ${p.ver.phase_ref} · ${String(p.ver.phase_sha).slice(0,8)}`);sw=step('Rules engine');bar.style.width='15%'}
+  else if(p.stage==='wasm'){sw&&sw.ok(ENG.mode==='background'?'running in the background':'running on this page');sc=step('Card database');bar.style.width='30%'}
+  else if(p.stage==='download'){bar.style.width='60%'}
+  else if(p.stage==='cards'){sc&&sc.ok(`${Number(p.n).toLocaleString()} cards${p.fromCache?' (cached)':''}`);bar.style.width='90%'}});
+ if(info.error){(sc||sw||s).bad(info.error);return}
  s=step('Combo data');const nc=await loadCombos();nc?s.ok(`${nc.toLocaleString()} combos from Commander Spellbook`):s.ok('Combo data not built yet — arrives with the next weekly build');
  bar.style.width='100%';const b=$('startB');b.disabled=false;b.textContent='Start game';b.onclick=start}
 // Card numbers restart every game, so anything drawn for the last game (cards,
 // piles, command-zone slots, the background engine) has to go before the next one.
 function resetTable(){for(const k in EL){EL[k].remove();delete EL[k]}for(const k in STK){STK[k].remove();delete STK[k]}for(const k in SKE){SKE[k].remove();delete SKE[k]}for(const k in GROUP)delete GROUP[k];
- SNAPV=-1;PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;PEND=null;PASS=null;ANN.clear();
- document.querySelectorAll('.cs').forEach(e=>e.innerHTML='');document.querySelectorAll('[data-o]').forEach(e=>{delete e.dataset.o});
- if(WK.w){try{WK.w.terminate()}catch{}}WK.w=null;WK.ready=false;WK.ver=-1;if(WK.pending){WK.pending.res({timeout:true});WK.pending=null}}
-function start(){
- const me=deckFrom($('myDeck').value),op=deckFrom($('oppDeck').value);AI=$('aiLvl').value;
- const a=canon(me.main),ac=canon(me.commander),o=canon(op.main),oc=canon(op.commander),miss=[...a.miss,...ac.miss];
- if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');
- if(!ac.out.length){step('Your deck has no commander set — pick one on the deck page first','bad');return}
- const fmt=E.getFormatRegistry().find(x=>x.format==='FreeformCommander').default_config;
- const f=$('first').value,first=f==='r'?(Math.random()<.5?0:1):+f;
- const br=AI==='CEDH'?{bracket_tier:'cedh'}:{};
- let r0;try{r0=E.initialize_game({player:{main_deck:a.out,commander:ac.out,sideboard:[],...br},opponent:{main_deck:o.out,commander:oc.out,sideboard:[],...br},ai_decks:[],ai_difficulties:[AI]},Math.floor(Math.random()*1e9),fmt,{match_type:'Bo1',loop_detection:{type:'Interactive'}},2,first);if(r0&&r0.error)throw new Error((r0.reasons||[]).join('; ')||r0.error)}
- catch(e){step('Could not start: '+(e.message||e),'bad');return}
- resetTable();
- DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
- P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:'Opponent';P.me.name='You';
- $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;wkStart();refresh()}
+ PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;PEND=null;PASS=null;ANN.clear();
+ document.querySelectorAll('.cs').forEach(e=>e.innerHTML='');document.querySelectorAll('[data-o]').forEach(e=>{delete e.dataset.o});}
+let STARTING=false;
+async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.disabled=true;
+ try{
+  const me=deckFrom($('myDeck').value),op=deckFrom($('oppDeck').value);AI=$('aiLvl').value;
+  const [a,ac,o,oc]=await canonAll([me.main,me.commander,op.main,op.commander]),miss=[...a.miss,...ac.miss];
+  if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');
+  if(!ac.out.length){step('Your deck has no commander set — pick one on the deck page first','bad');return}
+  const f=$('first').value,first=f==='r'?(Math.random()<.5?0:1):+f;
+  const br=AI==='CEDH'?{bracket_tier:'cedh'}:{};
+  const m=await eng('start',{decks:{player:{main_deck:a.out,commander:ac.out,sideboard:[],...br},opponent:{main_deck:o.out,commander:oc.out,sideboard:[],...br},ai_decks:[],ai_difficulties:[AI]},seed:Math.floor(Math.random()*1e9),first});
+  if(m.error){step('Could not start: '+m.error,'bad');return}
+  resetTable();
+  DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
+  P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:'Opponent';P.me.name='You';
+  $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh()}
+ finally{STARTING=false;b.disabled=false}}
 apbSync();size();if(PERF.on)perfStart();
 const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
-window.__tt={refresh:()=>{VER++;WK.ver=-1;refresh()},get E(){return E},get WK(){return {ready:WK.ready,ver:WK.ver,VER,failed:WK.failed,st:WK.st}},get G(){return G},get VI(){return VI},get S(){return S},engineFor,choose,submit};
+window.__tt={run:async code=>{const m=await eng('run',{code});if(m.error)throw new Error(m.error);return m.value},reload:async()=>{const m=await eng('view');takeView(m);refresh()},call:eng,get ENG(){return{mode:ENG.mode,ready:ENG.ready,failed:ENG.failed,st:ENG.st,busy:BUSY}},get G(){return G},get VI(){return VI},get S(){return S},engineFor,choose,submit};
 boot();
 
 </script>
