@@ -379,8 +379,8 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 .vc.on .face{box-shadow:0 0 0 3px #4aa3ff,0 0 22px rgba(74,163,255,.6)}
 .stack .card:not(:nth-last-child(2)) .tokc{display:none}
 .f.tok img{display:block}
-#perfHud{position:fixed;top:8px;right:8px;z-index:200;min-width:250px;padding:8px 10px;border-radius:10px;background:rgba(8,10,12,.86);border:1px solid rgba(255,255,255,.12);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:#cfd6dc;pointer-events:none}
-#perfHud div{display:grid;grid-template-columns:112px auto;column-gap:8px}#perfHud span{color:#8b96a0}#perfHud b{font-weight:700}#perfHud i{grid-column:2;font-style:normal;color:#7d8790;font-size:10px}
+#perfHud{position:fixed;top:8px;right:8px;z-index:200;min-width:250px;max-width:min(330px,calc(100vw - 16px));box-sizing:border-box;padding:8px 10px;border-radius:10px;background:rgba(8,10,12,.86);border:1px solid rgba(255,255,255,.12);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:#cfd6dc;pointer-events:none}
+#perfHud div{display:grid;grid-template-columns:112px auto;column-gap:8px}#perfHud span{color:#8b96a0}#perfHud b{font-weight:700}#perfHud i{grid-column:2;font-style:normal;color:#7d8790;font-size:10px;white-space:normal;overflow-wrap:anywhere}
 #perfHud .g{color:#6fdc8c}#perfHud .a{color:#f2c15c}#perfHud .r{color:#ff6b6b}
 .pile.play{border-radius:8px;box-shadow:0 0 0 2px #4aa3ff,0 0 18px rgba(74,163,255,.6);animation:pileGlow 1.6s ease-in-out infinite}
 @keyframes pileGlow{50%{box-shadow:0 0 0 2px #4aa3ff,0 0 28px rgba(74,163,255,.85)}}
@@ -1232,7 +1232,7 @@ function perfDraw(){const now=performance.now();PERF.longs=PERF.longs.filter(x=>
  const objs=G?Object.keys(G.objects||{}).length:0,toks=G?(G.battlefield||[]).filter(id=>G.objects[id]?.is_token).length:0;
  PERF.el.innerHTML=row('FPS',PERF.fps,lv(-PERF.fps,-55,-30))
   +row('Freezes (10s)',PERF.longs.length,PERF.longs.length?lv(lmax,100,500):'g',PERF.longs.length?`longest ${Math.round(lmax)} ms`:'none')
-  +row('Engine read',f(L.read),lv(L.read,50,300),`avg ${f(A.read)} ms · ${ENG.mode==='background'?'in background':'on page'}${ENG.info?.view==='lean'?' · fast view':''}`)
+  +row('Engine read',f(L.read),lv(L.read,50,300),`avg ${f(A.read)} ms · ${ENG.mode==='background'?'background':'on page'}${ENG.info?.view==='lean'?' · fast':''}`)
   +row('Round trip',f(L.trip),lv(L.trip,120,500),`avg ${f(A.trip)} ms · click to new view`)
   +row('Screen update',f(L.draw),lv(L.draw,50,300),`avg ${f(A.draw)} ms`)
   +row('Opponent think',f(L.ai),lv(L.ai,500,2000),`${PERF.via.ai?PERF.via.ai+' · ':''}avg ${f(A.ai)} ms`)
@@ -1277,7 +1277,7 @@ async function boot(){
   else if(p.stage==='download'){bar.style.width='60%'}
   else if(p.stage==='cards'){sc&&sc.ok(`${Number(p.n).toLocaleString()} cards${p.fromCache?' (cached)':''}`);bar.style.width='90%'}});
  if(info.error){(sc||sw||s).bad(info.error);return}
- if(info.view==='lean')step('Fast view (table patch)').ok('on');
+ if(info.view==='lean')step('Fast view').ok('fast view on (table patch)');
  s=step('Combo data');const nc=await loadCombos();nc?s.ok(`${nc.toLocaleString()} combos from Commander Spellbook`):s.ok('Combo data not built yet — arrives with the next weekly build');
  bar.style.width='100%';const b=$('startB');b.disabled=false;b.textContent='Start game';b.onclick=start}
 // Card numbers restart every game, so anything drawn for the last game (cards,
