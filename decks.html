@@ -470,7 +470,7 @@ i.sico{display:inline-block}
 .cdoracle .ms,.pmd .ms,.rulings .ms{margin:0 .14em 0 .06em}
 .cdoracle p>.ms:first-child{margin-left:0}
 /* styled dropdowns */
-select.fhid{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important}
+select.fhid{display:none!important}
 .fsel{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px 7px 12px;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;min-width:0;max-width:100%;text-align:left;transition:border-color .12s}
 .fsel:hover,.fsel:focus-visible{border-color:var(--lav,#a991ff);outline:none}
 .fsel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -512,6 +512,26 @@ select.fhid{position:absolute!important;opacity:0!important;pointer-events:none!
 .cdtagin{flex:0 1 150px;min-width:110px}
 .body.split.sfull{grid-template-columns:1fr}.body.split.sfull #list{display:none}
 .body.split.sfull .sgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+
+/* --- v15 --- */
+/* split view: text keeps two columns, image views use one flowing grid */
+.body.split .gridv .cols,.body.split .stacks .cols{columns:auto!important}
+.body.split .tiles{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.body.split .gridv.compact .tiles{grid-template-columns:repeat(auto-fill,118px)}.body.split .gridv.compact .tl{width:118px}
+.body.split .gridv.compact .tiles{padding-bottom:140px}
+.body.split .stacks .grp{display:inline-block;width:132px;vertical-align:top;margin-right:12px}
+.body.split .sgrid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.body.split #list,.body.split .sres{overflow-y:auto;overscroll-behavior:contain}
+/* side panel: room for focus rings and borders */
+.side{padding:3px 8px 14px 3px!important;box-sizing:border-box}
+.side .row{flex-wrap:wrap}
+
+/* split view: one screen tall, each side scrolls inside it */
+.body.split .sres,.body.split #list{position:static!important;height:calc(100vh - 76px - var(--barh,64px) - 28px);max-height:none!important}
+.sgrid{overflow:visible!important;max-height:none!important;overscroll-behavior:auto!important}
+
+.srh{flex-wrap:nowrap;gap:8px}.srh code{flex:1;min-width:0;max-width:none}.srh .lbl{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.srh .btn{white-space:nowrap;flex:none}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1076,7 +1096,7 @@ function paintDetails(){const O=$('cdet'),c=CD.c,e=deck.cards[CD.i];if(!O||!c||!
   <div class="cdprice">${usd?`<b>${money(+usd)}</b><small>TCGplayer market${c.prices?.usd_foil&&c.prices?.usd?` · foil ${money(+c.prices.usd_foil)}`:''}</small>`:'<small>No price on Scryfall</small>'}</div>
   <div class="cdbuy">${buyLinks(c.name).map(([n,u])=>`<a class="btn sm ghost" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>
   <button class="btn sm ghost cddl" data-dl aria-label="Download this card's image">Download image</button><div class="cdlinks"><a href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a><a href="https://edhrec.com/cards/${edhSlug(c.name.split(' // ')[0])}" target="_blank" rel="noopener">EDHREC ↗</a>${c.related_uris?.gatherer?`<a href="${esc(c.related_uris.gatherer)}" target="_blank" rel="noopener">Gatherer ↗</a>`:''}</div></aside>
- <main class="cdr">${faces?`<div class="seg cdtabs">${faces.map((f,k)=>`<button data-cdface="${k}" class="${k===CD.face?'on':''}">${esc(f.name)}</button>`).join('')}</div>`:''}${faceInfo(F)}
+ <main class="cdr">${faces?`<div class="seg cdtabs">${faces.map((f,k)=>{const nm=f.flavor_name||f.name,dup=faces.filter(g=>(g.flavor_name||g.name)===nm).length>1;return `<button data-cdface="${k}" class="${k===CD.face?'on':''}">${esc(dup?(k?'Back':'Front')+(faces[0].flavor_name?'':' face'):nm)}</button>`}).join('')}</div>`:''}${faceInfo(F)}
   <section class="cds"><h3>In this deck</h3><div class="cdin">${(()=>{const is=cardIssue(e);return`<span class="chip">${e.qty}× in ${({main:'the deck',cmdr:'the command zone',side:'the Sideboard',maybe:'Considering'})[e.section]}</span>${c.game_changer?`<span class="chip gc">${GCMARK} Game Changer</span>`:''}${is?`<span class="chip ${is.k}">${esc(is.m)}</span>`:'<span class="chip okc">Legal here</span>'}`})()}</div></section>
   <section class="cds"><h3>Tags</h3>${(()=>{const t=tagsOf(e);return `<div class="cdtags">${t.deck.map(x=>`<button class="tg d" data-cduntag="d:${esc(x)}" title="Remove deck tag">${esc(x)} ×</button>`).join('')}${t.global.map(x=>`<button class="tg g" data-cduntag="g:${esc(x)}" title="Remove global tag (every deck)">${esc(x)} ×</button>`).join('')}${deck.autoTags===false?'':t.auto.map(x=>`<span class="tg a" title="Auto tag from the card's text">${esc(x)}</span>`).join('')}
    <input class="tagin cdtagin" data-cdtag="d" placeholder="+ Deck tag" aria-label="Add a deck tag" enterkeyhint="done"><input class="tagin cdtagin" data-cdtag="g" placeholder="+ Global tag" aria-label="Add a global tag" enterkeyhint="done"></div><p class="sub" style="margin:6px 0 0">Deck tags stay in this deck. Global tags follow the card into every deck.</p>`})()}</section>
@@ -1101,6 +1121,7 @@ document.addEventListener('keydown',e=>{const O=$('cdet');if(!O||!O.classList.co
 /* ---------- styled dropdowns ----------
    Every <select> keeps working as before; it's hidden behind a button and a menu in the site's
    style, and choosing an option sets the select and fires its change event. */
+document.addEventListener('click',e=>{const l=e.target.closest('label');if(!l||e.target.closest('.fsel,#fsm'))return;const sel=l.querySelector('select.fhid');if(sel){e.preventDefault();e.stopPropagation();const b=sel.nextElementSibling;if(b?.classList.contains('fsel'))openFsel(sel,b)}},true);
 function upgradeSelects(root){root.querySelectorAll('select.sel:not([data-up]),select.mini:not([data-up])').forEach(sel=>{sel.dataset.up='1';
  const b=document.createElement('button');b.type='button';b.className='fsel '+(sel.classList.contains('mini')?'mini':'')+(sel.classList.contains('op')?' op':'');b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-label',sel.getAttribute('aria-label')||sel.closest('label')?.textContent.trim()||'Choose');
  const sync=()=>{b.innerHTML=`<span>${esc(sel.selectedOptions[0]?.textContent||'')}</span><i aria-hidden="true"></i>`};sync();sel.addEventListener('change',sync);
@@ -1117,9 +1138,12 @@ function openFsel(sel,b){let M=$('fsm');if(M&&M._sel===sel&&M.classList.contains
 document.addEventListener('click',e=>{const M=$('fsm');if(M&&!e.target.closest('#fsm'))M.classList.remove('show')});
 addEventListener('scroll',e=>{const M=$('fsm');if(M&&!(e.target.closest&&e.target.closest('#fsm')))M.classList.remove('show')},{passive:true,capture:true});
 // the side panel stops just above the info bar, whatever its height
-function fitSide(){const side=$('side');if(!side||side.offsetParent===null)return;const bar=document.querySelector('.dls .bar');
- const barTop=bar?Math.min(bar.getBoundingClientRect().top,innerHeight):innerHeight,top=Math.max(side.getBoundingClientRect().top,0);
- side.style.maxHeight=Math.max(220,barTop-top-14)+'px'}
+function fitSide(){const bar=document.querySelector('.dls .bar'),barTop=bar?Math.min(bar.getBoundingClientRect().top,innerHeight):innerHeight;
+ const split=$('body')?.classList.contains('split');
+ document.documentElement.style.setProperty('--barh',(bar?bar.offsetHeight:64)+'px');
+ for(const el of [$('side')]){if(!el)continue;
+  if(el.offsetParent===null){continue}const top=Math.max(el.getBoundingClientRect().top,0);el.style.maxHeight=Math.max(240,barTop-top-14)+'px'}
+ }
 let fitRaf=0;addEventListener('scroll',()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitSide)},{passive:true});
 addEventListener('resize',fitSide);
 /* ---------- page ---------- */
@@ -1221,7 +1245,7 @@ function dropTag(s,kind,tag){if(kind==='d')s.tags=(s.tags||[]).filter(x=>x!==tag
 document.addEventListener('change',e=>{if(!deck)return;const inp=e.target.closest('#side [data-tagin]');if(!inp)return;if(addTag(deck.cards[UI.sel],inp.dataset.tagin,inp.value)){inp.value='';setTimeout(change,0)}});
 document.addEventListener('keydown',e=>{if(!deck||e.key!=='Enter')return;const inp=e.target.closest('#side [data-tagin]');if(inp){e.preventDefault();const k=inp.dataset.tagin;if(addTag(deck.cards[UI.sel],k,inp.value)){inp.value='';setTimeout(()=>{change();$('side')?.querySelector(`[data-tagin="${k}"]`)?.focus()},0)}}});
 document.addEventListener('click',e=>{if(!deck||UI.sel<0||UI.tab!=='deck')return;const t=e.target;
- if(t.closest('#side,#list [data-i],#ctx,#fsm,.ovl,.more,.tools,.banner,.sres,.dlh,button,a,input,select,label'))return;
+ if(t.closest('#side,#list [data-i],#ctx,#fsm,.ovl,.more,.tools,.banner,.sres,.dlh,.bar,button,a,input,select,label'))return;
  UI.sel=-1;rerenderList()});
 let hovT=0;document.addEventListener('mouseover',e=>{if(!deck)return;const row=e.target.closest('#list [data-i]');if(!row)return;const i=+row.dataset.i;if(i===UI.hover)return;clearTimeout(hovT);hovT=setTimeout(()=>{UI.hover=i;if(UI.sel<0&&$('side')){$('side').innerHTML=sideHTML();hydrateSetIcons();upgradeSelects($('side'))}},60)});
 /* ---------- search to add ---------- */
@@ -1242,7 +1266,7 @@ async function runSearch(raw,order){const p=parseAdd(raw);if(!p.q)return;UI.sres
   if(r.object==='error'){UI.sres={...p,raw,qs,cards:[],err:r.details||'No cards found.'};paintSearch();return}
   UI.sres={...p,raw,qs,cards:(r.data||[]).slice(0,120),total:r.total_cards||0};paintSearch()}
  catch(e){UI.sres={...p,raw,qs,cards:[],err:/400/.test(e.message)?'Scryfall couldn\'t read that search. Check the syntax (Tips).':e.message}};paintSearch()}
-function paintSearch(){const box=$('sres');if(!box)return;const R=UI.sres;$('body')?.classList.toggle('split',!!R);$('body')?.classList.toggle('sfull',!!(R&&UI.sfull));if(!R){box.innerHTML='';box.classList.remove('show');return}box.classList.add('show');
+function paintSearch(){requestAnimationFrame(()=>{fitSide();const b=$('sres');if(b){upgradeSelects(b);const so=$('sord');if(so&&!so._w){so._w=1;so.addEventListener('change',e=>{UI.sorder=e.target.value;runSearch(UI.sres.raw)})}}});const box=$('sres');if(!box)return;const R=UI.sres,opening=R&&!box.classList.contains('show');if(opening)requestAnimationFrame(()=>{const b=$('body');if(b)scrollTo({top:scrollY+b.getBoundingClientRect().top-84,behavior:'smooth'})});$('body')?.classList.toggle('split',!!R);$('body')?.classList.toggle('sfull',!!(R&&UI.sfull));if(!R){box.innerHTML='';box.classList.remove('show');return}box.classList.add('show');
  if(R.empty){box.innerHTML=`<div class="srh"><b>Search</b><span style="flex:1"></span><button class="btn sm ghost" data-sclose aria-label="Close search">✕</button></div><div class="sempty"><p>Type a card name, or a Scryfall search like <code>t:creature o:draw mv&lt;=2</code>, then press Enter.</p><p>Results show here with your deck beside them. Right-click a result for more options.</p><p><button class="btn sm" data-adv>Advanced search</button> <button class="btn sm ghost" data-tips>Search tips</button></p></div>`;return}
  const to=R.to||UI.addTo||'main',bn={main:'the deck',side:'the Sideboard',maybe:'Considering'}[to];
  const head=`<div class="srh"><b>${R.loading?'Searching…':R.err?'Nothing found':`${R.total>R.cards.length?R.cards.length+' of '+R.total:R.cards.length} card${R.cards.length===1?'':'s'}`}</b><code>${esc(R.qs||R.q)}</code><span style="flex:1"></span>
@@ -1250,7 +1274,7 @@ function paintSearch(){const box=$('sres');if(!box)return;const R=UI.sres;$('bod
   <button class="btn sm ghost" data-sfull title="${UI.sfull?'Show your deck beside the results':'Hide your deck and give the results the full width'}">${UI.sfull?'Show deck ▸':'◂ Hide deck'}</button><button class="btn sm ghost" data-sclose aria-label="Close results">✕</button></div><p class="sub" style="margin:0 0 10px">Click to add ${R.qty>1?R.qty+'× ':''}to ${bn}. Right-click for more.</p>`;
  if(R.loading||R.err){box.innerHTML=head+(R.err?`<p class="sub">${esc(R.err)}</p>`:'');return}
  const have=new Set(deck.cards.map(e=>e.card?.name));
- box.innerHTML=head+`<div class="sgrid">${R.cards.map((c,i)=>`<div class="sc${have.has(dedupe(c.name))?' in':''}"><button class="sa" data-sadd="${i}" title="Add ${esc(c.name)}"><img loading="lazy" alt="${esc(c.name)}" src="${esc(img(c)||'')}"></button>${have.has(dedupe(c.name))?'<span class="qb">in deck</span>':''}<button class="dots" data-sctx="${i}" aria-label="More options for ${esc(c.name)}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></button><b aria-hidden="true">+</b>${c.prices?.usd?`<span class="pr">$${(+c.prices.usd).toFixed(2)}</span>`:''}</div>`).join('')}</div>`}
+ box.innerHTML=head+`<div class="sgrid">${R.cards.map((c,i)=>`<div class="sc${have.has(dedupe(c.name))?' in':''}"><button class="sa" data-sadd="${i}" title="Add ${esc(c.name)}"><img loading="lazy" alt="${esc(c.name)}" src="${esc(img(c)||'')}"></button>${have.has(dedupe(c.name))?'<span class="qb">in deck</span>':''}<button class="dots" data-sctx="${i}" aria-label="More options for ${esc(c.name)}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></button><b aria-hidden="true">+</b>${deck.showPrice&&c.prices?.usd?`<span class="pr">$${(+c.prices.usd).toFixed(2)}</span>`:''}</div>`).join('')}</div>`}
 function searchWire(){const q=$('q'),box=$('sugg');let t=0,res=[],on=-1,ask=0;
  const show=()=>{box.innerHTML=res.map((n,k)=>`<button role="option" data-n="${esc(n)}" class="${k===on?'on':''}">${esc(n)}</button>`).join('');box.classList.toggle('show',res.length>0)};
  q.oninput=()=>{clearTimeout(t);const p=parseAdd(q.value);if(p.q.length<2||isSyntax(p.q)){res=[];on=-1;show();$('shint').textContent=isSyntax(p.q)?'Enter to search Scryfall':'';return}$('shint').textContent='';
