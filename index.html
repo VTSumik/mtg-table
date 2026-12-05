@@ -377,11 +377,12 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 .vc{cursor:default;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
 .vc:hover,.vc.focus{transform:translateY(calc(var(--vy,0px) - 26px)) rotate(0deg) scale(1.06);z-index:999!important}
 .vc.on .face{box-shadow:0 0 0 3px #4aa3ff,0 0 22px rgba(74,163,255,.6)}
+.stack .card:not(:nth-last-child(2)) .tokc{display:none}
 .pile.play{border-radius:8px;box-shadow:0 0 0 2px #4aa3ff,0 0 18px rgba(74,163,255,.6);animation:pileGlow 1.6s ease-in-out infinite}
 @keyframes pileGlow{50%{box-shadow:0 0 0 2px #4aa3ff,0 0 28px rgba(74,163,255,.85)}}
-.card.fly:not(.tapped)>.face{animation:flyBob 4.2s ease-in-out infinite;animation-delay:var(--fd,0s);box-shadow:0 14px 16px rgba(0,0,0,.42),0 22px 28px rgba(0,0,0,.22)}
+#mFront .card.fly:not(.tapped)>.face,#oFront .card.fly:not(.tapped)>.face,#mBack .card.fly:not(.tapped)>.face,#oBack .card.fly:not(.tapped)>.face{animation:flyBob 4.2s ease-in-out infinite;animation-delay:var(--fd,0s);box-shadow:0 14px 16px rgba(0,0,0,.42),0 22px 28px rgba(0,0,0,.22)}
 @keyframes flyBob{0%,100%{translate:0 -5px}50%{translate:0 -9px}}
-@media (prefers-reduced-motion:reduce){.card.fly>.face{animation:none;translate:0 -6px}.pile.play{animation:none}}
+@media (prefers-reduced-motion:reduce){#mFront .card.fly>.face,#oFront .card.fly>.face{animation:none;translate:0 -6px}.pile.play{animation:none}}
 .vc.sel .face{box-shadow:0 0 0 4px #fff,0 0 28px rgba(255,255,255,.75)}
 .vc em{position:absolute;right:8px;top:8px;z-index:5;width:30px;height:30px;border-radius:50%;background:var(--amber);color:#2b1a05;font:800 15px/30px Inter;text-align:center;font-style:normal}
 #viewBtns{flex-wrap:wrap}
@@ -541,12 +542,12 @@ const pips=s=>[...(s||'')].map(ch=>`<i class="p p-${ch}">${ch}</i>`).join('');
 const sym=t=>esc(t).replace(/\{(\w)\}/g,(m,a)=>`<i class="p p-${a}">${a==='T'?'⟳':(a==='C'?'◇':a)}</i>`).replace(/\n/g,'<br>');
 // Tokens have no card of their own name, so their art comes from Scryfall's token
 // printings, matched on name, power/toughness and colour, cached between visits.
-const TOKART=(()=>{try{return JSON.parse(localStorage.getItem('tt-tokart')||'{}')}catch{return{}}})(),TOKQ=[];let tokBusy=false;
+const TOKART=(()=>{try{const o=JSON.parse(localStorage.getItem('tt-tokart')||'{}');for(const k in o)if(!o[k])delete o[k];return o}catch{return{}}})(),TOKQ=[];let tokBusy=false;
 function tokArt(name,d){if(TOKART[name]!==undefined||TOKQ.some(x=>x[0]===name))return;TOKQ.push([name,d]);tokPump()}
 async function tokPump(){if(tokBusy)return;tokBusy=true;
- while(TOKQ.length){const[name,d]=TOKQ.shift();const base=`t:token !"${name.replace(/"/g,'')}"`,col=d.col?' c='+d.col.toLowerCase():' c:c',pt=d.pt?` pow=${d.pt[0]} tou=${d.pt[1]}`:'';let hit=null;
-  for(const q of[base+pt+col,base+col,base]){try{const r=await fetch('https://api.scryfall.com/cards/search?unique=art&order=released&q='+encodeURIComponent(q));if(r.ok){const j=await r.json();const c=(j.data||[]).find(c=>c.image_uris||c.card_faces?.[0]?.image_uris);if(c){const u=c.image_uris||c.card_faces[0].image_uris;hit=[u.normal,u.large];break}}}catch{}await new Promise(r=>setTimeout(r,120))}
-  TOKART[name]=hit;try{localStorage.setItem('tt-tokart',JSON.stringify(TOKART))}catch{}
+ while(TOKQ.length){const[name,d]=TOKQ.shift();const base=`include:extras t:token !"${name.replace(/"/g,'')}"`,col=d.col?' c='+d.col.toLowerCase():' c:c',pt=d.pt?` pow=${d.pt[0]} tou=${d.pt[1]}`:'';let hit=null;
+  let tried=0;for(const q of[base+pt+col,base+col,base]){tried++;try{const r=await fetch('https://api.scryfall.com/cards/search?unique=art&order=released&dir=desc&q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});if(r.status===429){TOKQ.unshift([name,d]);await new Promise(r=>setTimeout(r,1500));tried=-1;break}if(r.ok){const j=await r.json();const c=(j.data||[]).find(c=>c.image_uris||c.card_faces?.[0]?.image_uris);if(c){const u=c.image_uris||c.card_faces[0].image_uris;hit=[u.normal,u.large];break}}}catch{}await new Promise(r=>setTimeout(r,120))}
+  if(tried<0)continue;TOKART[name]=hit;if(hit){try{const keep={};for(const k in TOKART)if(TOKART[k])keep[k]=TOKART[k];localStorage.setItem('tt-tokart',JSON.stringify(keep))}catch{}}else console.warn('No token art found for',name)
   if(hit){for(const id in EL)if(EL[id].dataset.n===name)EL[id].dataset.n='~';if(G)render()}}
  tokBusy=false}
 const url=(n,big)=>TOKART[n]?TOKART[n][big?1:0]:INFO[n]?.tok?'data:,':IMG[n]&&!big?IMG[n]:BIG[n]&&big?BIG[n]:'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n)+'&format=image&version='+(big?'large':'normal');
@@ -576,7 +577,7 @@ function rows(o,fr,bk){
  const gk=c=>[c.name,c.tapped,c.atk||'',c.sick,c.blocking?1:0,c.o.power,c.o.toughness,JSON.stringify(c.o.counters||{}),c.tok].join('|');
  bf.filter(cre).forEach(c=>{const k=gk(c);if(!tg[k]){tg[k]=[];front.push(tg[k])}tg[k].push(c)});
  const fnodes=front.map(x=>{x.forEach(c=>GROUP[c.oid]=x.map(y=>y.oid));if(x.length===1)return el(x[0]);const k=o+'T'+gk(x[0]);let s=STK[k];if(!s){s=document.createElement('div');s.className='stack tok';s.dataset.stack=k;STK[k]=s}
-  const nodes=x.map((c,i)=>{const e=el(c);e.classList.toggle('hid',i<x.length-4);return e});let b=s.querySelector('.cnt');if(!b){b=document.createElement('span');b.className='cnt'}b.textContent='×'+x.length;nodes.push(b);sync(s,nodes);return s});
+  const nodes=x.slice(-4).map(c=>{const e=el(c);e.classList.remove('hid');return e});let b=s.querySelector('.cnt');if(!b){b=document.createElement('span');b.className='cnt'}b.textContent='×'+x.length;nodes.push(b);sync(s,nodes);return s});
  const loose=[];bf.filter(c=>!cre(c)).forEach(c=>{if(D(c).k==='land'){if(!(c.o.attachments||[]).length&&!Object.keys(c.o.counters||{}).length)(groups[c.name]=groups[c.name]||[]).push(c);else loose.push(c)}else back.push(c)});
  const tr=c=>isType(c.o,'Artifact')?1:isType(c.o,'Enchantment')?2:isType(c.o,'Planeswalker')?3:isType(c.o,'Battle')?4:5;back.sort((a,b)=>tr(a)-tr(b)||a.name.localeCompare(b.name));
  const stacks=Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,cs])=>{cs.forEach(c=>GROUP[c.oid]=cs.map(y=>y.oid));if(cs.length===1)return el(cs[0]);const k=o+n;let s=STK[k];if(!s){s=document.createElement('div');s.className='stack';s.dataset.stack=k;STK[k]=s}
@@ -596,7 +597,7 @@ function zoneCol(o,pz,cz){
  if(pz.dataset.o!==o){pz.dataset.o=o;pz.innerHTML='<div class="zg"><div class="zi lb"><div class="pile deck" data-z="lib"></div><div class="zl">Library</div></div><div class="zi ex"><div class="pile" data-z="exile"></div><div class="zl">Exile</div></div><div class="zi gy"><div class="pile gyp" data-z="gy"></div><div class="zl">Graveyard</div></div></div>'}
  if(cz.dataset.o!==o){cz.dataset.o=o;cz.innerHTML='<div class="zl">Command zone</div><div class="cmdz"><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax">0</b></div><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax (partner)">0</b></div></div>'}
  const cm=S.cards.filter(c=>c.owner===o&&c.cmdr).slice(0,2);const slots=cz.querySelectorAll('.cs');
- cm.forEach((c,i)=>{if(c.zone==='cmd')sync(slots[i],[el(c)]);else if(slots[i].firstChild&&slots[i].firstChild.dataset.id===c.id)slots[i].innerHTML=''});
+ slots.forEach((sl,i)=>{const c=cm[i];if(c&&c.zone==='cmd'){const e=el(c);e.classList.remove('fly','tapped','play');sync(sl,[e])}else if(sl.firstChild&&!(c&&sl.firstChild.dataset.id===c.id&&c.zone==='cmd'))sl.innerHTML=''});
  cz.querySelectorAll('.txq').forEach((q,i)=>{const v=cm[i]?2*cm[i].casts:0;if(q.textContent!==String(v)){q.textContent=v;q.classList.toggle('z',!v);if(v)q.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'})}});
  const pi=o==='me'?0:1,libN=G.players[pi].library.length;
  const pile=(z,cards,label)=>{const e=pz.querySelector(`[data-z="${z}"]`),n=z==='lib'?libN:cards.length;const k=n+'|'+(cards.length?cards[cards.length-1].name:'')+'|'+imgOK;if(e.dataset.k===k)return;e.dataset.k=k;
@@ -761,7 +762,7 @@ function choiceLabel(c,withObj){
  if(G.waiting_for.type==='ReplacementChoice'){const ix=vals.find(v=>/index/i.test(v.role));const cd=G.waiting_for.data?.candidates||[];if(ix){const i=+ix.value;if(cd.length>1&&cd[i])return esc(cd[i].description||cd[i].source_name);if(cd.length===1)return i===0?'Yes — '+esc(cd[0].description||cd[0].source_name):'No';return i===0?'Yes':'No'}}
  if(a){t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',decideOptionalEffect:''}[a.code]??(/^(choose|decide|select)/.test(a.code)&&vals.length?'':human(a.code))}
  for(const v of vals){if(v.role==='paymentMode')t+=v.value==='manual'?' (pay by hand)':'';else if(v.role==='mulligan')t=v.value==='mulligan'?'Mulligan':'Keep hand';else if(v.role==='accept')t=v.value==='true'?'Yes':'No';
-  else if(v.role==='abilityIndex'&&ob){const o=obj(+ob.reference),ab=o?.abilities?.[+v.value];t=(ab?.description||'Ability '+(+v.value+1))}else if(v.role==='mode')t=v.value;else if(v.role==='castingVariant'){t=CASTV[v.value]||human(v.value)}else if(v.role==='face'){if(v.value!=='Current')t+=(t?' · ':'')+human(v.value)+' face'}
+  else if(v.role==='abilityIndex'&&ob){const o=obj(+ob.reference),ab=o?.abilities?.[+v.value];t=(ab?.description?esc(ab.description).replace(/~/g,esc(o.name.split(',')[0])):'Ability '+(+v.value+1))}else if(v.role==='mode')t=v.value;else if(v.role==='castingVariant'){t=CASTV[v.value]||human(v.value)}else if(v.role==='face'){if(v.value!=='Current')t+=(t?' · ':'')+human(v.value)+' face'}
   else if(/index$/i.test(v.role)||v.role==='modeIndex'||v.role==='triggerIndex'){}else if(v.value==='true'||v.value==='false'){t+=(t?' ':'')+(v.value==='true'?'Yes':'No')}else t+=(t?' · ':'')+(/^\d+$/.test(v.value)?human(v.role)+' '+v.value:human(v.value))}
  if(mana)t=(t||'Pay')+' '+mana.symbols.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost"></i>`).join('');
  if(pl)t+=(t?' ':'')+(pl.seat===ME?'You':'Opponent');
@@ -854,6 +855,9 @@ function drawPrompt(op,t){
  const spec=op.response.data.spec,cands=op.response.data.candidates;
  if(spec.type==='select'||spec.type==='sequence')return drawPick(title,spec,cands);
  if(spec.type==='relations')return drawRel(title,spec,cands);
+ if(spec.type==='number'&&t==='PayAmountChoice'&&G.waiting_for.data?.resource?.type==='LoopCollapse'){const d=spec.data,ax=G.waiting_for.data.resource.data?.axis||'';b1.style.display='none';
+  setStatus('Loop result',`How many times should the loop count? You agreed to up to ${d.max}.${ax?' ('+esc(human(ax)).toLowerCase()+')':''}`);
+  [...new Set([10,20,50,100,d.max].filter(n=>n>=d.min&&n<=d.max))].forEach(n=>pb.append(btn(n===d.max?`All ${n}`:String(n),()=>submit({type:'number',data:{value:n}}),n===Math.min(20,d.max)?'go':'')));return}
  if(spec.type==='number'){const d=spec.data;let v=d.max;const isX=/XValue/.test(t);b1.style.display='none';
   const pay=btn('',()=>{rec('number',[],v);submit({type:'number',data:{value:v}})},'go xpay');const upd=()=>pay.textContent=isX?`Pay · X = ${v}`:`Choose ${v}`;upd();
   const step=(l,n)=>btn(l,()=>{v=Math.max(d.min,Math.min(d.max,v+n));upd()},'xs');
@@ -904,16 +908,16 @@ function drawMana(title,spec,cands){const d=spec.data,ex=d.escape,opts=cands.fil
  const bs=opts.map(c=>{const b=btn(lab(c),()=>{if(groups.length<=1)return send([c.id]);pick[grp(c)]=c.id;bs.forEach(x=>x.classList.toggle('go',Object.values(pick).includes(x.dataset.cid)));if(Object.keys(pick).length>=groups.length)send(Object.values(pick))},'mc');b.dataset.cid=c.id;return b});
  setStatus(/Color/.test(G.waiting_for.type)?'Choose a color'+(ctxName()?' · '+esc(ctxName()):''):title,groups.length>1?`One for each of ${groups.length} symbols`:'');
  $('b1').style.display='none';bs.forEach(b=>$('pb').append(b));if(ex)$('pb').append(btn('Cancel',()=>send([ex]),'dec'))}
-function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed';let v=fixed?(c.data.suggested||c.data.max):100;const mn=fixed?c.data.min:1,mx=fixed?c.data.max:1e6;
+function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed';let v=Math.min(fixed?(c.data.suggested||c.data.max):100,20);if(LOOP)stopLoop(null,true);const mn=fixed?c.data.min:1,mx=fixed?c.data.max:1e6;
  const pv=(d.preview||[]).at(-1),per=pv?.entries?.length?pv.entries.map(e=>`${e.amount>0?'+':''}${e.amount} ${e.family}`).join(' · '):'';
  const cl=opps()[0]?.response.data.candidates||[];
  const pins=(d.points||[]).filter(p=>!p.readOnly).map(p=>{let ids=p.candidateIds;if(p.kind==='mayChoice'){const y=ids.find(id=>{const x=cl.find(q=>q.id===id);return x&&x.surfaces.some(s=>s.type==='value'&&(s.data.value==='true'||/yes|accept/i.test(s.data.value)))});ids=[y||ids[0]]}else ids=ids.slice(0,Math.max(p.min,1));return{group:p.group,choiceIds:ids,amounts:[]}});
  const send=dec=>{closeUI();let r;try{r=doI(ME,{interactionId:opps()[0].interactionId,response:{type:'shortcut',data:{decision:dec,pins}}})}catch(e){r={status:String(e)}}
   if(r&&r.status!=='applied')toast("The engine couldn't take this loop as offered — tap Not now, then use ⟳ Repeat loop");else lastEv=r?.result?.events||[];refresh()};
  const mega=btn('',()=>send({type:'fixed',data:{iterations:v}}),'mega');const upd=()=>mega.textContent=`⟳ Repeat × ${v}`;upd();
- const step=(l,n)=>btn(l,()=>{v=Math.max(mn,Math.min(mx,v+n));upd()},'xs');
- setStatus('Loop found',per?`Each repeat: ${esc(per)}`:'The engine can repeat this loop');$('b1').style.display='none';
- $('pb').append(step('−10',-10),step('−',-1),mega,step('+',1),step('+10',10),btn('Not now',()=>submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}}),'dec'))}
+ const step=(l,n)=>btn(l,()=>{v=Math.max(mn,Math.min(mx,n==='max'?mx:v+n));upd()},'xs');
+ setStatus('Loop found',(per?`Each repeat: ${esc(per)} · `:'')+'Tokens arrive at the end of this step. Huge numbers slow the table down.');$('b1').style.display='none';
+ $('pb').append(step('−10',-10),step('−',-1),mega,step('+',1),step('+10',10),step('Max','max'),btn('Not now',()=>submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}}),'dec'))}
 
 /* ---------- card browser (prototype view, steadier motion) ---------- */
 function openView(title,sub,items,buttons,mode){VIEWMODE=mode||'zone';$('viewT').textContent=title;$('viewS').innerHTML=sub||'';const R=$('viewRow');
@@ -938,7 +942,7 @@ const HIST=[],HB=[];let LOOPK=0,LOOP=null;
 function sigC(c){return c?c.surfaces.map(x=>x.type==='action'?x.data.code:x.type==='object'?'o:'+x.data.name:x.type==='player'?'p:'+(x.data.seat===ME?'me':'op'):x.type==='value'?'v:'+x.data.role+'='+x.data.value:x.type==='mana'?'m:'+x.data.symbols.join(''):'').filter(Boolean).join('|'):''}
 function boardSig(){return G.battlefield.map(obj).filter(o=>o&&o.controller===ME&&!o.is_token).map(o=>o.name+(o.tapped?'*':'')).sort().join('|')}
 function rec(k,cs,v){if(LOOP||!G)return;PEND={h:JSON.stringify({t:G.waiting_for.type,k,s:cs.map(sigC),v,d:G.stack.length}),b:boardSig()}}
-function commitRec(){if(!PEND)return;HIST.push(PEND.h);HB.push(PEND.b);PEND=null;if(HIST.length>300){HIST.shift();HB.shift()}
+function commitRec(){if(!PEND)return;if(G&&ENGINE_LOOP.includes(G.waiting_for.type)){PEND=null;return}HIST.push(PEND.h);HB.push(PEND.b);PEND=null;if(HIST.length>300){HIST.shift();HB.shift()}
  LOOPK=0;for(let k=2;k<=30&&2*k<=HIST.length;k++){let ok=true;for(let i=1;i<=k;i++)if(HIST[HIST.length-i]!==HIST[HIST.length-i-k]){ok=false;break}
   if(ok&&HB[HB.length-k]===HB[HB.length-2*k]&&HIST.slice(-k).some(h=>!/passPriority|tapLandForMana/.test(h))){LOOPK=k;break}}drawLoopBtn()}
 function drawLoopBtn(){const b=$('lp');
@@ -947,7 +951,7 @@ function drawLoopBtn(){const b=$('lp');
 function askLoop(){const go=n=>()=>{LOOP={steps:HIST.slice(-LOOPK).map(x=>JSON.parse(x)),i:0,iter:0,max:n,miss:0};closeUI();drawLoopBtn();refresh()};
  setStatus('Repeat this loop',`${LOOPK} actions per loop, copied from what you just did twice`);$('b1').style.display='none';
  [['× 10',10],['× 50',50],['× 100',100],['Until I stop',1e9]].forEach(([l,n])=>$('pb').append(btn(l,go(n),'mega sm')));$('pb').append(btn('Cancel',()=>{refresh()},'dec'))}
-function stopLoop(msg){LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;drawLoopBtn();if(msg)toast(msg);else flash('Loop done');refresh()}
+function stopLoop(msg,silent){if(silent){LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;drawLoopBtn();return}LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;drawLoopBtn();if(msg)toast(msg);else flash('Loop done');refresh()}
 function applyStep(st,op){if(G.waiting_for.type!==st.t)return false;
  const list=op.response.type==='exactChoices'?op.response.data.choices:op.response.data.candidates,used=[];
  const find=sg=>list.find(c=>!used.includes(c.id)&&sigC(c)===sg);
@@ -956,7 +960,8 @@ function applyStep(st,op){if(G.waiting_for.type!==st.t)return false;
  if(['select','sequence','mana'].includes(st.k)){for(const sg of st.s){const c=find(sg);if(!c)return false;used.push(c.id)}
   submit(st.k==='mana'?{type:'manaGroups',data:{choiceIds:used,count:1}}:{type:st.k,data:{choiceIds:used}});return true}
  return false}
-function runLoop(){snap();if(!LOOP||!isMine())return refresh();const op=opps()[0];if(!op)return stopLoop('Loop stopped: nothing to do');
+const ENGINE_LOOP=['LoopShortcut','RespondToShortcut','PayAmountChoice'];
+function runLoop(){snap();if(!LOOP||!isMine())return refresh();if(ENGINE_LOOP.includes(G.waiting_for.type)){stopLoop(null,true);toast('The engine took over this loop — choose how many repeats');return refresh()}const op=opps()[0];if(!op)return stopLoop('Loop stopped: nothing to do');
  {const st=LOOP.steps[LOOP.i];if(G.waiting_for.type==='Priority'&&st.d!=null&&G.stack.length>st.d&&passChoice()&&LOOP.miss++<40)return choose(passChoice(),true)}
  if(applyStep(LOOP.steps[LOOP.i],op)){LOOP.miss=0;if(++LOOP.i>=LOOP.steps.length){LOOP.i=0;LOOP.iter++;drawLoopBtn();if(LOOP&&LOOP.iter>=LOOP.max)stopLoop(null)}return}
  if(G.waiting_for.type==='Priority'&&passChoice()&&LOOP.miss++<8)return choose(passChoice(),true);
@@ -1210,6 +1215,12 @@ async function boot(){
   let txt=await res.text();bar.style.width='70%';await sleep(30);const n=E.load_card_database(txt);txt=null;s.ok(`${Number(n).toLocaleString()} cards${fromCache?' (cached)':''}`)}catch(e){s.bad('Card data: '+(e.message||e));return}
  s=step('Combo data');const nc=await loadCombos();nc?s.ok(`${nc.toLocaleString()} combos from Commander Spellbook`):s.ok('Combo data not built yet — arrives with the next weekly build');
  bar.style.width='100%';const b=$('startB');b.disabled=false;b.textContent='Start game';b.onclick=start}
+// Card numbers restart every game, so anything drawn for the last game (cards,
+// piles, command-zone slots, the background engine) has to go before the next one.
+function resetTable(){for(const k in EL){EL[k].remove();delete EL[k]}for(const k in STK){STK[k].remove();delete STK[k]}for(const k in SKE){SKE[k].remove();delete SKE[k]}for(const k in GROUP)delete GROUP[k];
+ PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;PEND=null;PASS=null;ANN.clear();
+ document.querySelectorAll('.cs').forEach(e=>e.innerHTML='');document.querySelectorAll('[data-o]').forEach(e=>{delete e.dataset.o});
+ if(WK.w){try{WK.w.terminate()}catch{}}WK.w=null;WK.ready=false;WK.ver=-1;if(WK.pending){WK.pending.res({timeout:true});WK.pending=null}}
 function start(){
  const me=deckFrom($('myDeck').value),op=deckFrom($('oppDeck').value);AI=$('aiLvl').value;
  const a=canon(me.main),ac=canon(me.commander),o=canon(op.main),oc=canon(op.commander),miss=[...a.miss,...ac.miss];
@@ -1220,6 +1231,7 @@ function start(){
  const br=AI==='CEDH'?{bracket_tier:'cedh'}:{};
  let r0;try{r0=E.initialize_game({player:{main_deck:a.out,commander:ac.out,sideboard:[],...br},opponent:{main_deck:o.out,commander:oc.out,sideboard:[],...br},ai_decks:[],ai_difficulties:[AI]},Math.floor(Math.random()*1e9),fmt,{match_type:'Bo1',loop_detection:{type:'Interactive'}},2,first);if(r0&&r0.error)throw new Error((r0.reasons||[]).join('; ')||r0.error)}
  catch(e){step('Could not start: '+(e.message||e),'bad');return}
+ resetTable();
  DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
  P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:'Opponent';P.me.name='You';
  $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;wkStart();refresh()}
