@@ -377,6 +377,11 @@ body:has(#hand .card:hover) #pool{transform:translate(-50%,calc(var(--hw)*-.55))
 .vc{cursor:default;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
 .vc:hover,.vc.focus{transform:translateY(calc(var(--vy,0px) - 26px)) rotate(0deg) scale(1.06);z-index:999!important}
 .vc.on .face{box-shadow:0 0 0 3px #4aa3ff,0 0 22px rgba(74,163,255,.6)}
+.pile.play{border-radius:8px;box-shadow:0 0 0 2px #4aa3ff,0 0 18px rgba(74,163,255,.6);animation:pileGlow 1.6s ease-in-out infinite}
+@keyframes pileGlow{50%{box-shadow:0 0 0 2px #4aa3ff,0 0 28px rgba(74,163,255,.85)}}
+.card.fly:not(.tapped)>.face{animation:flyBob 4.2s ease-in-out infinite;animation-delay:var(--fd,0s);box-shadow:0 14px 16px rgba(0,0,0,.42),0 22px 28px rgba(0,0,0,.22)}
+@keyframes flyBob{0%,100%{translate:0 -5px}50%{translate:0 -9px}}
+@media (prefers-reduced-motion:reduce){.card.fly>.face{animation:none;translate:0 -6px}.pile.play{animation:none}}
 .vc.sel .face{box-shadow:0 0 0 4px #fff,0 0 28px rgba(255,255,255,.75)}
 .vc em{position:absolute;right:8px;top:8px;z-index:5;width:30px;height:30px;border-radius:50%;background:var(--amber);color:#2b1a05;font:800 15px/30px Inter;text-align:center;font-style:normal}
 #viewBtns{flex-wrap:wrap}
@@ -503,7 +508,7 @@ function costStr(mc){if(!mc||mc.type==='NoCost')return'';let s=mc.generic?String
 function learn(o){if(!o||hiddenO(o)||INFO[o.name])return;const ct=o.card_types||{},core=ct.core_types||[];
  const k=core.includes('Land')?'land':core.includes('Creature')?'creature':(core[0]||'artifact').toLowerCase();
  const col=(o.color||[]).map(c=>SH[c]||'').join('');
- INFO[o.name]={k,t:[...(ct.supertypes||[]),...core].join(' ')+((ct.subtypes||[]).length?' — '+ct.subtypes.join(' '):''),c:costStr(o.mana_cost),x:(o.abilities||[]).map(a=>a.description).filter(Boolean).join('\n'),pt:o.power!=null&&core.includes('Creature')?[o.base_power??o.power,o.base_toughness??o.toughness]:null,col,tok:!!o.is_token}}
+ INFO[o.name]={k,t:[...(ct.supertypes||[]),...core].join(' ')+((ct.subtypes||[]).length?' — '+ct.subtypes.join(' '):''),c:costStr(o.mana_cost),x:(o.abilities||[]).map(a=>a.description).filter(Boolean).join('\n'),pt:o.power!=null&&core.includes('Creature')?[o.base_power??o.power,o.base_toughness??o.toughness]:null,col,tok:!!o.is_token};if(o.is_token)tokArt(o.name,INFO[o.name])}
 const D=c=>INFO[c.name]||{k:'artifact',t:'',c:'',x:'',col:'',pt:null};
 const cre=c=>c.zone==='bf'&&isType(c.o,'Creature');
 const pw=c=>c.o?.power??0,tf=c=>c.o?.toughness??0;
@@ -534,7 +539,17 @@ const ART={W:['#fbefc4','#b89e5f'],B:['#6d4c80','#140c1a'],U:['#6fb6e4','#123a62
 const GL={creature:'<path d="M50 30a11 11 0 1 1 0 22a11 11 0 1 1 0-22zM26 92c2-20 12-32 24-32s22 12 24 32z"/>',land:'<path d="M0 100L28 52l14 20 20-34 38 62z"/>',artifact:'<circle cx="50" cy="56" r="22" fill="none" stroke="#fff" stroke-width="8"/>',enchantment:'<path d="M50 24l8 22h22l-18 13 7 22-19-13-19 13 7-22-18-13h22z"/>',instant:'<path d="M58 18L30 62h18l-8 36 30-48H52z"/>',sorcery:'<path d="M58 18L30 62h18l-8 36 30-48H52z"/>',planeswalker:'<circle cx="50" cy="50" r="18"/>'};
 const pips=s=>[...(s||'')].map(ch=>`<i class="p p-${ch}">${ch}</i>`).join('');
 const sym=t=>esc(t).replace(/\{(\w)\}/g,(m,a)=>`<i class="p p-${a}">${a==='T'?'⟳':(a==='C'?'◇':a)}</i>`).replace(/\n/g,'<br>');
-const url=(n,big)=>IMG[n]&&!big?IMG[n]:BIG[n]&&big?BIG[n]:'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n)+'&format=image&version='+(big?'large':'normal');
+// Tokens have no card of their own name, so their art comes from Scryfall's token
+// printings, matched on name, power/toughness and colour, cached between visits.
+const TOKART=(()=>{try{return JSON.parse(localStorage.getItem('tt-tokart')||'{}')}catch{return{}}})(),TOKQ=[];let tokBusy=false;
+function tokArt(name,d){if(TOKART[name]!==undefined||TOKQ.some(x=>x[0]===name))return;TOKQ.push([name,d]);tokPump()}
+async function tokPump(){if(tokBusy)return;tokBusy=true;
+ while(TOKQ.length){const[name,d]=TOKQ.shift();const base=`t:token !"${name.replace(/"/g,'')}"`,col=d.col?' c='+d.col.toLowerCase():' c:c',pt=d.pt?` pow=${d.pt[0]} tou=${d.pt[1]}`:'';let hit=null;
+  for(const q of[base+pt+col,base+col,base]){try{const r=await fetch('https://api.scryfall.com/cards/search?unique=art&order=released&q='+encodeURIComponent(q));if(r.ok){const j=await r.json();const c=(j.data||[]).find(c=>c.image_uris||c.card_faces?.[0]?.image_uris);if(c){const u=c.image_uris||c.card_faces[0].image_uris;hit=[u.normal,u.large];break}}}catch{}await new Promise(r=>setTimeout(r,120))}
+  TOKART[name]=hit;try{localStorage.setItem('tt-tokart',JSON.stringify(TOKART))}catch{}
+  if(hit){for(const id in EL)if(EL[id].dataset.n===name)EL[id].dataset.n='~';if(G)render()}}
+ tokBusy=false}
+const url=(n,big)=>TOKART[n]?TOKART[n][big?1:0]:INFO[n]?.tok?'data:,':IMG[n]&&!big?IMG[n]:BIG[n]&&big?BIG[n]:'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n)+'&format=image&version='+(big?'large':'normal');
 function faceHTML(name,extra=''){
  if(!name)return backHTML;
  const d=INFO[name]||{k:'artifact',t:'',c:'',x:'',col:'',pt:null},cl=d.col.length>1?'M':(d.col||'C'),fr=d.k==='land'?'L':cl,a=ART[cl]||ART.C;
@@ -612,9 +627,10 @@ function render(){
  $('matO').style.setProperty('--mc',P[S.spot].mc);$('mLife').textContent=P.me.life;
  seats();
  const h=inZ('me','hand'),n=h.length,show=n>HANDCAP?h.slice(0,HANDCAP-1):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1));
- show.forEach((c,i)=>{const m=i-(m0-1)/2,e=el(c);e.style.setProperty('--x',m*sp+'px');e.style.setProperty('--y',m*m*hw*.022+'px');e.style.setProperty('--r',m*2.8+'deg')});
+ const st=Math.min(6,30/Math.max(m0-1,1)),arc=m=>{const a=m*st*Math.PI/180,R=sp/Math.sin(st*Math.PI/180);return[R*Math.sin(a),R*(1-Math.cos(a))]};
+ show.forEach((c,i)=>{const m=i-(m0-1)/2,e=el(c),[x,y]=arc(m);e.style.setProperty('--x',x+'px');e.style.setProperty('--y',y+'px');e.style.setProperty('--r',m*st+'deg')});
  const nodes=show.map(el);
- if(n>HANDCAP){let mo=$('handMore');if(!mo){mo=document.createElement('div');mo.id='handMore';mo.className='card more';mo.innerHTML='<div class="face"><div class="back"></div><b></b></div>'}const m=m0-1-(m0-1)/2;mo.style.setProperty('--x',m*sp+'px');mo.style.setProperty('--y',m*m*hw*.022+'px');mo.style.setProperty('--r',m*2.8+'deg');mo.querySelector('b').textContent='+'+(n-show.length);nodes.push(mo)}
+ if(n>HANDCAP){let mo=$('handMore');if(!mo){mo=document.createElement('div');mo.id='handMore';mo.className='card more';mo.innerHTML='<div class="face"><div class="back"></div><b></b></div>'}const m=m0-1-(m0-1)/2,[x,y]=arc(m);mo.style.setProperty('--x',x+'px');mo.style.setProperty('--y',y+'px');mo.style.setProperty('--r',m*st+'deg');mo.querySelector('b').textContent='+'+(n-show.length);nodes.push(mo)}
  sync($('hand'),nodes);
  const vh=$('vhb');vh.style.display=n>=8?'':'none';vh.textContent=$('view').classList.contains('show')&&VIEWMODE==='hand'?'Back to table':`View hand · ${n}`;
  for(const c of S.cards){const e=EL[c.id];if(!e)continue;const onb=c.zone==='bf';
@@ -622,7 +638,7 @@ function render(){
   const ov=e.querySelector('.ov');if(ov){ov.classList.toggle('on',onb);
    const pt=ov.querySelector('.ptb');if(cre(c)){const t=tf(c)-c.dmg,k=pw(c)+'/'+t;if(pt.textContent!==k){if(pt.textContent)pt.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});pt.textContent=k}pt.classList.toggle('hurt',c.dmg>0);pt.classList.toggle('up',pw(c)>(c.o.base_power??pw(c))||tf(c)>(c.o.base_toughness??tf(c)));pt.style.display=''}
    else if(onb&&c.o.loyalty!=null){pt.textContent=c.o.loyalty;pt.style.display=''}else pt.style.display='none';
-   const kw=ov.querySelector('.kw'),ks=onb?kwOf(c):[],kk=ks.join(',');if(kw.dataset.k!==kk){kw.dataset.k=kk;kw.innerHTML=ks.map(k=>`<i title="${KW[k][0]}">${KW[k][1]}</i>`).join('')}}
+   const kw=ov.querySelector('.kw');if(kw.innerHTML)kw.innerHTML='';const fl=onb&&kwOf(c).includes('fly');if(e.classList.contains('fly')!==fl){e.classList.toggle('fly',fl);if(fl)e.style.setProperty('--fd',(-Math.random()*4).toFixed(2)+'s')}}
   const cn=e.querySelector('.cnt2');if(cn){const cs=onb?Object.entries(c.o.counters||{}).filter(([,v])=>v):[];const t=cs.map(([k,v])=>k==='P1P1'?'+'+v:k==='M1M1'?'−'+v:human(k)+' '+v).join(' · ');if(cn.textContent!==t)cn.textContent=t;cn.style.display=t?'':'none'}}
  ['mFront','mBack','oFront','oBack'].forEach(i=>fit($(i)));
  document.body.className=(S.mode?'mode-'+S.mode:'')+(FC||fcHold?' fc':'');
@@ -727,12 +743,26 @@ const surf=(c,t)=>c.surfaces.filter(s=>s.type===t).map(s=>s.data);
 const objRef=c=>surf(c,'object')[0];
 const opps=()=>VI?.opportunities||[];
 const isMine=()=>!!(VI&&VI.canSubmit&&VI.authorizedSubmitters.includes(ME));
+function symHTML(mc){const t=costStr(mc);if(!t)return'{0}';const m=t.match(/^\d+/),rest=m?t.slice(m[0].length):t;return(m?`<i class="ms ms-${m[0]} ms-cost"></i>`:'')+[...rest].map(ch=>`<i class="ms ms-${manaCls(ch)} ms-cost"></i>`).join('')}
+function qty(q){return q?.type==='Fixed'?q.value:q?.value??'X'}
+function costText(c){if(!c)return'';switch(c.type){case'Mana':return symHTML(c.cost);case'Waterbend':return'Waterbend '+symHTML(c.cost);case'Tap':return'<i class="ms ms-tap ms-cost"></i>';case'Untap':return'<i class="ms ms-untap ms-cost"></i>';
+ case'PayLife':return`Pay ${qty(c.amount)} life`;case'PayEnergy':return`Pay ${qty(c.amount)} energy`;case'Loyalty':return(c.amount>0?'+':'')+c.amount;
+ case'Sacrifice':{const n=c.count??1,t=c.target||c.filter;return t?.type==='SelfRef'?'Sacrifice this':`Sacrifice ${n>1?n+' ':'a'} ${human((t?.type_filters||[]).filter(x=>typeof x==='string').join(' ')||'permanent').toLowerCase()}`}
+ case'Discard':return`Discard ${qty(c.count)} card${qty(c.count)==1?'':'s'}`;case'Exile':return`Exile ${c.count} card${c.count==1?'':'s'}${c.zone?' from your '+String(c.zone).toLowerCase():''}`;
+ case'ReturnToHand':return`Return ${c.count} to hand`;case'Mill':return`Mill ${c.count}`;case'RemoveCounter':return`Remove ${c.count} counter${c.count==1?'':'s'}`;case'Exert':return'Exert';
+ case'Composite':return(c.costs||[]).map(costText).join(', ');case'OneOf':return(c.costs||[]).map(costText).join(' or ');case'Unimplemented':return esc(c.description||'?');default:return human(c.type)}}
+function optCostInfo(){const w=G.waiting_for;if(w.type!=='OptionalCostChoice')return null;const d=w.data||{},pc=d.pending_cast||{},src=obj(pc.card_id??pc.ability?.source_id);
+ let kind=d.origin&&d.origin!=='Other'?d.origin:'';if(!kind&&src){const ks=(src.keywords||[]).map(k=>typeof k==='string'?k:Object.keys(k)[0]);kind=['Buyback','Kicker','Multikicker','Entwine','Bargain','Casualty','Replicate','Conspire','Gift','Squad','Offspring'].find(k=>ks.includes(k))||''}
+ const ac=d.cost||{},costs=ac.type==='Optional'||ac.type==='Required'?[ac.data?.cost??ac.data]:(ac.data?.costs??ac.data??[]);return{kind,costs:Array.isArray(costs)?costs:[costs],src}}
+const CASTV={Normal:'Cast normally',Flashback:'Flashback',Escape:'Escape (exile other cards from graveyard)',Harmonize:'Harmonize',Jumpstart:'Jump-start',Retrace:'Retrace',Disturb:'Disturb',Unearth:'Unearth',Embalm:'Embalm',Eternalize:'Eternalize',Overload:'Overload',Evoke:'Evoke',Dash:'Dash',Blitz:'Blitz',Madness:'Madness',Miracle:'Miracle',Prowl:'Prowl',Spectacle:'Spectacle',Surge:'Surge',Emerge:'Emerge',Foretell:'Foretell',Plot:'Plot',Adventure:'Adventure',Bestow:'Bestow',Morph:'Face down',Disguise:'Disguise',Mutate:'Mutate',Sneak:'Sneak',Warp:'Warp',Freerunning:'Freerunning',Impending:'Impending'};
 function choiceLabel(c,withObj){
+ {const oc=optCostInfo(),pv=surf(c,'value').find(v=>v.role==='pay');if(oc&&pv){const i=+pv.value,k=oc.kind||'extra cost';return i<oc.costs.length?`Pay ${k.toLowerCase()} — ${costText(oc.costs[i])}`:`Don't pay ${k.toLowerCase()}`}}
  const a=surf(c,'action')[0],vals=surf(c,'value'),mana=surf(c,'mana')[0],pl=surf(c,'player')[0],ob=objRef(c);let t='';
  if(G.waiting_for.type==='ReplacementChoice'){const ix=vals.find(v=>/index/i.test(v.role));const cd=G.waiting_for.data?.candidates||[];if(ix){const i=+ix.value;if(cd.length>1&&cd[i])return esc(cd[i].description||cd[i].source_name);if(cd.length===1)return i===0?'Yes — '+esc(cd[0].description||cd[0].source_name):'No';return i===0?'Yes':'No'}}
- if(a){t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',decideOptionalEffect:''}[a.code]??human(a.code)}
+ if(a){t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',decideOptionalEffect:''}[a.code]??(/^(choose|decide|select)/.test(a.code)&&vals.length?'':human(a.code))}
  for(const v of vals){if(v.role==='paymentMode')t+=v.value==='manual'?' (pay by hand)':'';else if(v.role==='mulligan')t=v.value==='mulligan'?'Mulligan':'Keep hand';else if(v.role==='accept')t=v.value==='true'?'Yes':'No';
-  else if(v.role==='abilityIndex'&&ob){const o=obj(+ob.reference),ab=o?.abilities?.[+v.value];t=(ab?.description||'Ability '+(+v.value+1))}else if(v.role==='mode')t=v.value;else if(v.role!=='modeIndex'&&v.role!=='triggerIndex')t+=(t?' ':'')+human(v.role)+': '+v.value}
+  else if(v.role==='abilityIndex'&&ob){const o=obj(+ob.reference),ab=o?.abilities?.[+v.value];t=(ab?.description||'Ability '+(+v.value+1))}else if(v.role==='mode')t=v.value;else if(v.role==='castingVariant'){t=CASTV[v.value]||human(v.value)}else if(v.role==='face'){if(v.value!=='Current')t+=(t?' · ':'')+human(v.value)+' face'}
+  else if(/index$/i.test(v.role)||v.role==='modeIndex'||v.role==='triggerIndex'){}else if(v.value==='true'||v.value==='false'){t+=(t?' ':'')+(v.value==='true'?'Yes':'No')}else t+=(t?' · ':'')+(/^\d+$/.test(v.value)?human(v.role)+' '+v.value:human(v.value))}
  if(mana)t=(t||'Pay')+' '+mana.symbols.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost"></i>`).join('');
  if(pl)t+=(t?' ':'')+(pl.seat===ME?'You':'Opponent');
  if(ob&&(withObj||!t))t+=(t?' ':'')+esc(ob.name);return t||'Choose'}
@@ -750,7 +780,10 @@ function marks(){
   if(prio){if(cs.some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}))e.classList.add('play')}
   else if(RL){if(RL.edges.some(x=>x.sourceId===cs[0].id))e.classList.add(rel[cs[0].id]?'sel':'can');else if(RL.bsel)e.classList.add('pick')}
   else e.classList.add(picked.includes(cs[0].id)?'sel':'pick')}
- if(RL&&RL.bsel){const c=RL.byId[RL.bsel];const r=c&&objRef(c);const e=r&&cardEl(r.reference);if(e)e.classList.add('bsel')}}
+ if(RL&&RL.bsel){const c=RL.byId[RL.bsel];const r=c&&objRef(c);const e=r&&cardEl(r.reference);if(e)e.classList.add('bsel')}
+ document.querySelectorAll('.pile.play').forEach(p=>p.classList.remove('play'));
+ if(prio)for(const ref of Object.keys(byRef)){const c=S.cards.find(x=>x.oid===+ref);if(!c||!['gy','exile'].includes(c.zone)||!castable(+ref))continue;const z=pileEl(c.owner,c.zone);if(z)z.classList.add('play')}}
+function castable(id){return(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'&&a!=='passPriority'})}
 let PEND=null;
 function submit(resp,interactionId){
  const id=interactionId||opps()[0]?.interactionId;closeUI();
@@ -807,6 +840,10 @@ function drawPrompt(op,t){
  if(op.response.type==='exactChoices'){const cs=op.response.data.choices;
   if(t==='MulliganDecision'){const hand=G.players[ME].hand.map(obj);setStatus('Opening hand','Keep or mulligan');b1.style.display='none';
    openView('Opening hand',(G.active_player===ME?'You go first · ':'Opponent goes first · ')+'Keep this hand?',hand.map(o=>({name:o?.name})),cs.slice().sort((a,b)=>/Keep/.test(choiceLabel(a))-/Keep/.test(choiceLabel(b))).map(c=>{const l=choiceLabel(c),k=/Keep/.test(l);return btn(k?`Keep ${hand.length}`:l,()=>choose(c),k?'go':'')}),'prompt');return}
+  if(t==='OptionalCostChoice'){const oc=optCostInfo(),pays=cs.filter(c=>surf(c,'value').some(v=>v.role==='pay')),cancel=cs.find(c=>surf(c,'action')[0]?.code==='cancelCast');
+   if(oc&&oc.costs.length===1&&pays.length===2){const yes=pays.find(c=>surf(c,'value').some(v=>v.value==='0')),no=pays.find(c=>c!==yes),k=oc.kind||'Additional cost';
+    setStatus(`${esc(k)} ${costText(oc.costs[0])}?`,oc.src?esc(oc.src.name):'');b1.className='btn go';b1.innerHTML='Pay '+esc(k.toLowerCase());b1.onclick=()=>choose(yes);b2.style.display='';b2.className='btn dec';b2.textContent="Don't pay";b2.onclick=()=>choose(no);
+    if(cancel)pb.append(btn('Cancel spell',()=>choose(cancel)));return}}
   if(t==='OptionalEffectChoice'){const yes=cs.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value==='true')),no=cs.find(c=>c!==yes);
    setStatus(src?esc(src):'Optional effect',`Use it?${src?` · <a href="#" id="ay">always yes</a> · <a href="#" id="an">always no</a>`:''}`);
    b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>yes&&choose(yes);b2.style.display='';b2.className='btn dec';b2.textContent='Decline';b2.onclick=()=>no&&choose(no);
@@ -890,7 +927,8 @@ function focusView(){const R=$('viewRow'),c=rect(R),mid=c.left+c.width/2;let bes
 function closeView(){$('view').classList.remove('show');$('viewBtns').innerHTML='';$('viewRow').innerHTML='';VIEWMODE=null;if(G)render()}
 function viewHand(){if(VIEWMODE==='hand')return closeView();const hand=G.players[ME].hand;openView('Your hand',`${hand.length} cards`,hand.map(id=>{const o=obj(id);return{name:o?.name,on:!!(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}),
   click:ev=>{if(!byRef[id])return;closeView();const c=S.cards.find(x=>x.oid===id);onCardClick(c,{clientX:innerWidth/2,clientY:innerHeight*.6})}}}),[btn('Done',closeView,'go')],'hand')}
-function openZone(o,z){if(z==='lib')return;const cs=inZ(o,z),who=o==='me'?'Your':"Opponent's";openView(`${who} ${z==='gy'?'graveyard':'exile'}`,`${cs.length} card${cs.length===1?'':'s'}`,cs.slice().reverse().map(c=>({name:c.name})),[btn('Done',closeView,'go')],'zone')}
+function openZone(o,z){if(z==='lib')return;const cs=inZ(o,z),who=o==='me'?'Your':"Opponent's",nc=cs.filter(c=>castable(c.oid)).length;
+ openView(`${who} ${z==='gy'?'graveyard':'exile'}`,`${cs.length} card${cs.length===1?'':'s'}`+(nc?` · ${nc} you can cast or use (glowing)`:''),cs.slice().reverse().map(c=>({name:c.name,on:castable(c.oid),click:castable(c.oid)?ev=>{closeView();onCardClick(c,{clientX:ev.clientX||innerWidth/2,clientY:ev.clientY||innerHeight*.6})}:null})),[btn('Done',closeView,'go')],'zone')}
 function openStack(){const n=S.stack.length;if(!n)return;const W=$('viewRow');openView('Stack',`${n} item${n>1?'s':''} · the rightmost resolves first`,[],[btn('Done',closeView,'go')],'zone');
  W.innerHTML='';S.stack.forEach((it,i)=>{const d=document.createElement('div');d.className='vc';d.style.zIndex=i;d.innerHTML=it.kind==='ab'?abHTML(it.name,it.text):faceHTML(it.name);W.append(d)})}
 function peekShow(name){$('peek').innerHTML=faceHTML(name);$('peek').classList.add('show')}
@@ -1187,7 +1225,7 @@ function start(){
  $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;wkStart();refresh()}
 apbSync();size();
 const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
-window.__tt={get E(){return E},get WK(){return {ready:WK.ready,ver:WK.ver,VER,failed:WK.failed,st:WK.st}},get G(){return G},get VI(){return VI},get S(){return S},refresh,engineFor,choose,submit};
+window.__tt={refresh:()=>{VER++;WK.ver=-1;refresh()},get E(){return E},get WK(){return {ready:WK.ready,ver:WK.ver,VER,failed:WK.failed,st:WK.st}},get G(){return G},get VI(){return VI},get S(){return S},refresh,engineFor,choose,submit};
 boot();
 
 </script>
