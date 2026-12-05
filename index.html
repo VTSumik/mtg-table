@@ -764,11 +764,11 @@ function choiceLabel(c,withObj){
  {const oc=optCostInfo(),pv=surf(c,'value').find(v=>v.role==='pay');if(oc&&pv){const i=+pv.value,k=oc.kind||'extra cost';return i<oc.costs.length?`Pay ${k.toLowerCase()} — ${costText(oc.costs[i])}`:`Don't pay ${k.toLowerCase()}`}}
  const a=surf(c,'action')[0],vals=surf(c,'value'),mana=surf(c,'mana')[0],pl=surf(c,'player')[0],ob=objRef(c);let t='';
  if(G.waiting_for.type==='ReplacementChoice'){const ix=vals.find(v=>/index/i.test(v.role));const cd=G.waiting_for.data?.candidates||[];if(ix){const i=+ix.value;if(cd.length>1&&cd[i])return esc(cd[i].description||cd[i].source_name);if(cd.length===1)return i===0?'Yes — '+esc(cd[0].description||cd[0].source_name):'No';return i===0?'Yes':'No'}}
- if(a){t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',decideOptionalEffect:''}[a.code]??(/^(choose|decide|select)/.test(a.code)&&vals.length?'':human(a.code))}
+ if(a){t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',decideOptionalEffect:'',tapForConvoke:'Convoke for',tapForImprovise:'Improvise for',untapLandForMana:'Untap',spendPoolMana:'Use floating mana'}[a.code]??(/^(choose|decide|select)/.test(a.code)&&vals.length?'':human(a.code))}
  for(const v of vals){if(v.role==='paymentMode')t+=v.value==='manual'?' (pay by hand)':'';else if(v.role==='mulligan')t=v.value==='mulligan'?'Mulligan':'Keep hand';else if(v.role==='accept')t=v.value==='true'?'Yes':'No';
   else if(v.role==='abilityIndex'&&ob){const o=obj(+ob.reference),ab=o?.abilities?.[+v.value];t=(ab?.description?esc(ab.description).replace(/~/g,esc(o.name.split(',')[0])):'Ability '+(+v.value+1))}else if(v.role==='mode')t=v.value;else if(v.role==='castingVariant'){t=CASTV[v.value]||human(v.value)}else if(v.role==='face'){if(v.value!=='Current')t+=(t?' · ':'')+human(v.value)+' face'}
   else if(/index$/i.test(v.role)||v.role==='modeIndex'||v.role==='triggerIndex'){}else if(v.value==='true'||v.value==='false'){t+=(t?' ':'')+(v.value==='true'?'Yes':'No')}else t+=(t?' · ':'')+(/^\d+$/.test(v.value)?human(v.role)+' '+v.value:human(v.value))}
- if(mana)t=(t||'Pay')+' '+mana.symbols.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost"></i>`).join('');
+ if(mana)t=(t||'Pay')+' '+(mana.symbols.length?'':'generic')+mana.symbols.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost"></i>`).join('');
  if(pl)t+=(t?' ':'')+(pl.seat===ME?'You':'Opponent');
  if(ob&&(withObj||!t))t+=(t?' ':'')+esc(ob.name);return t||'Choose'}
 function ctxName(){const d=G.waiting_for.data;if(!d||typeof d!=='object')return'';let id=null;
@@ -845,6 +845,11 @@ function drawPrompt(op,t){
  if(op.response.type==='exactChoices'){const cs=op.response.data.choices;
   if(t==='MulliganDecision'){const hand=G.players[ME].hand.map(obj);setStatus('Opening hand','Keep or mulligan');b1.style.display='none';
    openView('Opening hand',(G.active_player===ME?'You go first · ':'Opponent goes first · ')+'Keep this hand?',hand.map(o=>({name:o?.name})),cs.slice().sort((a,b)=>/Keep/.test(choiceLabel(a))-/Keep/.test(choiceLabel(b))).map(c=>{const l=choiceLabel(c),k=/Keep/.test(l);return btn(k?`Keep ${hand.length}`:l,()=>choose(c),k?'go':'')}),'prompt');return}
+  if(t==='ManaPayment'){const code=c=>surf(c,'action')[0]?.code,fin=cs.find(c=>code(c)==='passPriority'),cancel=cs.find(c=>code(c)==='cancelCast'),sp=obj(G.stack.at(-1)?.source_id??G.stack.at(-1)?.id),mc=G.pending_cast?.cost||sp?.mana_cost,cost=mc&&mc.type!=='NoCost'?symHTML(mc):'',need=mc?(mc.generic||0)+(mc.shards||[]).length:0,pool=G.players[ME].mana_pool?.mana?.length||0;
+   const bodies=cs.some(c=>code(c)==='tapForConvoke'||code(c)==='tapForImprovise');
+   setStatus(`Pay ${cost}${sp&&!hiddenO(sp)?' · '+esc(sp.name):src?' · '+esc(src):''}`,(need?`${Math.min(pool,need)} of ${need} ready · `:pool?`${pool} floating mana will be used · `:'')+(bodies?'tap lands, or creatures to convoke':'tap lands or mana sources'));
+   b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>fin&&choose(fin);b2.style.display='';b2.className='btn dec';b2.textContent='Auto-pay';b2.onclick=()=>{let pr=null;try{pr=E.get_ai_action_proposal(AI,ME)}catch{}if(pr){const r=doA(pr.actor??ME,pr.action);lastEv=r?.result?.events||[]}PAYHOLD=-1;refresh()};
+   if(cancel)pb.append(btn('Cancel spell',()=>choose(cancel)));if(src)peekShow(src);return}
   if(t==='OptionalCostChoice'){const oc=optCostInfo(),pays=cs.filter(c=>surf(c,'value').some(v=>v.role==='pay')),cancel=cs.find(c=>surf(c,'action')[0]?.code==='cancelCast');
    if(oc&&oc.costs.length===1&&pays.length===2){const yes=pays.find(c=>surf(c,'value').some(v=>v.value==='0')),no=pays.find(c=>c!==yes),k=oc.kind||'Additional cost';
     setStatus(`${esc(k)} ${costText(oc.costs[0])}?`,oc.src?esc(oc.src.name):'');b1.className='btn go';b1.innerHTML='Pay '+esc(k.toLowerCase());b1.onclick=()=>choose(yes);b2.style.display='';b2.className='btn dec';b2.textContent="Don't pay";b2.onclick=()=>choose(no);
@@ -993,7 +998,8 @@ function aiFallback(){let s1;try{s1=E.get_viewer_snapshot_js(OP)}catch{return fa
  if(op.response.type==='exactChoices'){const pc=op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority');if(pc){const r=doI(OP,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:pc.id}}});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}}
  if(v1.availability?.type==='progressAvailable'){const r=doI(OP,v1.availability.data.witness);if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}
  return false}
-function snap(){SNAP=E.get_viewer_snapshot_js(ME);G=SNAP.state.state;VI=SNAP.viewerInteraction}
+let SNAPV=-1;
+function snap(){if(SNAP&&SNAPV===VER)return;SNAP=E.get_viewer_snapshot_js(ME);SNAPV=VER;G=SNAP.state.state;VI=SNAP.viewerInteraction}
 let lastRender=0,lastTurnKey='';
 function refresh(){
  clearTimeout(timer);
@@ -1011,7 +1017,7 @@ function refresh(){
   const pc=passChoice(),t=G.waiting_for.type,op=opps()[0];
   if(op&&t==='OrderTriggers'&&AUTO_ORDER&&op.response.type==='schema'){const ids=op.response.data.candidates.map(c=>c.id);timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:ids}}),0);return}
   if(op&&t==='OptionalEffectChoice'){const k=ctxName(),a=k&&YIELD[k];if(a){const c=op.response.data.choices.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value===a));if(c){timer=setTimeout(()=>choose(c,true),40);return}}}
-  if(op&&t==='ManaPayment'){let pr=null;try{pr=E.get_ai_action_proposal(AI,ME)}catch{}if(pr){timer=setTimeout(()=>{try{const r=doA(pr.actor??ME,pr.action);lastEv=r?.result?.events||[]}catch(e){toast(String(e.message||e))}refresh()},0);return}}
+  if(op&&t==='ManaPayment'&&PAYHOLD!==VER&&G.pending_cast?.payment_mode?.type!=='Manual'){timer=setTimeout(autoPay,0);return}
   if(op&&op.response.type==='schema'){const sp=op.response.data.spec,cs=op.response.data.candidates,mx=sp.data?.constraint?.data?.max,mn=sp.data?.constraint?.data?.min;
    if(sp.type==='select'&&mx===0){timer=setTimeout(()=>submit({type:'select',data:{choiceIds:[]}}),0);return}
    if(sp.type==='select'&&mn!=null&&mn>=cs.length&&cs.length){timer=setTimeout(()=>submit({type:'select',data:{choiceIds:cs.map(c=>c.id)}}),0);return}
@@ -1026,6 +1032,17 @@ function refresh(){
   hud();marks();applyRelClasses();return}
  hud();marks();
  timer=setTimeout(aiStep,aiDelay())}
+// Arena-style auto-pay: spend floating mana (Metamorphosis, rituals) before anything
+// else, then tap lands, and only ask you about convoke / creature taps when that's
+// all that's left — the AI must never quietly tap your creatures for you.
+let PAYHOLD=-1;
+const TAPBODY=new Set(['TapForConvoke','TapForImprovise','TapForWaterbend']);
+function autoPay(){snap();const op=opps()[0];if(!op||G.waiting_for.type!=='ManaPayment')return refresh();const cs=op.response.data.choices||[],code=c=>surf(c,'action')[0]?.code;
+ const fin=cs.find(c=>code(c)==='passPriority');if(fin){let r=null;try{r=doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:fin.id}}})}catch{}if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}
+ let pr=null;try{pr=E.get_ai_action_proposal(AI,ME)}catch{}
+ if(pr&&!TAPBODY.has(pr.action?.type)){try{const r=doA(pr.actor??ME,pr.action);if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}catch{}}
+ const land=cs.find(c=>code(c)==='tapLandForMana');if(land){let r=null;try{r=doI(ME,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:land.id}}})}catch{}if(r?.status==='applied'){lastEv=r.result?.events||[];return refresh()}}
+ PAYHOLD=VER;refresh()}
 function hudWait(){const b1=$('b1');b1.className='btn';b1.textContent=waitLabel();b1.disabled=true;$('b2').style.display='none';$('pb').innerHTML=''}
 function mustStop(){const codes=opps()[0].response.data.choices.map(c=>surf(c,'action')[0]?.code),plays=codes.some(c=>c==='castSpell'||c==='activateAbility'||c==='playLand');
  const top=G.stack.at(-1);
@@ -1222,7 +1239,7 @@ async function boot(){
 // Card numbers restart every game, so anything drawn for the last game (cards,
 // piles, command-zone slots, the background engine) has to go before the next one.
 function resetTable(){for(const k in EL){EL[k].remove();delete EL[k]}for(const k in STK){STK[k].remove();delete STK[k]}for(const k in SKE){SKE[k].remove();delete SKE[k]}for(const k in GROUP)delete GROUP[k];
- PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;PEND=null;PASS=null;ANN.clear();
+ SNAPV=-1;PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;HB.length=0;PEND=null;PASS=null;ANN.clear();
  document.querySelectorAll('.cs').forEach(e=>e.innerHTML='');document.querySelectorAll('[data-o]').forEach(e=>{delete e.dataset.o});
  if(WK.w){try{WK.w.terminate()}catch{}}WK.w=null;WK.ready=false;WK.ver=-1;if(WK.pending){WK.pending.res({timeout:true});WK.pending=null}}
 function start(){
@@ -1241,7 +1258,7 @@ function start(){
  $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;wkStart();refresh()}
 apbSync();size();
 const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
-window.__tt={refresh:()=>{VER++;WK.ver=-1;refresh()},get E(){return E},get WK(){return {ready:WK.ready,ver:WK.ver,VER,failed:WK.failed,st:WK.st}},get G(){return G},get VI(){return VI},get S(){return S},refresh,engineFor,choose,submit};
+window.__tt={refresh:()=>{VER++;WK.ver=-1;refresh()},get E(){return E},get WK(){return {ready:WK.ready,ver:WK.ver,VER,failed:WK.failed,st:WK.st}},get G(){return G},get VI(){return VI},get S(){return S},engineFor,choose,submit};
 boot();
 
 </script>
