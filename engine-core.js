@@ -144,6 +144,8 @@ function loopRun(m) {
     const v = rawView(), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction;
     if (wf === 'GameOver') { stop = 'over'; break; }
     if (ENGINE_LOOP.includes(wf)) { stop = 'engine-loop'; break; }
+    // never loop yourself out: once your library is empty, the next draw loses the game
+    if (st.players[ME].library.length === 0 && (done > 0 || iter > 0 || m.i > 0)) { stop = 'library'; break; }
     const mine = vi.canSubmit && vi.authorizedSubmitters.includes(ME);
     if (!mine) {
       // the opponent's routine answer (usually a pass) — same AI the page uses
