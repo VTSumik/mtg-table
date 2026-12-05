@@ -1172,7 +1172,8 @@ function loopFrame(){let P_=$('loopP');
  const vals=LOOPROWS.map(([n,f])=>{try{return f()}catch{return undefined}});
  if(!LOOP.base)LOOP.base=vals.slice();
  if(!P_.classList.contains('show')){P_.innerHTML=`<div class="lpH"><span class="lbl">Looping</span><b id="lpR"></b></div><div class="lpRows" id="lpRows"></div><button class="btn" id="lpStop">Stop loop</button>`;
-  $('lpStop').onclick=()=>stopLoop('Loop stopped');P_.classList.add('show');document.body.classList.add('looping')}
+  $('lpStop').onclick=requestStop;P_.classList.add('show');document.body.classList.add('looping')}
+ {const s_=$('lpStop');if(s_)s_.textContent=LOOP.finishing?'Finishing this round… tap to stop now':'Stop loop'}
  const of=LOOP.max<1e8?' of '+LOOP.max:'';tickNum($('lpR'),LOOP.iter,x=>`Round ${x}${of}`);
  const rows=$('lpRows');LOOPROWS.forEach(([n],k)=>{const v=vals[k],b=LOOP.base[k];if(typeof v!=='number'||v===b)return;
   let r=rows.querySelector(`[data-k="${k}"]`);if(!r){r=document.createElement('div');r.className='lpRow';r.dataset.k=k;r.innerHTML=`<span>${n}</span><span class="d"></span><b></b>`;rows.append(r)}
@@ -1182,7 +1183,7 @@ function loopFrame(){let P_=$('loopP');
  for(const o of OPPS){const r=document.querySelector(`#seats [data-seat="${o}"] .ring b`);if(r)tickNum(r,P[o].life)}
  counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME)}
 function drawLoopBtn(){const b=$('lp');
- if(LOOP){b.style.display='';const mx=LOOP.max<1e8?' / '+LOOP.max:'';tickNum(b,LOOP.iter,x=>`■ Stop loop · ${x}${mx}`);b.onclick=()=>stopLoop('Loop stopped')}
+ if(LOOP){b.style.display='';const mx=LOOP.max<1e8?' / '+LOOP.max:'';tickNum(b,LOOP.iter,x=>`■ ${LOOP?.finishing?'Finishing round':'Stop loop'} · ${x}${mx}`);b.onclick=requestStop}
  else{untick(b);if(LOOPK){b.style.display='';b.textContent='⟳ Repeat loop';b.onclick=askLoop}else b.style.display='none'}}
 let LOOPASK=false;
 function askLoop(){clearTimeout(timer);LOOPASK=true;closeUI();const go=n=>()=>{LOOPASK=false;LOOP={orders:loopOrders(),steps:loopSteps(),i:0,iter:0,max:n,miss:0};closeUI();drawLoopBtn();refresh()};
@@ -1203,26 +1204,36 @@ const ENGINE_LOOP=['LoopShortcut','RespondToShortcut','PayAmountChoice'];
 // routine priority along the way, and the board is redrawn once per batch.
 // in words: why the next step of the loop can't happen (a cast or ability that's no
 // longer offered is almost always out of mana, or the card has left)
-function whyBlocked(){const st=LOOP.steps[LOOP.i],n=LOOP.iter,after=`Loop ended after ${n} round${n===1?'':'s'}: `,sg=st?.s?.[0]||'',nm=(sg.match(/o:([^|]+)/)||[])[1];
+function whyBlocked(at){const st=LOOP.steps[at??LOOP.i],n=LOOP.iter,after=`Loop ended after ${n} round${n===1?'':'s'}: `,sg=st?.s?.[0]||'',nm=(sg.match(/o:([^|]+)/)||[])[1];
  if(nm&&/^(activateAbility|castSpell|playLand)/.test(sg)){const where=/^activateAbility/.test(sg)?'bf':'hand',here=Object.values(G.objects||{}).some(o=>o&&o.name===nm&&o.controller===ME&&(where==='bf'?G.battlefield.includes(o.id):G.players.find(p=>p.id===ME)?.hand?.includes(o.id)));
   if(/^activateAbility/.test(sg))return after+(here?`${nm}'s ability can't be paid for anymore`:`${nm} isn't on the battlefield anymore`);
   if(/^castSpell/.test(sg))return after+(here?`${nm} can't be paid for anymore`:`${nm} isn't in your hand anymore`);}
  if(nm)return after+`${nm} isn't a choice anymore`;
  return `Loop stopped: step ${LOOP.i+1} of ${LOOP.steps.length} isn't possible anymore`}
+/* Stop: finish the round in progress, so the loop ends between rounds. A second press
+   stops at once and undoes the unfinished round (engines with the checkpoint patch). */
+async function requestStop(){if(!LOOP)return;
+ if(!LOOP.finishing&&LOOP.i!==0){LOOP.finishing=true;LOOP.max=LOOP.iter+1;drawLoopBtn();loopFrame();return}
+ if(LOOP.i===0)return stopLoop('Loop stopped');
+ const end=async()=>{if(BUSY){setTimeout(end,40);return}let m=null;BUSY++;try{m=await eng('rollback',{})}catch(e){}finally{BUSY--}
+  if(m&&!m.error)takeView(m);stopLoop(m&&m.rolledBack?'Loop stopped — the unfinished round was undone':'Loop stopped')};
+ LOOP.stopNow=true;end()}
 async function runLoop(){if(!LOOP||BUSY)return;if(!isMine())return refresh();
  if(G.waiting_for.type!=='LoopShortcut'&&ENGINE_LOOP.includes(G.waiting_for.type)){stopLoop(null,true);return refresh()}
- BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:LOOP.max-LOOP.iter,level:AI,opp:OP,budget:LOOP.iter||LOOP.i?700:250,autoOrder:true,orders:LOOP.orders||ORD,yields:YIELD,declineEngine:true,paid:LOOP.paid||[]})}finally{BUSY--}
+ if(LOOP.stopNow)return;if(LOOP.iter>=LOOP.max&&LOOP.i===0)return stopLoop(null);
+ BUSY++;let m;try{m=await eng('loop',{steps:LOOP.steps,i:LOOP.i,miss:LOOP.miss,maxIter:Math.max(1,LOOP.max-LOOP.iter),level:AI,opp:OP,budget:LOOP.iter||LOOP.i?700:250,autoOrder:true,orders:LOOP.orders||ORD,yields:YIELD,declineEngine:true,paid:LOOP.paid||[]})}finally{BUSY--}
  if(m.error){stopLoop('Loop stopped: '+m.error);return}
  takeView(m);if(m.loopMs!=null)PERF.mark('loop',m.loopMs);if(window.__engLog)console.log('LOOPTRACE',m.stop,(m.trace||[]).join(' '));
- if(!LOOP)return refresh();   // stopped while the batch ran
+ if(!LOOP||LOOP.stopNow)return refresh();   // stopped while the batch ran
+ const undone=m.rolledBack?' The unfinished round was undone.':'';
  LOOP.i=m.i;LOOP.miss=m.miss;LOOP.iter+=m.iter;LOOP.paid=m.paid;drawLoopBtn();
- if(m.stop==='finished')return stopLoop(null);
+ if(m.stop==='finished')return stopLoop(LOOP.finishing?`Loop stopped after ${LOOP.iter} round${LOOP.iter===1?'':'s'}`:null);
  if(m.stop==='engine-loop'){stopLoop(null,true);toast('The engine took over this loop — choose how many repeats');return refresh()}
  if(m.stop==='over'){LOOP=null;drawLoopBtn();return refresh()}
- if(m.stop==='blocked'||m.stop==='nothing')return stopLoop(whyBlocked());
- if(m.stop==='waiting'){stopLoop('Loop paused: the opponent has a decision to make');return}
- if(m.stop==='pay'){stopLoop(m.payWhy?`Loop paused: ${m.payWhy}`:'Loop paused: choose how to pay for this one');return}
- if(m.stop==='library'){stopLoop('Loop paused: your library is empty — another draw would lose the game');return}
+ if(m.stop==='blocked'||m.stop==='nothing')return stopLoop(whyBlocked(m.blockedAt)+(m.rolledBack?'. The unfinished round was undone.':''));
+ if(m.stop==='waiting'){stopLoop('Loop paused: the opponent has a decision to make.'+undone);return}
+ if(m.stop==='pay'){stopLoop((m.payWhy?`Loop paused: ${m.payWhy}.`:'Loop paused: choose how to pay for this one.')+undone);return}
+ if(m.stop==='library'){stopLoop('Loop paused: your library is empty — another draw would lose the game.'+undone);return}
  refresh()}
 
 /* ---------- main loop ---------- */
@@ -1236,9 +1247,9 @@ const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:fa
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=11');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import('./engine-core.js?v=12');const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('engine-worker.js?v=11',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('engine-worker.js?v=12',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};

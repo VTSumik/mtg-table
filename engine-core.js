@@ -294,6 +294,12 @@ function ctxName(st) {
 let LEANF = null;
 const leanFns = () => LEANF ?? (LEANF = typeof E.get_viewer_interaction_js === 'function' && typeof E.get_objects_js === 'function' ? { vi: (p) => E.get_viewer_interaction_js(p), ob: (p, ids) => E.get_objects_js(p, ids) } : false);
 export function __setLean(f) { LEANF = f; }   // tests
+// Round checkpoints (phase-patches/loop-checkpoint.rs): saved at the start of every loop
+// round, restored when a round can't finish, so a loop always ends between rounds.
+// Engines built without the patch simply don't roll back.
+let CKF = null;
+const ckFns = () => CKF ?? (CKF = typeof E.checkpoint_save_js === 'function' && typeof E.checkpoint_restore_js === 'function' ? { save: () => E.checkpoint_save_js(), restore: () => E.checkpoint_restore_js(), clear: () => E.checkpoint_clear_js?.() } : false);
+export function __setCk(f) { CKF = f; }   // tests
 const OBJ_PROMPTS = new Set(['ManaPayment', 'ManaSourceSelection', 'ChooseManaColor', 'OptionalEffectChoice']);
 function leanRead() {
   const L = leanFns(); if (!L) return rawView();
@@ -321,7 +327,13 @@ function loopRun(m) {
   const sub = (op, response) => { const t1 = ms(); const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response }); tick('sub', t1); if (r && r.status === 'applied') next = r.result?.waiting_for || null; return r; };
   const choose = (op, c) => sub(op, { type: 'choose', data: { choiceId: c.id } });
   // one recorded step done; true when that was the last round asked for
-  const adv = () => { miss = 0; done++; if (++i >= steps.length) { i = 0; iter++; return iter >= m.maxIter; } return false; };
+  const CK = ckFns();
+  // A round's checkpoint is taken just before its first step is played, once the last
+  // round has fully settled (a recorded pass only hands priority over: the spell is still
+  // on the stack at that point, so that's not a clean place to go back to).
+  let needCk = i === 0;
+  const adv = () => { miss = 0; done++; if (++i >= steps.length) { i = 0; iter++; needCk = true; if (iter >= m.maxIter) return true; } return false; };
+  const ckNow = () => { if (needCk && i === 0 && CK) { CK.save(); T('ck'); } needCk = false; };
   // whose decision is next, from the engine's last answer: the opponent's routine passes
   // are answered without reading the whole board (a board read grows with every loop
   // round, because the engine keeps this turn's history of zone changes)
@@ -406,6 +418,7 @@ function loopRun(m) {
     const step = steps[i], pass = passOf(op);
     // a recorded "tap lands for mana" (QQ / hold Q + click): tap what's untapped and move on
     if (step.k === 'tapAll' && wf === 'Priority') {
+      if (i === 0) ckNow();
       tapLands(step.v);
       if (adv()) { stop = 'finished'; break; }
       continue;
@@ -419,6 +432,7 @@ function loopRun(m) {
     if (wf === step.t) {
       const resp = stepResponse(step, op);
       if (resp) {
+        if (i === 0) ckNow();
         const r = sub(op, resp);
         if (r && r.status === 'applied') { if (adv()) { stop = 'finished'; break; } continue; }
       }
@@ -428,7 +442,25 @@ function loopRun(m) {
     if (wf === 'Priority' && pass && st.stack.length > 0 && miss++ < 8) { choose(op, pass); continue; }
     stop = 'blocked'; break;
   }
-  return { i, iter, miss, done, oppMoves, declined, stop, payWhy, trace, prof, paid: [...paidWith], loopMs: ms() - t0, ...view() };
+  // A finished loop settles: a round's last recorded step is often a pass, which only
+  // hands priority over with the spell or trigger still on the stack. Let things resolve
+  // back to the stack size the round started at, so the loop ends on a clean board.
+  if (stop === 'finished') {
+    const base = steps[0]?.d || 0;
+    for (let k = 0; k < 80; k++) {
+      const v = leanRead(), st = v.state.state, vi = v.viewerInteraction, wf = st.waiting_for.type;
+      if (wf === 'GameOver') { stop = 'over'; break; }
+      if (st.stack.length <= base) break;
+      const mine = vi.canSubmit && vi.authorizedSubmitters.includes(ME), op = vi.opportunities?.[0];
+      if (mine && wf === 'Priority' && op) { const p = passOf(op); if (!p) break; choose(op, p); T('settle'); continue; }
+      if (!mine) { const who = st.waiting_for.data?.player ?? m.opp; const p = E.get_ai_action_proposal(m.level, who); if (!p) break; E.submit_action(p.actor ?? who, p.action); oppMoves++; continue; }
+      break;   // a decision of yours: leave it to you
+    }
+  }
+  // a round that can't finish is undone, so the loop stops between rounds
+  let rolledBack = false, blockedAt = i;
+  if (CK && ['blocked', 'nothing', 'pay', 'library', 'waiting'].includes(stop) && CK.restore()) { rolledBack = true; T('rollback'); i = 0; }
+  return { i, iter, miss, done, oppMoves, declined, stop, payWhy, rolledBack, blockedAt, trace, prof, paid: [...paidWith], loopMs: ms() - t0, ...view() };
 }
 
 export function handle(m) {
@@ -474,6 +506,7 @@ export function handle(m) {
           // can run by replaying it until it fails: slow at best, a freeze with big totals.
           { match_type: 'Bo1', loop_detection: { type: 'Off' } }, 2, m.first);
         if (r0 && r0.error) return { error: (r0.reasons || []).join('; ') || r0.error };
+        ckFns() && ckFns().clear();
         return view();
       }
 
@@ -522,8 +555,11 @@ export function handle(m) {
         for (const p of g.players) if (p.mana_pool) p.mana_pool.mana = [];
         const r1 = E.restore_game_state(JSON.stringify(j));
         if (r1 && r1.error) return { error: String(r1.error) };
+        ckFns() && ckFns().clear();
         return { missing, ...view() };
       }
+
+      case 'rollback': { const C = ckFns(); const ok = !!(C && C.restore()); return { rolledBack: ok, ...view() }; }
 
       case 'view':
         return view();
