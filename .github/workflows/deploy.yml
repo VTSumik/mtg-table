@@ -10,7 +10,6 @@ on:
         required: false
         default: "v0.138.0"
   schedule:
-
     - cron: "17 9 * * 1"
 
 permissions:
@@ -56,12 +55,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: engine-out
-          key: phase-engine-${{ steps.phase.outputs.sha }}-${{ steps.phase.outputs.week }}-v1
+          key: phase-engine-${{ steps.phase.outputs.sha }}-${{ steps.phase.outputs.week }}-v1-${{ hashFiles('site/phase-patches/**') }}
 
       - name: Install the Rust toolchain phase pins
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
-
+        
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup show
@@ -116,6 +115,19 @@ jobs:
         working-directory: phase
         run: |
           unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+          LIB=crates/engine-wasm/src/lib.rs
+          shopt -s nullglob
+          P=(../site/phase-patches/*.rs)
+          if [ ${#P[@]} -gt 0 ]; then
+            cat "${P[@]}" >> "$LIB"
+            echo "Applied table patches: ${P[*]}"
+            if ./scripts/build-wasm.sh release; then
+              echo "Patched engine built"
+              exit 0
+            fi
+            echo "::warning::A table patch did not compile; building plain phase instead"
+            git checkout -- "$LIB"
+          fi
           ./scripts/build-wasm.sh release
 
       - name: Collect engine files
