@@ -49,11 +49,12 @@ function fromPhase(p) {
 async function loadCards() {
   const by = new Map();
   if (CARDS === 'scryfall') {
-    const list = await getJSON('https://api.scryfall.com/bulk-data');
-    const meta = (list.data || []).find(b => b.type === 'oracle_cards');
-    if (!meta?.download_uri) throw new Error('Scryfall bulk list had no oracle_cards entry: ' + JSON.stringify(list).slice(0, 300));
-    console.log(`downloading Scryfall oracle cards (${Math.round((meta.size || 0) / 1e6)} MB)…`);
-    for (const c of await getJSON(meta.download_uri)) { const s = fromScryfall(c); by.set(c.name.toLowerCase(), s); if (!by.has(low(c.name))) by.set(low(c.name), s); }
+    const meta = await getJSON('https://api.scryfall.com/bulk-data/oracle-cards');
+    const url = meta?.download_uri || 'https://api.scryfall.com/bulk-data/oracle-cards?format=file';
+    console.log(`downloading Scryfall oracle cards (${Math.round((meta?.size || 0) / 1e6)} MB)…`);
+    const cards = await getJSON(url);
+    if (!Array.isArray(cards)) throw new Error('Unexpected Scryfall bulk payload: ' + JSON.stringify(meta));
+    for (const c of cards) { const s = fromScryfall(c); by.set(c.name.toLowerCase(), s); if (!by.has(low(c.name))) by.set(low(c.name), s); }
   } else {
     for (const p of Object.values(await getJSON(CARDS))) { const s = fromPhase(p); if (!by.has(p.name.toLowerCase())) by.set(p.name.toLowerCase(), s); }
   }
@@ -94,7 +95,13 @@ async function main() {
     all.push(r.power); if (inCut) cut.push(r.power); if (won) win.push(r.power);
     const key = heads.map(n => n.toLowerCase()).sort().join(' / ');
     const c = cm[key] || (cm[key] = { name: heads.join(' / '), n: 0, cut: 0, win: 0, pw: 0, cutLists: 0, cardN: {} });
-    c.n++; c.pw += r.power; if (inCut) { c.cut++; c.cutLists++; for (const e of deckCards) if (e.section === 'main') c.cardN[front(e.card.name)] = (c.cardN[front(e.card.name)] || 0) + 1; }
+    c.n++; c.pw += r.power;
+    if (inCut) {
+      c.cut++; c.cutLists++;
+      for (const name of new Set(deckCards.filter(e => e.section === 'main').map(e => front(e.card.name)))) {
+        c.cardN[name] = (c.cardN[name] || 0) + 1;
+      }
+    }
     if (won) c.win++;
     if (scored % 500 === 0) console.log(`${scored} decks scored (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
   }
