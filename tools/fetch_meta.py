@@ -1,13 +1,3 @@
-"""Pull recent cEDH tournament results from TopDeck.gg into data/meta.json.
-
-Runs on GitHub Actions (see .github/workflows/meta.yml). Needs the TOPDECK_KEY secret.
-Data provided by TopDeck.gg (https://topdeck.gg) - the page must show that credit.
-
-Output, kept compact so the deck page can load it:
-  cards:   every card name once; decks refer to cards by their position in this list
-  events:  [tid, name, startDate, players, topCut]
-  entries: [event index, standing, wins, draws, losses, commander, [card indexes]]
-"""
 import json, os, sys, time, urllib.request, urllib.error
 
 API = "https://topdeck.gg/api/v2/tournaments"
