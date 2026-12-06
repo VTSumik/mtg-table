@@ -262,7 +262,7 @@ window.NEProfile = function (ctx) {
     .pf-mini:hover{ color:var(--title); background:color-mix(in srgb, var(--text) 7%, transparent); }
     .pf-mini .ms{ font-size:18px; }
     .pf-mini.danger:hover{ color:#ff8a80; }
-    .pf-mini.on{ color:var(--soft); } .pf-mini.fav{ color:#ffb783; }
+    .pf-mini.on{ color:var(--soft); } .pf-mini.fav{ color:#ffc44d; }
     .pf-body{ padding:4px 14px 16px; border-top:1px solid var(--line); }
     .pf-f{ margin-top:14px; } .pf-f > label{ display:block; font-size:11.5px; font-weight:600; color:var(--dim); margin-bottom:6px; }
     .pf-in{ width:100%; background:var(--input); border:1px solid var(--line); border-radius:10px; padding:10px 12px; color:var(--title); font:14px Inter,sans-serif; outline:none; transition:border-color .2s; }
@@ -361,7 +361,7 @@ window.NEProfile = function (ctx) {
             var ds = ctx.decks();
             h += ds.length ? '<div class="pf-list">' + ds.map(function (d, i) { return '<div class="pf-li"><div class="pf-li-h" style="cursor:default"><span>' + esc(d.name || 'Untitled deck') + '</span>' +
                 '<button type="button" class="pf-mini' + (d.pub !== false ? ' on' : '') + '" data-deck="pub" data-di="' + i + '" title="' + (d.pub !== false ? 'Public: tap to hide' : 'Hidden: tap to show') + '">' + ms(d.pub !== false ? 'visibility' : 'visibility_off') + '</button>' +
-                '<button type="button" class="pf-mini' + (d.fav ? ' fav' : '') + '" data-deck="fav" data-di="' + i + '" title="Favourite">' + ms('star') + '</button></div></div>'; }).join('') + '</div>' : '<p style="font-size:12.5px;color:var(--dim);margin:0">No decks yet. Build some on the Decks page.</p>';
+                '<button type="button" class="pf-mini' + (d.fav ? ' fav' : '') + '" data-deck="fav" data-di="' + i + '" title="Favourite">' + '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="' + (d.fav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>' + '</button></div></div>'; }).join('') + '</div>' : '<p style="font-size:12.5px;color:var(--dim);margin:0">No decks yet. Build some on the Decks page.</p>';
         }
         else if (f.t === 'list') {
             var arr = v || [];
