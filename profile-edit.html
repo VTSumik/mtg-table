@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Edit profile · Noctem Tabletop</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<link href="shared/noctem.css" rel="stylesheet">
+<style>
+  html,body{ margin:0; height:100%; }
+  body.noctem{ display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden; }
+  .tt-top{ flex:none; display:flex; align-items:center; gap:28px; padding:14px max(20px,3vw); background:rgba(5,5,9,.9); border-bottom:1px solid rgba(45,45,68,.6); }
+  .tt-top .brand{ font:800 13px/1 Inter,sans-serif; letter-spacing:.3em; color:#ede8dc; }
+  .tt-top nav{ display:flex; gap:22px; font-size:15px; color:#a39cb2; } .tt-top nav a:hover{ color:#fff; }
+  .tt-top .save{ margin-left:auto; display:flex; align-items:center; gap:12px; font-size:12.5px; color:#8a8798; }
+  .tt-top .btn{ height:40px; padding:0 18px; font-size:13px; }
+  .ed{ flex:1; min-height:0; display:grid; grid-template-columns:400px minmax(0,1fr); }
+  .side{ overflow:auto; overscroll-behavior:contain; padding:22px 22px 60px; border-right:1px solid rgba(45,45,68,.6); background:#08080e; }
+  .prev{ overflow:auto; overscroll-behavior:contain; position:relative; }
+  .prev .tag-prev{ position:sticky; top:0; z-index:3; display:flex; justify-content:center; padding:10px; }
+  .prev .tag-prev span{ font:600 10.5px/1 Inter,sans-serif; letter-spacing:.22em; text-transform:uppercase; color:#8a8798; background:rgba(12,12,20,.85); border:1px solid rgba(45,45,68,.8); border-radius:99px; padding:7px 12px; backdrop-filter:blur(8px); }
+  .grp{ margin-bottom:26px; }
+  .grp > b{ display:block; margin-bottom:12px; font:600 11px/1 Inter,sans-serif; letter-spacing:.24em; text-transform:uppercase; color:var(--pf-accent); }
+  .fld{ display:block; margin-bottom:12px; }
+  .fld span{ display:flex; justify-content:space-between; margin-bottom:6px; font-size:12.5px; color:#a39cb2; } .fld span i{ font-style:normal; color:#5d5a6b; }
+  .fld input, .fld textarea, .fld select{ width:100%; padding:11px 13px; border-radius:12px; border:1px solid rgba(45,45,68,.95); background:#0e0e18; color:#ede8dc; font:14px/1.5 Inter,sans-serif; outline:none; transition:border-color .2s; }
+  .fld textarea{ min-height:96px; resize:vertical; }
+  .fld input:focus, .fld textarea:focus, .fld select:focus{ border-color:var(--pf-accent); }
+  .row{ display:flex; gap:10px; } .row > *{ flex:1; min-width:0; }
+  .seg{ display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button{ flex:1; min-height:38px; padding:0 10px; border-radius:11px; border:1px solid rgba(45,45,68,.95); color:#a39cb2; font-size:12.5px; transition:all .2s; }
+  .seg button.on{ border-color:var(--pf-accent); color:#fff; background:color-mix(in srgb,var(--pf-accent) 18%,transparent); }
+  .sw{ display:flex; gap:10px; flex-wrap:wrap; }
+  .sw button{ width:34px; height:34px; border-radius:50%; background:var(--c); box-shadow:0 0 0 2px #08080e, 0 0 0 3px transparent; transition:box-shadow .2s, transform .2s; }
+  .sw button.on{ box-shadow:0 0 0 2px #08080e, 0 0 0 4px var(--c); } .sw button:hover{ transform:scale(1.08); }
+  .list{ display:flex; flex-direction:column; gap:8px; }
+  .li{ display:flex; gap:8px; align-items:center; }
+  .li input{ flex:1; min-width:0; padding:9px 11px; border-radius:10px; border:1px solid rgba(45,45,68,.95); background:#0e0e18; color:#ede8dc; font:13.5px Inter,sans-serif; outline:none; }
+  .li input:focus{ border-color:var(--pf-accent); }
+  .ib{ flex:none; width:34px; height:34px; border-radius:10px; display:grid; place-items:center; color:#8a8798; border:1px solid rgba(45,45,68,.95); } .ib:hover{ color:#ffb4ab; border-color:rgba(255,180,171,.4); }
+  .add{ margin-top:8px; font-size:12.5px; font-weight:600; color:var(--pf-accent); }
+  .deckrow{ display:flex; align-items:center; gap:10px; padding:8px; border-radius:12px; border:1px solid rgba(45,45,68,.7); background:#0c0c14; }
+  .deckrow .art{ width:48px; height:34px; flex:none; border-radius:7px; background:#16162a center/cover; }
+  .deckrow .nm{ flex:1; min-width:0; font-size:13px; font-weight:600; color:#ede8dc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tg{ flex:none; height:30px; padding:0 10px; border-radius:99px; border:1px solid rgba(45,45,68,.95); font-size:11.5px; font-weight:600; color:#8a8798; }
+  .tg.on{ border-color:var(--pf-accent); color:#fff; background:color-mix(in srgb,var(--pf-accent) 20%,transparent); }
+  .tg.star.on{ border-color:#ffb783; background:rgba(255,183,131,.16); color:#ffb783; }
+  .sec{ display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:12px; border:1px solid rgba(45,45,68,.7); background:#0c0c14; font-size:13px; color:#ccc3da; }
+  .sec .t{ flex:1; } .sec .mv{ width:28px; height:28px; border-radius:8px; display:grid; place-items:center; color:#8a8798; } .sec .mv:hover{ color:#fff; background:rgba(45,45,68,.6); }
+  .note{ font-size:12px; line-height:1.5; color:#5d5a6b; }
+  .warn{ color:#ffb4ab; }
+  .tabs{ display:none; }
+  @media (max-width:900px){
+    .ed{ grid-template-columns:1fr; } .side, .prev{ display:none; } .ed.show-edit .side, .ed.show-prev .prev{ display:block; }
+    .tabs{ display:flex; gap:6px; padding:10px 14px; border-bottom:1px solid rgba(45,45,68,.6); } .tabs button{ flex:1; height:38px; border-radius:11px; border:1px solid rgba(45,45,68,.95); color:#a39cb2; font-size:13px; } .tabs button.on{ border-color:var(--pf-accent); color:#fff; }
+    .tt-top nav{ display:none; } .tt-top #st{ display:none; }
+  }
+</style>
+</head>
+<body class="noctem">
+<header class="tt-top"><a class="brand" href="index.html">NOCTEM TABLETOP</a><nav><a href="index.html">Home</a><a href="decks.html">Decks</a><a href="play.html">Play</a></nav>
+  <div class="save"><span id="st">Saved on this device</span><a class="btn btn-line" href="profile.html">View profile</a></div></header>
+<div class="tabs"><button data-tab="edit" class="on">Edit</button><button data-tab="prev">Preview</button></div>
+<div class="ed show-edit" id="ed">
+  <aside class="side" id="side"></aside>
+  <section class="prev"><div class="tag-prev"><span>Live preview</span></div><main id="pf"></main></section>
+</div>
+<script src="shared/profile.js"></script>
+<script>
+/* Profile editor for Noctem Tabletop. Everything saves in this browser for now (tt.profile and each deck's
+   pub/fav flags in tt.decks). When accounts exist, the same data is what gets sent to the server. */
+(function(){
+  'use strict';
+  var L=NoctemProfile.limits,$=function(s){return document.querySelector(s)};
+  function get(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
+  function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  var ACC={violet:'#a855f7',rose:'#ff6b6b',amber:'#ffb783',green:'#10b981',blue:'#60a5fa',white:'#ede8dc'};
+  var SECTIONS={decks:'Decks',ranked:'Ranked',about:'About text'};
+
+  // the editor keeps a simple shape; the page blocks are built from it
+  var P=get('tt.profile.edit',null)||{name:'',eyebrow:'Noctem Tabletop · Player',bio:'',avatar:'',shape:'round',layout:'left',accent:'violet',
+    tags:[],buttons:[{label:'Browse decks',href:'decks.html',icon:'style',style:'main'}],about:'',order:['decks','about','ranked'],show:{decks:true,about:false,ranked:true},deckShow:'all'};
+  var decks=get('tt.decks',[]);
+
+  function deckCards(){return decks.filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false}).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).map(function(d){
+    var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card}),ci=[];cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
+    return{name:d.name||'Untitled deck',commander:cm.map(function(c){return c.name}).join(' & '),colors:'WUBRG'.split('').filter(function(x){return ci.indexOf(x)>=0}),bracket:d.bracket||0,
+      art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,primer:!!(d.primer&&String(d.primer).trim()),href:'decks.html#d='+encodeURIComponent(d.id)}})}
+  function build(){
+    var b=[{type:'hero',layout:P.layout,shape:P.shape,eyebrow:P.eyebrow,name:P.name||'Your name',bio:P.bio,image:P.avatar,tags:P.tags.filter(function(t){return t.text}),buttons:P.buttons.filter(function(x){return x.label})}];
+    P.order.forEach(function(k){if(!P.show[k])return;
+      if(k==='decks'){b.push({type:'heading',title:'Decks',icon:'style',tag:'public'});b.push({type:'decks',show:P.deckShow,cols:3})}
+      if(k==='about'&&P.about){b.push({type:'heading',title:'About',icon:'person'});b.push({type:'text',text:P.about})}
+      if(k==='ranked'){b.push({type:'heading',title:'Ranked',icon:'military_tech',tag:'soon'});b.push({type:'text',center:true,text:'Ladder ranks per format and bracket, seasonal titles and match history will appear here once multiplayer is live.'})}});
+    return{accent:P.accent,blocks:b}}
+  var saveT=0;function save(){P.order=P.order.filter(function(k){return SECTIONS[k]});var ok=put('tt.profile.edit',P)&&put('tt.profile',build())&&put('tt.decks',decks);$('#st').textContent=ok?'Saved on this device':'Couldn’t save';}
+  function preview(){NoctemProfile.render($('#pf'),build(),{decks:deckCards()});$('#pf').querySelectorAll('[data-reveal]').forEach(function(e){e.classList.add('is-visible')});document.body.style.setProperty('--pf-accent',ACC[P.accent]||ACC.violet)}
+  function changed(){preview();$('#st').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(save,400)}
+
+  function fld(key,label,max,area,ph){var v=P[key]||'';return '<label class="fld"><span>'+label+'<i data-c="'+key+'">'+v.length+'/'+max+'</i></span>'+(area?'<textarea data-k="'+key+'" maxlength="'+max+'" placeholder="'+esc(ph||'')+'">'+esc(v)+'</textarea>':'<input data-k="'+key+'" maxlength="'+max+'" value="'+esc(v)+'" placeholder="'+esc(ph||'')+'">')+'</label>'}
+  function seg(key,opts){return '<div class="seg">'+opts.map(function(o){return '<button data-seg="'+key+'" data-v="'+o[0]+'" class="'+(P[key]===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div>'}
+  function draw(){
+    var okImg=!P.avatar||/^https:\/\/[^\s"'<>]+$/i.test(P.avatar);
+    $('#side').innerHTML=
+     '<div class="grp"><b>You</b>'+fld('name','Display name',40,false,'Sumiku')+fld('eyebrow','Line above your name',60)+fld('bio','Bio',600,true,'How you play, what you brew…')+'</div>'+
+     '<div class="grp"><b>Picture</b><label class="fld"><span>Image link (https)</span><input data-k="avatar" maxlength="500" value="'+esc(P.avatar)+'" placeholder="https://…"></label>'+(okImg?'':'<p class="note warn">Only https image links show up.</p>')+
+       '<div class="row" style="margin-top:4px"><div>'+seg('shape',[['round','Round'],['square','Square'],['portrait','Portrait']])+'</div></div>'+
+       '<div style="margin-top:8px">'+seg('layout',[['left','Picture left'],['center','Centred']])+'</div></div>'+
+     '<div class="grp"><b>Accent</b><div class="sw">'+Object.keys(ACC).map(function(k){return '<button data-acc="'+k+'" style="--c:'+ACC[k]+'" class="'+(P.accent===k?'on':'')+'" aria-label="'+k+'"></button>'}).join('')+'</div></div>'+
+     '<div class="grp"><b>Tags</b><div class="list">'+P.tags.map(function(t,i){return '<div class="li"><input data-tag="'+i+'" maxlength="40" value="'+esc(t.text)+'" placeholder="cEDH grinder"><button class="ib" data-deltag="'+i+'" aria-label="Remove">✕</button></div>'}).join('')+'</div>'+(P.tags.length<L.chips?'<button class="add" data-addtag>+ Add a tag</button>':'')+'</div>'+
+     '<div class="grp"><b>Buttons</b><div class="list">'+P.buttons.map(function(x,i){return '<div class="li"><input data-bl="'+i+'" maxlength="30" value="'+esc(x.label)+'" placeholder="Label" style="flex:.8"><input data-bh="'+i+'" maxlength="300" value="'+esc(x.href)+'" placeholder="https://… or decks.html"><button class="ib" data-delb="'+i+'" aria-label="Remove">✕</button></div>'}).join('')+'</div>'+(P.buttons.length<L.buttons?'<button class="add" data-addb>+ Add a button</button>':'')+'<p class="note" style="margin-top:8px">Links must start with https:// or be a page on this site.</p></div>'+
+     '<div class="grp"><b>Sections</b><div class="list">'+P.order.map(function(k,i){return '<div class="sec"><button class="tg'+(P.show[k]?' on':'')+'" data-show="'+k+'">'+(P.show[k]?'Shown':'Hidden')+'</button><span class="t">'+SECTIONS[k]+'</span><button class="mv" data-mv="'+i+'" data-d="-1" aria-label="Move up">↑</button><button class="mv" data-mv="'+i+'" data-d="1" aria-label="Move down">↓</button></div>'}).join('')+'</div>'+
+       (P.show.about?'<div style="margin-top:12px">'+fld('about','About text',2400,true,'Anything else: your pod, your playgroup, your pet decks…')+'</div>':'')+'</div>'+
+     '<div class="grp"><b>Decks on your profile</b>'+seg('deckShow',[['all','All public'],['favourites','Favourites only']])+
+       '<div class="list" style="margin-top:12px">'+(decks.filter(function(d){return d&&d.cards&&d.cards.length}).map(function(d){var i=decks.indexOf(d),cm=d.cards.find(function(e){return e.section==='cmdr'&&e.card}),art=d.art||(cm&&cm.card.art)||'';
+         return '<div class="deckrow"><span class="art" style="background-image:url(\''+esc(art)+'\')"></span><span class="nm">'+esc(d.name||'Untitled deck')+'</span><button class="tg'+(d.pub!==false?' on':'')+'" data-pub="'+i+'">'+(d.pub!==false?'Public':'Hidden')+'</button><button class="tg star'+(d.fav?' on':'')+'" data-fav="'+i+'" aria-label="Favourite">★</button></div>'}).join('')||'<p class="note">No decks yet. Build some on the Decks page.</p>')+'</div></div>'+
+     '<p class="note">Saved on this device for now. When sign-in arrives, this becomes your public profile.</p>';
+  }
+  var side=$('#side');
+  side.addEventListener('input',function(e){var t=e.target;
+    if(t.dataset.k){P[t.dataset.k]=t.value;var c=side.querySelector('[data-c="'+t.dataset.k+'"]');if(c)c.textContent=t.value.length+'/'+t.maxLength;if(t.dataset.k==='avatar'){var w=side.querySelector('.warn'),ok=!t.value||/^https:\/\/[^\s"'<>]+$/i.test(t.value);if(!ok&&!w)t.parentNode.insertAdjacentHTML('afterend','<p class="note warn">Only https image links show up.</p>');if(ok&&w)w.remove()}}
+    else if(t.dataset.tag!=null)P.tags[+t.dataset.tag].text=t.value;
+    else if(t.dataset.bl!=null)P.buttons[+t.dataset.bl].label=t.value;
+    else if(t.dataset.bh!=null)P.buttons[+t.dataset.bh].href=t.value;
+    changed()});
+  side.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var d=t.dataset;
+    if(d.seg)P[d.seg]=d.v;else if(d.acc)P.accent=d.acc;
+    else if(d.addtag!=null)P.tags.push({text:'',color:'violet'});else if(d.deltag!=null)P.tags.splice(+d.deltag,1);
+    else if(d.addb!=null)P.buttons.push({label:'',href:'',style:'line'});else if(d.delb!=null)P.buttons.splice(+d.delb,1);
+    else if(d.show)P.show[d.show]=!P.show[d.show];
+    else if(d.mv!=null){var i=+d.mv,j=i+(+d.d);if(j<0||j>=P.order.length)return;var x=P.order[i];P.order[i]=P.order[j];P.order[j]=x}
+    else if(d.pub!=null){var dk=decks[+d.pub];dk.pub=dk.pub===false?true:false}
+    else if(d.fav!=null){var dk2=decks[+d.fav];dk2.fav=!dk2.fav}
+    else return;
+    var y=side.scrollTop;draw();side.scrollTop=y;changed();
+    if(d.addtag!=null||d.addb!=null){var ins=side.querySelectorAll(d.addtag!=null?'[data-tag]':'[data-bl]');if(ins.length)ins[ins.length-1].focus()}});
+  document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b)});$('#ed').className='ed show-'+b.dataset.tab});
+  draw();preview();
+})();
+</script>
+</body>
+</html>

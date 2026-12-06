@@ -18,7 +18,7 @@
 </style>
 </head>
 <body class="noctem">
-<header class="tt-top"><a class="brand" href="index.html">NOCTEM TABLETOP</a><nav><a href="index.html">Home</a><a href="decks.html">Decks</a><a href="play.html">Play</a></nav><div class="acct" id="acct"></div></header>
+<header class="tt-top"><a class="brand" href="index.html">NOCTEM TABLETOP</a><nav><a href="index.html">Home</a><a href="decks.html">Decks</a><a href="play.html">Play</a></nav><a class="btn btn-line acct" href="profile-edit.html" style="height:40px;padding:0 18px;font-size:13px">Edit profile</a></header>
 <p class="tt-note" id="note"></p>
 <main id="pf"></main>
 <script src="shared/profile.js"></script>
@@ -28,8 +28,8 @@
    profile and public decks will come from the Cloudflare Worker instead of localStorage. */
 (function(){
   function get(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
-  var decks=get('tt.decks',[]).filter(function(d){return d&&d.cards&&d.cards.length});
-  var mine=decks.sort(function(a,b){return (b.at||0)-(a.at||0)}).map(function(d){
+  var decks=get('tt.decks',[]).filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false});
+  var mine=decks.sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).map(function(d){
     var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card});
     var ci=[];cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
     return{name:d.name||'Untitled deck',commander:cm.map(function(c){return c.name}).join(' & '),colors:'WUBRG'.split('').filter(function(x){return ci.indexOf(x)>=0}),
@@ -42,7 +42,7 @@
     {type:'heading',title:'Ranked',icon:'military_tech',tag:'soon'},
     {type:'text',center:true,text:'Ladder ranks per format and bracket, seasonal titles and match history will appear here once multiplayer is live.'}]};
   NoctemProfile.render(document.getElementById('pf'),profile,{decks:mine});
-  document.getElementById('note').textContent='Preview: built from this browser’s decks. Public profiles arrive with sign-in.';
+  document.getElementById('note').textContent='Saved on this device. Public profiles arrive with sign-in.';
 })();
 </script>
 </body>
