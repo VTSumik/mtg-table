@@ -1604,7 +1604,8 @@ function playOut(D,hand,lib,onPlay,turns=6){hand=hand.slice();lib=lib.slice();co
       if(tut.tutB){if(payNow([],target.cmc,false))enter(target,false);else hand.push(target)}
       else if(tut.tutTop)lib.unshift(target);else hand.push(target);did=true}}}
    if(!did)break}
-  if(bigs>=3||made+units()>=10)if(!out.big)out.big=T;
+  // engine online: the turn the game starts getting away from the table
+  const cre=bf.filter(p=>p.cre).length;if(!out.big&&(bigs>=3||(H.out&&(has('alarm')||has('chakram'))&&cre>=3)||(T>1&&out.mana[T]>=6&&out.mana[T]>=2*(out.mana[T-1]||1))||out.combo===T||made+units()>=10))out.big=T;
   out.hand[T]=hand.length;out.power[T]=H.out?H.power:0}
  return out}
 function payFor(srcs,pips,generic,forCmdr){const pool=srcs.filter(s=>forCmdr||!s.p.cmdOnly);const used=new Set(),take=[];
@@ -1641,7 +1642,7 @@ function paintSim(){const box=$('simbox');if(!box)return;const R=SIM.res,pct=x=>
  box.innerHTML=ctl+`<div class="simgrid">
   <div><div class="lbl">${esc(R.name)} cast by</div>${[1,2,3,4].map(t=>bar(R.cmdr[t]/n,'Turn '+t,t===2)).join('')}
    <div class="lbl" style="margin-top:14px">${esc(R.name)} + a 4-drop by</div>${[2,3,4].map(t=>bar(R.follow[t]/n,'Turn '+t,t===3)).join('')}</div>
-  <div><div class="lbl">Big turn by <small title="3+ four-drops cast in one turn, or 10+ mana in one turn">ⓘ</small></div>${[3,4,5,6].map(t=>bar(R.big[t]/n,'Turn '+t,t===4)).join('')}
+  <div><div class="lbl">Engine online by <small title="The first turn the deck starts chaining: Helga draws 3+ cards in one turn, Helga with Intruder Alarm or Chakram Retriever and 3+ creatures, mana doubling to 6+, 10+ mana in a turn, or a combo assembled. After this it's down to the pilot.">ⓘ</small></div>${[2,3,4,5,6].map(t=>bar(R.big[t]/n,'Turn '+t,t===4)).join('')}
    ${R.combos?`<div class="lbl" style="margin-top:14px">Combo assembled by <small title="Every piece of one of the deck's ${R.combos} two- and three-card Spellbook combos on the battlefield">ⓘ</small></div>${[3,4,5,6].map(t=>bar(R.combo[t]/n,'Turn '+t,t===4)).join('')}`:''}</div>
   <div><div class="lbl">Still has gas</div><p class="gas">${[4,5,6].map(t=>`<span><b>${avg('hand',t)}</b> cards in hand after turn ${t}</span>`).join('')}${R.helga?`<span><b>${avg('power',6)}</b> average ${esc(R.name)} power on turn 6</span>`:''}</p>
    <div class="lbl" style="margin-top:14px">Mana</div>${bar(R.m4t2/n,'4+ on turn 2')}${bar(R.m8t4/n,'8+ on turn 4')}<p class="sub" style="margin:6px 0 0">Average available at the start of each turn: ${[1,2,3,4,5,6].map(t=>`T${t} ${avg('mana',t)}`).join(' · ')}</p>
