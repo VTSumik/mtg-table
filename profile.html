@@ -34,7 +34,7 @@
     var ci=[];cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
     return{name:d.name||'Untitled deck',commander:cm.map(function(c){return c.name}).join(' & '),colors:'WUBRG'.split('').filter(function(x){return ci.indexOf(x)>=0}),
       bracket:d.bracket||0,cards:d.cards.filter(function(e){return e.section==='main'||e.section==='cmdr'}).reduce(function(n,e){return n+(e.qty||1)},0),
-      art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,href:'decks.html#d='+encodeURIComponent(d.id)}});
+      art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,primer:!!(d.primer&&String(d.primer).trim()),href:'decks.html#d='+encodeURIComponent(d.id)}});
   var profile=get('tt.profile',null)||{accent:'violet',blocks:[
     {type:'hero',layout:'left',shape:'round',eyebrow:'Noctem Tabletop · Player',name:'Your name',bio:'A line or two about how you play. This is a preview built from the decks saved in this browser.',tags:[{text:mine.length+' deck'+(mine.length===1?'':'s'),color:'violet'}],buttons:[{label:'Browse decks',href:'decks.html',icon:'style'}]},
     {type:'heading',title:'Decks',icon:'style',tag:'public'},
