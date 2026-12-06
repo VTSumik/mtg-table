@@ -578,7 +578,7 @@ window.NEProfile = function (ctx) {
             var row = t.closest('[data-row]');
             if (row && !t.closest('.pf-grip')) { var ri = +row.dataset.row; open = open === ri ? -1 : ri; openItem = {}; renderSide(); return; }
             var dk = t.closest('[data-deck]');
-            if (dk) { var dd = ctx.decks()[+dk.dataset.di]; if (dk.dataset.deck === 'pub') dd.pub = dd.pub === false; else dd.fav = !dd.fav; ctx.saveDecks(); renderSide(); send(); return; }
+            if (dk) { var dd = ctx.decks()[+dk.dataset.di]; if (dk.dataset.deck === 'pub') { dd.pub = dd.pub === false; dd.vis = dd.pub ? 'public' : 'unlisted'; } else dd.fav = !dd.fav; ctx.saveDecks(); renderSide(); send(); return; }
             var fw = t.closest('.pf-f'); if (!fw) return;
             var path = fw.dataset.path, ty = fw.dataset.t, r;
             if (ty === 'seg' || ty === 'tone' || ty === 'icon') {

@@ -32,7 +32,7 @@
    studio sends and links don't navigate. When accounts exist, this loads from the Worker instead. */
 (function(){
   function get(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
-  function deckCards(){return get('tt.decks',[]).filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false})
+  function deckCards(){return get('tt.decks',[]).filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false&&(!d.vis||d.vis==='public')})
     .sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).map(function(d){
     var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card}),ci=[];
     cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});

@@ -53,7 +53,7 @@
     img.onload=function(){var s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error('couldn’t read it'))},'image/jpeg',.85)};
     img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('not an image'))};img.src=u})}
-  function publicDecks(){return decks.filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false})
+  function publicDecks(){return decks.filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false&&(!d.vis||d.vis==='public')})
     .sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).slice(0,24).map(function(d){
     var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card}),ci=[];
     cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
