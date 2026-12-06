@@ -11,6 +11,7 @@
 // Combos: engine/combos.json from the live site (COMBOS=url or path).
 import fs from 'node:fs';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 
 const RAW = process.env.META_IN || 'data/meta.json';
 const OUT = process.env.META_SUMMARY || 'data/meta-summary.json';
@@ -24,7 +25,13 @@ const front = n => String(n || '').split(' // ')[0].trim();
 const low = n => front(n).toLowerCase();
 
 async function getJSON(src) {
-  if (/^https?:/.test(src)) { const r = await fetch(src, { headers: UA }); if (!r.ok) throw new Error(`${src}: ${r.status}`); return r.json(); }
+  if (/^https?:/.test(src)) {
+    const r = await fetch(src, { headers: UA, redirect: 'follow' });
+    if (!r.ok) throw new Error(`${src}: ${r.status}`);
+    let buf = Buffer.from(await r.arrayBuffer());
+    if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);   // Scryfall's bulk files can arrive still gzipped
+    return JSON.parse(buf.toString('utf8'));
+  }
   return JSON.parse(fs.readFileSync(src, 'utf8'));
 }
 
@@ -49,11 +56,13 @@ function fromPhase(p) {
 async function loadCards() {
   const by = new Map();
   if (CARDS === 'scryfall') {
-    const meta = await getJSON('https://api.scryfall.com/bulk-data/oracle-cards');
-    const url = meta?.download_uri || 'https://api.scryfall.com/bulk-data/oracle-cards?format=file';
-    console.log(`downloading Scryfall oracle cards (${Math.round((meta?.size || 0) / 1e6)} MB)…`);
-    const cards = await getJSON(url);
-    if (!Array.isArray(cards)) throw new Error('Unexpected Scryfall bulk payload: ' + JSON.stringify(meta));
+    const list = await getJSON('https://api.scryfall.com/bulk-data');
+    const meta = (list.data || []).find(b => b.type === 'oracle_cards');
+    if (!meta?.download_uri) throw new Error('Scryfall bulk list had no oracle_cards entry: ' + JSON.stringify(list).slice(0, 300));
+    console.log(`downloading Scryfall oracle cards (${Math.round((meta.size || 0) / 1e6)} MB) from ${meta.download_uri}…`);
+    const cards = await getJSON(meta.download_uri);
+    if (!Array.isArray(cards)) throw new Error('Unexpected Scryfall bulk payload: ' + JSON.stringify(cards).slice(0, 300));
+    console.log(`${cards.length} cards loaded`);
     for (const c of cards) { const s = fromScryfall(c); by.set(c.name.toLowerCase(), s); if (!by.has(low(c.name))) by.set(low(c.name), s); }
   } else {
     for (const p of Object.values(await getJSON(CARDS))) { const s = fromPhase(p); if (!by.has(p.name.toLowerCase())) by.set(p.name.toLowerCase(), s); }
