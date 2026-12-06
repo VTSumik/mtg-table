@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Profile · Noctem Tabletop</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" rel="stylesheet">
+<link href="shared/noctem.css" rel="stylesheet">
+<style>
+  html,body{ margin:0; min-height:100%; }
+  .tt-top{ position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:28px; padding:16px max(24px,4vw); background:rgba(5,5,9,.82); backdrop-filter:blur(14px); border-bottom:1px solid rgba(45,45,68,.6); }
+  .tt-top .brand{ font:800 13px/1 Inter,sans-serif; letter-spacing:.3em; color:#ede8dc; }
+  .tt-top nav{ display:flex; gap:22px; font-size:15px; color:#a39cb2; } .tt-top nav a:hover{ color:#fff; }
+  .tt-top .acct{ margin-left:auto; }
+  .tt-note{ max-width:1180px; margin:18px auto 0; padding:0 24px; font-size:12.5px; color:#8a8798; }
+</style>
+</head>
+<body class="noctem">
+<header class="tt-top"><a class="brand" href="index.html">NOCTEM TABLETOP</a><nav><a href="index.html">Home</a><a href="decks.html">Decks</a><a href="play.html">Play</a></nav><div class="acct" id="acct"></div></header>
+<p class="tt-note" id="note"></p>
+<main id="pf"></main>
+<script src="shared/profile.js"></script>
+<script src="shared/account.js"></script>
+<script>
+/* Preview of a Tabletop profile, built from this browser's own decks. When accounts exist, the
+   profile and public decks will come from the Cloudflare Worker instead of localStorage. */
+(function(){
+  function get(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
+  var decks=get('tt.decks',[]).filter(function(d){return d&&d.cards&&d.cards.length});
+  var mine=decks.sort(function(a,b){return (b.at||0)-(a.at||0)}).map(function(d){
+    var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card});
+    var ci=[];cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
+    return{name:d.name||'Untitled deck',commander:cm.map(function(c){return c.name}).join(' & '),colors:'WUBRG'.split('').filter(function(x){return ci.indexOf(x)>=0}),
+      bracket:d.bracket||0,cards:d.cards.filter(function(e){return e.section==='main'||e.section==='cmdr'}).reduce(function(n,e){return n+(e.qty||1)},0),
+      art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,href:'decks.html#d='+encodeURIComponent(d.id)}});
+  var profile=get('tt.profile',null)||{accent:'violet',blocks:[
+    {type:'hero',layout:'left',shape:'round',eyebrow:'Noctem Tabletop · Player',name:'Your name',bio:'A line or two about how you play. This is a preview built from the decks saved in this browser.',tags:[{text:mine.length+' deck'+(mine.length===1?'':'s'),color:'violet'}],buttons:[{label:'Browse decks',href:'decks.html',icon:'style'}]},
+    {type:'heading',title:'Decks',icon:'style',tag:'public'},
+    {type:'decks',show:'all',cols:3},
+    {type:'heading',title:'Ranked',icon:'military_tech',tag:'soon'},
+    {type:'text',center:true,text:'Ladder ranks per format and bracket, seasonal titles and match history will appear here once multiplayer is live.'}]};
+  NoctemProfile.render(document.getElementById('pf'),profile,{decks:mine});
+  document.getElementById('note').textContent='Preview: built from this browser’s decks. Public profiles arrive with sign-in.';
+})();
+</script>
+</body>
+</html>
