@@ -795,6 +795,14 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .vis .menu b{display:block;font-size:13.5px}.vis .menu small{display:block;margin:2px 0 0!important;color:var(--mute);font-size:12px;line-height:1.4}
 .fchip{cursor:pointer;color:var(--soft)}.fchip svg{width:13px;height:13px;color:var(--lav)}
 .top .acct{margin-left:auto}
+.pub-own{display:inline-flex;align-items:center;gap:6px;color:var(--lav);font-weight:600}
+.pub-own:hover{text-decoration:underline}
+.pub-hrt{display:inline-flex;align-items:center;gap:6px}
+.pub-hrt.on{border-color:rgba(255,107,139,.55);color:#ff85a1;background:rgba(255,107,139,.12)}
+.pub-hrt svg,.pub-vw svg{width:14px;height:14px;flex:none}
+.pub-vw{display:inline-flex;align-items:center;gap:5px}
+body.pub-ro .dname{pointer-events:none;border-color:transparent!important}
+body.pub-ro .tools .search,body.pub-ro .tools .smenu,body.pub-ro .baus .bau.add{display:none}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -875,9 +883,9 @@ async function resolve(items,onProg){
 const load=()=>{try{const all=JSON.parse(localStorage.getItem('tt.decks')||'[]');all.forEach(d=>d.cards.forEach(e=>{if(e.card)e.card.name=dedupe(e.card.name)}));return all}catch(e){return[]}};
 const store=v=>{try{localStorage.setItem('tt.decks',JSON.stringify(v));return true}catch(e){return false}};
 let deck=null,saveT=0;
-function saveNow(){if(!deck)return;const all=load(),i=all.findIndex(d=>d.id===deck.id);deck.at=Date.now();if(i>=0)all[i]=deck;else all.unshift(deck);if(!store(all))toast('Could not save in this browser')}
+function saveNow(){if(!deck||UI.pub)return;const all=load(),i=all.findIndex(d=>d.id===deck.id);deck.at=Date.now();if(i>=0)all[i]=deck;else all.unshift(deck);if(!store(all))toast('Could not save in this browser')}
 let savePending=false;
-function saveSoon(){savePending=true;clearTimeout(saveT);saveT=setTimeout(()=>{savePending=false;saveNow()},400)}
+function saveSoon(){if(UI.pub)return;savePending=true;clearTimeout(saveT);saveT=setTimeout(()=>{savePending=false;saveNow()},400)}
 // a pending edit is written before leaving the deck or closing the page, not dropped
 function flushSave(){if(savePending){clearTimeout(saveT);savePending=false;saveNow()}}
 addEventListener('pagehide',flushSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
@@ -906,7 +914,18 @@ async function refreshCards(d){const need=d.cards.filter(e=>e.card&&(e.card.mc==
   const by={};(r.data||[]).forEach(c=>by[c.id]=c);chunk.forEach(e=>{const c=by[e.card.id];if(c)e.card={...slim(c),oracle:e.card.oracle||slim(c).oracle}});await sleep(110)}
  return true}
 /* ---------- routing: decks.html (library) and decks.html#d=<id> (one deck) ---------- */
-function route(){flushSave();const sh=location.hash.match(/^#share=(.+)$/);if(sh){sharedDeck(sh[1]);return}const m=location.hash.match(/^#d=(.+)$/);if(m){const d=load().find(x=>x.id===decodeURIComponent(m[1]));if(d){openDeck(d);return}}deck=null;library()}
+function route(){flushSave();document.body.classList.remove('pub-ro');const sp=new URLSearchParams(location.search),pu=sp.get('u'),pd=sp.get('d');if(pu&&pd){publicDeck(pu,pd);return}const sh=location.hash.match(/^#share=(.+)$/);if(sh){sharedDeck(sh[1]);return}const m=location.hash.match(/^#d=(.+)$/);if(m){const d=load().find(x=>x.id===decodeURIComponent(m[1]));if(d){openDeck(d);return}}deck=null;UI.pub=null;library()}
+async function publicDeck(handle,id){deck=null;UI.pub=null;document.title='Loading deck… · Noctem Tabletop';
+ $('app').innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px">Loading deck…</div></div>';
+ try{
+  const j=await TTAccount.api('GET','/d/'+encodeURIComponent(handle.toLowerCase())+'/'+encodeURIComponent(id));
+  if(!j||!j.deck)throw new Error('Deck not found');
+  UI.pub={handle:j.owner.handle,display:j.owner.display||'@'+j.owner.handle,views:j.views||0,hearts:j.hearts||0,hearted:!!j.hearted,isOwner:!!j.isOwner,id:j.id};
+  document.body.classList.add('pub-ro');
+  openDeck(j.deck,UI.pub);
+ }catch(e){
+  $('app').innerHTML=`<div class="wrap"><div class="empty" style="margin-top:40px">${esc(e.message||'Could not load this deck.')}<p style="margin-top:14px"><a class="btn sm" href="decks.html">Back to decks</a></p></div></div>`;
+ }}
 addEventListener('hashchange',route);
 /* ---------- library ---------- */
 /* ---------- library ----------
@@ -1103,7 +1122,7 @@ function themePick(){const cur=new Set(deck.themes||[]);let O=$('thm');if(!O){O=
  q.onkeydown=e=>{if(e.key==='Escape')O.classList.remove('show')}}
 /* ---------- one deck ---------- */
 let UI={flip:new Set(),view:'text',group:'type',sort:'mv',sel:-1,hover:-1,filter:null,hand:[],handFrom:0,tab:'deck',addTo:'main',rec:null};
-async function openDeck(d){deck=d;UI={...UI,flip:new Set(),sres:null,view:d.view||'text',group:d.group||'type',sort:d.sort||'mv',sel:-1,hover:-1,filter:null,hand:[],tab:'deck',rec:null};document.title=d.name+' · Noctem Tabletop';render();
+async function openDeck(d,pub){deck=d;UI={...UI,pub:pub||null,flip:new Set(),sres:null,view:d.view||'text',group:d.group||'type',sort:d.sort||'mv',sel:-1,hover:-1,filter:null,hand:[],tab:'deck',rec:null};document.title=d.name+' · Noctem Tabletop';render();
  try{if(await refreshCards(deck)){saveNow();render()}}catch(e){}
  loadTokens();updatePrices()}
 function stats(){const main=deck.cards.filter(inPlay),cm=main.filter(e=>e.section==='cmdr'&&e.card),lib=main.filter(e=>e.section!=='cmdr');
@@ -1725,7 +1744,7 @@ function metaBlock(m){const days=m.M.days||120,src=`<p class="sub pwsrc">Last ${
 /* ---------- page ---------- */
 function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.card.art||'';
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
-  <div class="meta"><div class="lbl">Deck · Bracket ${S.bracket} ${BRK[S.bracket]}${S.cm.length?'':' · no commander yet'}</div>
+  <div class="meta"><div class="lbl">${UI.pub?`Deck by <a class="pub-own" href="profile.html?u=${encodeURIComponent(UI.pub.handle)}">@${esc(UI.pub.handle)}</a> · `:'Deck · '}Bracket ${S.bracket} ${BRK[S.bracket]}${S.cm.length?'':' · no commander yet'}</div>
   <input class="dname" id="dname" value="${esc(deck.name)}" aria-label="Deck name">
   <div class="chips"><span>${esc(cm.map(e=>e.card.name).join(' & ')||'Choose a commander')}</span><span class="pips">${[...'WUBRG'].filter(c=>S.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost"></i>`).join('')}</span>
    <span class="chip${S.total!==100?' warn':''}"><b class="mono">${S.total}</b> cards</span><span class="chip"><b class="mono">${S.avg.toFixed(2)}</b> avg mana value</span>
@@ -1733,7 +1752,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
    ${(()=>{const v=visOf(deck);return `<details class="more vis"><summary class="chip" title="Who can see this deck">${VIS[v].ic}${VIS[v].n}<i class="car">▾</i></summary><div class="menu">${Object.entries(VIS).map(([k,o])=>`<button data-vis="${k}" class="${k===v?'on':''}"><span class="vi">${o.ic}</span><span><b>${o.n}</b><small>${o.d}</small></span></button>`).join('')}</div></details>`})()}
    ${deck.folder?`<button class="chip fchip" data-more="folder" title="Move to another folder">${FOLDIC}${esc(deck.folder)}</button>`:''}</div>
   <div class="baus sm">${(deck.themes||[]).slice(0,4).map(pill).join('')}${(deck.themes||[]).length>4?`<button class="bau" data-themes title="${esc(deck.themes.slice(4).join(', '))}">+${deck.themes.length-4}</button>`:''}<button class="bau add" data-themes title="Click to add themes" aria-label="Add themes">${deck.themes?.length?'+':'+ Add themes'}</button></div></div>
-  <div class="acts"><button class="btn go" id="play">Play this deck</button><button class="btn pbtn${UI.tab==='primer'?' on':''}" data-tab="primer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Primer</button><button class="btn" id="share">Share</button>
+  <div class="acts">${UI.pub?`<button class="btn pub-hrt${UI.pub.hearted?' on':''}" id="pubHeart" title="${UI.pub.hearted?'Remove heart':'Heart this deck'}"><svg viewBox="0 0 24 24" fill="${UI.pub.hearted?'currentColor':'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>${UI.pub.hearts}</span></button><span class="chip pub-vw" title="Views"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>${UI.pub.views}</span><button class="btn" id="pubCopy">Copy to my decks</button>`:''}<button class="btn go" id="play">Play this deck</button><button class="btn pbtn${UI.tab==='primer'?' on':''}" data-tab="primer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Primer</button><button class="btn" id="share">Share</button>
    <details class="more"><summary class="btn">More</summary><div class="menu"><button data-tab="recs">Recommendations <small>EDHREC</small></button><button data-tab="combos">Combos <small>Commander Spellbook</small></button><hr><button data-more="fav">${deck.fav?'Remove from favourites':'Add to favourites'}</button><button data-more="folder">${deck.folder?'Move to another folder…':'Move to folder…'}</button><hr><button data-more="export">Export…</button><button data-more="dup">Duplicate deck</button><a href="decks.html">All decks</a><button data-more="keys">Keyboard shortcuts <small>?</small></button><button data-more="del" style="color:var(--red)">Delete deck</button></div></details></div></div></section>
   ${UI.tab==='primer'?`<div class="ana pv${UI.primerEdit&&UI.pfull?' full':''}">${primerHTML()}</div>`:UI.tab==='recs'?`<div class="ana pv">${recsHTML()}</div>`:UI.tab==='combos'?`<div class="ana pv">${combosHTML()}</div>`:UI.tab==='tools'?`<div class="ana pv"><div class="phead"><button class="btn sm ghost" data-tab="deck">${'Back to the deck list'}</button></div>${trainerSection()}${simSection()}</div>`:`
  <div class="tools"><div class="search"><label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Find and add cards to ${({main:'your deck',side:'the sideboard',maybe:'Considering'})[UI.addTo]}" autocomplete="off" aria-label="Find and add cards, or search Scryfall"><span id="shint" class="shint"></span><button class="ib" data-scan title="Scan a card with your camera" aria-label="Scan a card with your camera"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg></button></label><div class="sugg" id="sugg" role="listbox"></div></div>
@@ -1756,6 +1775,11 @@ function wire(){
  $('brk').onchange=e=>{deck.bracket=+e.target.value;UI.rec=null;change()};
  $('play').onclick=()=>{saveNow();try{localStorage.setItem('tt.pick',deck.id)}catch(e){}location.href='play.html'};
  $('share').onclick=()=>shareOpen();
+ if($('pubHeart'))$('pubHeart').onclick=async()=>{if(!TTAccount.user()){toast('Sign in to heart decks');return}
+  try{const r=await TTAccount.api('POST','/d/'+encodeURIComponent(UI.pub.handle)+'/'+encodeURIComponent(UI.pub.id)+'/heart');
+   UI.pub.hearted=!!r.hearted;UI.pub.hearts=r.hearts;const b=$('pubHeart');b.classList.toggle('on',UI.pub.hearted);b.querySelector('svg').setAttribute('fill',UI.pub.hearted?'currentColor':'none');b.querySelector('span').textContent=UI.pub.hearts}
+  catch(e){toast(e.message||'Could not update heart')}};
+ if($('pubCopy'))$('pubCopy').onclick=()=>{const nd={...JSON.parse(JSON.stringify(deck)),id:'d'+Date.now(),name:deck.name,at:Date.now()};delete nd.folder;const all=load();all.unshift(nd);store(all);toast('Saved to your decks');location.href='decks.html#d='+encodeURIComponent(nd.id)};
  if(UI.tab!=='deck'){const t=$('primerTxt');if(t){t.oninput=pchange;t.onkeydown=e=>{if(!(e.ctrlKey||e.metaKey))return;const k={b:1,i:2,k:8}[e.key.toLowerCase()];if(k){e.preventDefault();ptool(k)}}}
   const rc=$('recCat');if(rc)rc.onchange=e=>{UI.recCat=e.target.value;render()};
   const rs=$('recSrc');if(rs)rs.onchange=e=>{const v=e.target.value;UI.recNoDeck=v!=='deck';UI.recBr=v==='deck'?undefined:+v;UI.recCat='all';loadRecs()};return}
