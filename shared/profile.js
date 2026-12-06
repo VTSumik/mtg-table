@@ -20,7 +20,7 @@
     if (/^(https:|mailto:)/i.test(u) || /^\/(?!\/)/.test(u) || /^#[\w-]*$/.test(u) || /^[\w-]+\.html([?#][\w=&%#.-]*)?$/.test(u)) return u;
     return '';
   }
-  function src(u) { u = cut(String(u || '').trim(), LIMIT.url); return /^https:\/\/[^\s"'<>]+$/i.test(u) || /^\/?assets\/[\w./-]+$/.test(u) ? u : ''; }
+  function src(u, local) { u = String(u || '').trim(); if (local && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+\/=]+$/i.test(u) && u.length < 1.5e6) return u; u = cut(u, LIMIT.url); return /^https:\/\/[^\s"'<>]+$/i.test(u) || /^\/?assets\/[\w./-]+$/.test(u) ? u : ''; }
   function pos(p) { return /^\d{1,3}(\.\d)?% \d{1,3}(\.\d)?%$/.test(p || '') ? ' style="object-position:' + p + '"' : ''; }
   function ext(u) { return /^https:/i.test(u) && u.indexOf(location.host) < 0; }
   function icon(n, fill) { if (!n) return ''; if (n === 'github') return GH; return '<span class="material-symbols-outlined' + (fill ? ' ms-fill' : '') + '">' + esc(cut(String(n).replace(/[^a-z0-9_]/gi, ''), 40)) + '</span>'; }
@@ -36,20 +36,25 @@
       if (typeof c === 'string') c = { text: c };
       var t = TONES[c.color] || (/^#[0-9a-f]{6}$/i.test(c.color || '') ? [c.color, c.color] : null);
       var dot = c.dot === false || !t ? '' : '<span class="dot" style="background:' + t[0] + ';box-shadow:0 0 8px ' + t[0] + '"></span>';
-      return '<span class="chip">' + dot + esc(cut(c.text, LIMIT.short)) + '</span>';
+      return '<span class="chip' + (c.color === 'rose' && c.dot === false ? ' red' : '') + '">' + dot + esc(cut(c.text, LIMIT.short)) + '</span>';
     }).join('') + '</div>';
   }
-  function pic(b, cls) { var s = src(b.image); return s ? '<div class="' + cls + '"><img src="' + esc(s) + '" alt="" decoding="async" referrerpolicy="no-referrer"/></div>' : ''; }
+  var LOCAL = false;   // photos saved on this device (data: URLs) are only shown on the owner's own device
+  function pic(b, cls) { var mc = /^[A-Za-z0-9_]{2,16}$/.test(b.mc || '') ? 'https://mc-heads.net/avatar/' + b.mc + '/256' : '', s = mc || src(b.image, LOCAL); return s ? '<div class="' + cls + (mc ? ' is-mc' : '') + '"><img src="' + esc(s) + '" alt="" decoding="async" referrerpolicy="no-referrer"/></div>' : ''; }
   function oneOf(v, ok, d) { return ok.indexOf(v) >= 0 ? v : d; }
 
   var R = {
-    hero: function (b) {
-      var shape = oneOf(b.shape, ['portrait', 'square', 'round'], 'portrait'), lay = oneOf(b.layout, ['left', 'center'], 'left');
-      var who = '<span class="eyebrow">' + esc(cut(b.eyebrow, LIMIT.short)) + '</span><h1 class="h-display">' + esc(cut(b.name, LIMIT.short)) + '</h1>';
+    hero: function (b, ctx) {
+      var shape = oneOf(b.shape, ['portrait', 'square', 'round'], 'portrait'), lay = oneOf(b.layout, ['left', 'right', 'center'], 'left');
+      // Verified badges come from the server (ctx.badges), never from the profile itself.
+      var badges = (ctx && ctx.badges || []).filter(function (x) { return x && /^[a-z]{2,16}$/.test(x.id || ''); }).slice(0, 3).map(function (x) {
+        return '<span class="pf-badge pf-badge--' + x.id + '" title="Verified by Noctem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1.1 3 1.1 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.8-1.6 1.1-3-1.1-3 2.8-1.6.9-3.1 3.2.3z" fill="currentColor"/><path d="M8.2 12.2l2.5 2.5 5-5" fill="none" stroke="#0b0a10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(cut(x.label, 20)) + '</span>';
+      }).join('');
+      var who = '<span class="eyebrow">' + esc(cut(b.eyebrow, LIMIT.short)) + '</span><h1 class="h-display">' + esc(cut(b.name, LIMIT.short)) + '</h1>' + (badges ? '<div class="pf-badges">' + badges + '</div>' : '');
       var btns = list(b.buttons, LIMIT.buttons).filter(function (x) { return x && x.label; }).map(function (x) {
         return link(x.href, 'btn ' + (x.style === 'line' ? 'btn-line' : x.style === 'blood' ? 'btn-blood' : 'btn-main'), icon(x.icon) + esc(cut(x.label, 40)));
       }).join('');
-      return '<section class="section pad-top"><div class="wrap"><div class="pf-hero pf-hero--' + lay + ' pf-shape--' + shape + (src(b.image) ? '' : ' pf-hero--noimg') + '">' +
+      return '<section class="section pad-top"><div class="wrap"><div class="pf-hero pf-hero--' + lay + ' pf-shape--' + shape + (src(b.image, LOCAL) || /^[A-Za-z0-9_]{2,16}$/.test(b.mc || '') ? '' : ' pf-hero--noimg') + '">' +
         '<div class="pf-hero-top">' + pic(b, 'pf-portrait') + '<div class="pf-who pf-who--m">' + who + '</div></div>' +
         '<div class="pf-hero-copy"><div class="pf-who pf-who--d">' + who + '</div>' +
         (b.bio ? '<p class="lead">' + para(b.bio, 1200) + '</p>' : '') +
@@ -60,10 +65,10 @@
       return '<section class="pf-head"><div class="wrap"><div data-reveal class="sec-head">' + icon(b.icon, true) + '<h2>' + esc(cut(b.title, LIMIT.short)) + '</h2><div class="rule"></div>' + (b.tag ? '<span class="tag">' + esc(cut(b.tag, 40)) + '</span>' : '') + '</div></div></section>';
     },
     feature: function (b) {
-      var img = src(b.image);
+      var img = src(b.image, LOCAL);
       var inner = (img ? '<div class="pf-cover"><img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + pos(b.pos) + '/></div>' : '') +
-        '<div class="pf-feat-body">' + chips(b.chips) + '<h3 class="h-card">' + esc(cut(b.title, LIMIT.title)) + '</h3>' + (b.text ? '<p class="muted">' + para(b.text) + '</p>' : '') + '</div>';
-      return '<section class="pf-tight"><div class="wrap">' + link(b.href, 'card ' + (b.tone === 'violet' ? '' : 'red ') + 'pf-feat' + (img ? '' : ' no-img'), inner, ' data-reveal') + '</div></section>';
+        '<div class="pf-feat-body">' + chips(b.chips) + '<h3 class="h-card">' + esc(cut(b.title, LIMIT.title)) + '</h3>' + (b.text ? '<p class="muted">' + para(b.text) + '</p>' : '') + (b.cta && href(b.href) ? '<span class="pf-more">' + esc(cut(b.cta, 40)) + ' ' + icon('arrow_forward') + '</span>' : '') + '</div>';
+      return '<section class="pf-tight"><div class="wrap">' + link(b.href, 'card ' + (b.tone === 'violet' ? '' : 'red ') + 'pf-feat' + (img ? '' : ' no-img') + (b.flip ? ' flip' : ''), inner, ' data-reveal') + '</div></section>';
     },
     cards: function (b) {
       var items = list(b.items, LIMIT.items).map(function (c) {
@@ -80,8 +85,11 @@
       return '<section class="pf-tight"><div class="wrap"><div data-reveal class="card card-pad pf-text' + (b.center ? ' center' : '') + '">' + (b.title ? '<h3 class="h-card">' + esc(cut(b.title, LIMIT.title)) + '</h3>' : '') + '<p class="muted">' + para(b.text) + '</p></div></div></section>';
     },
     image: function (b) {
-      var s = src(b.image); if (!s) return '';
-      return '<section class="pf-tight"><div class="wrap"><figure data-reveal class="pf-figure"><img src="' + esc(s) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + pos(b.pos) + '/>' + (b.caption ? '<figcaption>' + esc(cut(b.caption, 200)) + '</figcaption>' : '') + '</figure></div></section>';
+      var s = src(b.image, LOCAL); if (!s) return '';
+      return '<section class="pf-tight"><div class="wrap"><figure data-reveal class="pf-figure pf-figure--' + oneOf(b.shape, ['wide', 'tall', 'square'], 'wide') + '"><img src="' + esc(s) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + pos(b.pos) + '/>' + (b.caption ? '<figcaption>' + esc(cut(b.caption, 200)) + '</figcaption>' : '') + '</figure></div></section>';
+    },
+    ranked: function () {
+      return '<section class="pf-tight"><div class="wrap"><div data-reveal class="card card-pad pf-text center"><p class="muted">Ladder ranks per format and bracket, seasonal titles and match history will appear here once multiplayer is live.</p></div></div></section>';
     },
     spacer: function (b) { return '<div class="pf-spacer pf-spacer--' + oneOf(b.size, ['s', 'm', 'l'], 'm') + '" aria-hidden="true"></div>'; },
     /* Tabletop: the owner's public decks. b.show = 'favourites' or 'all' (default). */
@@ -92,7 +100,7 @@
         var art = src(d.art), pips = list(d.colors, 5).filter(function (c) { return /^[WUBRGC]$/.test(c); }).map(function (c) { return '<i class="ms ms-' + c.toLowerCase() + ' ms-cost" aria-label="' + c + '"></i>'; }).join('');
         var inner = '<div class="pf-deck-art"' + (art ? ' style="background-image:url(\'' + esc(art) + '\')"' : '') + '></div>' +
           '<div class="pf-deck-top">' + (d.primer ? '<span class="pf-tag">Primer</span>' : '') + '<h3 class="h-card">' + (d.fav ? '<span class="pf-fav">★ </span>' : '') + esc(cut(d.name, LIMIT.title)) + '</h3>' +
-          (d.commander ? '<p>' + esc(cut(d.commander, LIMIT.title)) + '</p>' : '') + '</div>' +
+          '</div>' +
           '<div class="pf-deck-meta"><span class="pf-pips">' + pips + '</span>' + (d.bracket ? '<span>Bracket ' + (+d.bracket || '') + '</span>' : '') + '</div>';
         return link(d.href, 'card pf-deck', inner, ' data-reveal');
       }).join('');
@@ -108,7 +116,7 @@
   }
   function render(el, data, ctx) {
     if (!el || !data || !Array.isArray(data.blocks)) return false;
-    ctx = ctx || {};
+    ctx = ctx || {}; LOCAL = !!ctx.local;
     var hex = /^#[0-9a-f]{6}$/i.test(data.accent || ''), t = TONES[data.accent] || (hex ? [data.accent, data.accent] : TONES.violet);
     el.style.setProperty('--pf-accent', t[0]); el.style.setProperty('--pf-accent-2', t[1]);
     el.innerHTML = data.blocks.slice(0, LIMIT.blocks).map(function (b) {

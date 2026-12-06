@@ -77,6 +77,12 @@
 .noctem .pf-spacer--s{ height:24px; } .noctem .pf-spacer--m{ height:56px; } .noctem .pf-spacer--l{ height:110px; }
 .noctem .pf-feat{ display:grid; grid-template-columns:220px minmax(0,1fr); background:linear-gradient(120deg,rgba(147,0,10,.16),rgba(26,26,46,.4) 55%); }
 .noctem .pf-feat.no-img{ grid-template-columns:1fr; }
+.noctem .pf-feat.flip{ grid-template-columns:minmax(0,1fr) 220px; } .noctem .pf-feat.flip .pf-cover{ order:2; }
+.noctem .pf-more{ display:inline-flex; align-items:center; gap:6px; margin-top:18px; font-size:14px; font-weight:600; color:var(--nx-rose); }
+.noctem .pf-more .material-symbols-outlined{ font-size:18px; transition:transform .25s; } .noctem a.pf-feat:hover .pf-more .material-symbols-outlined{ transform:translateX(3px); }
+.noctem .pf-hero--right{ grid-template-columns:minmax(0,1fr) 300px; } .noctem .pf-hero--right .pf-hero-top{ order:2; } .noctem .pf-hero--right .pf-portrait{ order:2; }
+.noctem .pf-portrait.is-mc img{ image-rendering:pixelated; } .noctem .pf-portrait.is-mc{ aspect-ratio:1; }
+.noctem .pf-figure--tall img{ aspect-ratio:4/5; max-height:720px; } .noctem .pf-figure--square{ max-width:640px; margin:0 auto; } .noctem .pf-figure--square img{ aspect-ratio:1; }
 .noctem .pf-cover{ position:relative; min-height:260px; overflow:hidden; background:#0b0306; }
 .noctem .pf-cover img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .noctem .pf-feat-body{ padding:32px 34px; display:flex; flex-direction:column; justify-content:center; }
@@ -107,8 +113,16 @@
   .noctem .pf-portrait, .noctem .pf-hero--center .pf-portrait{ width:128px; flex:none; border-radius:20px; }
   .noctem .pf-shape--round .pf-portrait{ border-radius:50%; }
   .noctem .pf-who--m{ display:block; } .noctem .pf-who--d{ display:none; } .noctem .pf-who .h-display{ margin:8px 0 0; font-size:46px; }
-  .noctem .pf-feat{ grid-template-columns:1fr; } .noctem .pf-cover{ min-height:0; aspect-ratio:16/9; }
+  .noctem .pf-feat, .noctem .pf-feat.flip{ grid-template-columns:1fr; } .noctem .pf-feat.flip .pf-cover{ order:0; }
+  .noctem .pf-hero--right{ grid-template-columns:1fr; } .noctem .pf-hero--right .pf-hero-top, .noctem .pf-hero--right .pf-portrait{ order:0; } .noctem .pf-cover{ min-height:0; aspect-ratio:16/9; }
 }
 .noctem [data-reveal]{ opacity:0; transform:translateY(18px); transition:opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
 .noctem [data-reveal].is-visible{ opacity:1; transform:none; }
 @media (prefers-reduced-motion:reduce){ .noctem [data-reveal]{ opacity:1; transform:none; transition:none; } .noctem .card{ transition:none; } }
+
+/* verified badges (given by the server, not writable in a profile) */
+.noctem .pf-badges{ display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 18px; }
+.noctem .pf-hero--center .pf-badges{ justify-content:center; }
+.noctem .pf-badge{ display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 13px 0 8px; border-radius:999px; font:700 12px/1 Inter,sans-serif; letter-spacing:.06em; text-transform:uppercase;
+  color:#ffe3a3; background:linear-gradient(135deg,rgba(255,196,77,.18),rgba(178,58,58,.16)); border:1px solid rgba(255,206,110,.38); box-shadow:0 0 22px rgba(255,180,60,.14); }
+.noctem .pf-badge svg{ width:18px; height:18px; color:#ffc44d; filter:drop-shadow(0 0 6px rgba(255,196,77,.55)); }
