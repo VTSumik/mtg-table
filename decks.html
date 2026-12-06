@@ -842,7 +842,7 @@ const ROLES=[
  {k:'removal',n:'Spot removal',c:'#f08a7a'},{k:'wipe',n:'Board wipes',c:'#e0708a'},{k:'counter',n:'Counterspells',c:'#6fd0d8'},{k:'protect',n:'Protection',c:'#d8c070'}];
 function guessRoles(c){const o=(c.oracle||'').toLowerCase(),r=new Set(),land=isLand(c);
  if(!land&&(/\badd \{|add (one|two|three|x) mana|adds? .* mana of any/.test(o)||/search your library for (a|up to \w+) (basic )?(land|forest|island|swamp|mountain|plains).*onto the battlefield|put (a|up to \w+) land cards? .*onto the battlefield/.test(o)||/untap all lands you control/.test(o)||/create (a|an|\w+) treasure/.test(o)||/costs? \{\d\} less to cast|cost \{\d\} less/.test(o)))r.add('ramp');
- if(/draws? (two|three|four|five|six|seven|x|\d+) cards|draw cards equal|(whenever|at the beginning).{0,80}draw a card|draw a card for each|exile the top card of your library[^.]*\. put that card into your hand/.test(o))r.add('draw');
+ if(/draws? (two|three|four|five|six|seven|x|\d+) cards|draws? cards equal|draw that many cards|reveal the top card of your library and put that card into your hand|pay \d+ life: exile the top card of your library|exile the top (two|three|four|five|x) cards of your library[^.]*\. (until|you may play)|(whenever|at the beginning).{0,80}draw a card|draw a card for each|exile the top card of your library[^.]*\. put that card into your hand/.test(o))r.add('draw');
  if(!land&&((/search your library for (a|an|up to \w+) (card|creature|instant|sorcery|artifact|enchantment|planeswalker|permanent|legendary|green|black|blue|red|white)/.test(o)&&!/search your library for (a|up to \w+) (basic )?land card/.test(o))||(/search your library (and\/or graveyard )?for an? (?!basic)/.test(o)&&!/basic land/.test(o)&&!/search your library (and\/or graveyard )?for an? (\w+ )?(forest|island|swamp|mountain|plains|gate|desert|land)( or (forest|island|swamp|mountain|plains|land))? card/.test(o))||(/instant|sorcery/i.test(c.type||'')&&/search your library for an? land card/.test(o))))r.add('tutor');
  if(/(destroy|exile) target|return target (creature|nonland|permanent|artifact|enchantment)[^.]*to its owner's hand|deals? \w+ damage to (any target|target creature|target planeswalker)|target (player|opponent) sacrifices|each opponent sacrifices|gets -\d+\/-\d+|counter target (activated|triggered)/.test(o)&&!/exile target card from a graveyard/.test(o))r.add('removal');
  if(!land&&(/(destroy|exile) all (other )?(creatures|nonland|permanents|artifacts|enchantments|planeswalkers|attacking|tapped|nontoken|non-\w+|\w+ creatures)|deals? (\w+|x) damage to each (other )?(creature|non\w+ creature)|(all|each) (other )?creatures? gets? -|(all|each) creatures? your opponents control gets? -|return (all|each) (other )?(nonland|creature|permanent)[^.]*to (their|its) owners?'?s? hands?|each player sacrifices (all|each)/.test(o)||(/^overload|\noverload/.test(o)&&r.has('removal'))))r.add('wipe');
@@ -1545,7 +1545,8 @@ document.addEventListener('keydown',e=>{if(!deck||!$('mtr')||e.target.closest?.(
    count once every piece is on the battlefield. */
 var SIM={on:'play',res:null,running:false};
 function simCard(c){const o=c.oracle||'',fr=front(c),n=c.name||'';
- return{c,name:n,land:isLand(c),cre:/creature/i.test(fr),cmc:c.cmc||0,cols:c.prod||[],
+ const rit=(/instant|sorcery/i.test(fr)&&(o.match(/add ((\{[wubrgc]\})+)/i)||[])[1]?.match(/\{/g)?.length)||(/discard your hand, sacrifice[^:]*: add three/i.test(o)?3:0);
+ return{c,name:n,land:isLand(c),cre:/creature/i.test(fr),cmc:c.cmc||0,cols:rit?[]:c.prod||[],rit,
   guide:/exile .{0,40}from your hand: add/i.test(o),cmdOnly:/only to cast your commander/i.test(o),
   petal:/sacrifice[^.]{0,40}: add/i.test(o)&&!/creature/i.test(fr)&&!isLand(c),
   fetch:isFetch(c),cradle:/for each creature you control/i.test(o)&&isLand(c),
@@ -1561,11 +1562,27 @@ function simCard(c){const o=c.oracle||'',fr=front(c),n=c.name||'';
   tutTop:/search your library for an? .{0,20}creature card/i.test(o)&&/on top/i.test(o),
   tutB:/search your library for an? (green )?creature card with (mana value|converted mana cost) x or less/i.test(o)&&/onto the battlefield/i.test(o),
   pact:/pay .{0,30} or you lose the game/i.test(o),
+  spell:/instant|sorcery/i.test(fr),tut:tutInfo(c),dig:digInfo(c),
   untapLands:(()=>{const m=o.match(/enters.{0,40}untap up to (\w+) lands/i);if(!m)return 0;return +m[1]||{one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8}[m[1].toLowerCase()]||0})()}}
+/* any tutor: where the card goes, what it can find, and extra mana to use it (Wishclaw-style activations) */
+function tutInfo(c){const o=(c.oracle||'').toLowerCase().replace(/\n/g,' ');const m=o.match(/search your library (?:and\/or graveyard )?for (?:an?|up to one) ([^.]*?)card/);if(!m||isLand(c))return null;
+ const w=m[1];if(/\b(land|forest|island|swamp|mountain|plains|basic)\b/.test(w))return null;
+ const f=/creature/.test(w)?'cre':/instant or sorcery|instant|sorcery/.test(w)?'spell':/artifact or enchantment/.test(w)?'artench':/artifact/.test(w)?'art':/enchantment/.test(w)?'ench':'any';
+ const tail=o.slice(o.indexOf(m[0]));const dest=/onto the battlefield/.test(tail.slice(0,160))?'bf':/on top|top of your library/.test(tail.slice(0,160))?'top':'hand';
+ const act=o.match(/^\{(\d)\}[^:]*\{t\}[^:]*: search your library/);return{f,dest,extra:act?+act[1]:0,pact:/pay .{0,30} or you lose the game/.test(o)}}
+const tutFits=(t,x)=>t.f==='any'||(t.f==='cre'&&x.cre)||(t.f==='spell'&&x.spell)||(t.f==='art'&&/artifact/i.test(front(x.c)))||(t.f==='ench'&&/enchantment/i.test(front(x.c)))||(t.f==='artench'&&/artifact|enchantment/i.test(front(x.c)));
+/* big card draw the simulator plays: wheels, Ad Nauseam, Necropotence-style, pay-life draws */
+function digInfo(c){const o=(c.oracle||'').toLowerCase();
+ if(/discards? (their|his or her|your) hand.{0,60}draws? (seven|cards equal)|draws? seven cards/.test(o))return{n:7,wheel:true};
+ if(/reveal the top card of your library and put that card into your hand.{0,120}repeat/.test(o))return{n:7};
+ if(/pay \d+ life: exile the top card of your library|pay any amount of life.{0,40}draw that many/.test(o))return{n:6};
+ if(/draws? (three|four|five) cards/.test(o))return{n:({three:3,four:4,five:5})[o.match(/draws? (three|four|five) cards/)[1]]};
+ return null}
 function simDeck(){const cm=deck.cards.find(e=>e.section==='cmdr'&&e.card)?.card,lib=[];for(const c of libCards())lib.push(simCard(c));
  if(!cm)return null;const pips=(cm.mc||'').match(/\{([WUBRG])\}/g)?.map(x=>x[1])||[];const o=cm.oracle||'';
  const helga=/add x mana .{0,60}where x is .{0,40}power/i.test(o),grows=/\+1\/\+1 counter/i.test(o)&&/mana value 4 or greater/i.test(o);
- return{lib,cmdr:{c:cm,cmc:cm.cmc,pips,generic:Math.max(0,cm.cmc-pips.length),power:+(cm.power||cm.pow||1)||1,helga,grows},combos:simCombos()}}
+ const cz=deck.cards.filter(e=>e.section==='cmdr'&&e.card&&e.card!==cm).map(e=>({...simCard(e.card),cz:true}));
+ return{lib,cz,cmdr:{c:cm,cmc:cm.cmc,pips,generic:Math.max(0,cm.cmc-pips.length),power:+(cm.power||cm.pow||1)||1,helga,grows},combos:simCombos()}}
 function simCombos(){const d=CB;if(!d)return[];const names=new Set(deck.cards.filter(inPlay).map(e=>ckey(e.card?.name||e.asked)));const out=[];
  for(const c of d.combos){const ns=c[1].map(k=>ckey(d.cards[k]));if(ns.length<=3&&!c[4].length&&ns.every(n=>names.has(n)))out.push(ns)}return out}
 const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
@@ -1581,7 +1598,7 @@ function openHand(D,keep){let lib=shuffle(D.lib.slice()),mull=0;
 function fetchTarget(f,lib,need){const o=f.c.oracle||'',basic=/basic land/i.test(o),types=['Plains','Island','Swamp','Mountain','Forest'].filter(t=>o.includes(t));
  let best=null,bs=-Infinity;for(const l of lib)if(l.land&&(basic?/basic/i.test(l.c.type):types.some(t=>l.c.type.includes(t)))){const sc=l.cols.filter(x=>need.has(x)).length*3+l.cols.length;if(sc>bs){bs=sc;best=l}}return best}
 // one game; returns the turn of each milestone, mana per turn, and how much is left in the tank
-function playOut(D,hand,lib,onPlay,turns=6){hand=hand.slice();lib=lib.slice();const bf=[],C=D.cmdr,out={cmdr:0,follow:0,combo:0,big:0,mana:[],hand:[],power:[]};
+function playOut(D,hand,lib,onPlay,turns=6){hand=hand.slice().concat(D.cz||[]);lib=lib.slice();const bf=[],C=D.cmdr,out={cmdr:0,follow:0,combo:0,big:0,mana:[],hand:[],power:[]};
  const H={out:false,sick:true,used:false,power:C.power},has=f=>bf.some(p=>p[f]),kinnan=()=>has('kinnan')?1:0;
  const draw=()=>{if(lib.length)hand.push(lib.shift())};
  for(let T=1;T<=turns;T++){if(!(onPlay&&T===1))draw();bf.forEach(p=>{p.sick=false;p.used=false});if(H.out){H.sick=false;H.used=false}
@@ -1611,9 +1628,27 @@ function playOut(D,hand,lib,onPlay,turns=6){hand=hand.slice();lib=lib.slice();co
    untapAfter(h.cre);checkCombo()};
   const checkCombo=()=>{if(out.combo)return;if(C.helga&&H.out&&(has('alarm')||bf.some(p=>p.chakEvery))&&[...bf,...hand].some(x=>x.bouncer&&x.cre&&x.cmc>=4&&x.cmc<=H.power+kinnan())){out.combo=T;return}const on=new Set(bf.map(p=>ckey(p.name)));if(H.out)on.add(ckey(C.c.name));if(D.combos.some(c=>c.every(n=>on.has(n))))out.combo=T};
   out.mana[T]=units()+bf.filter(p=>p.cmdOnly&&!p.used).length*3;
+  /* combo planner: can a combo be finished this turn from the battlefield, hand and tutors in hand?
+     Counts total mana only, not colours, so it reads a little optimistic. */
+  const avail=()=>units()+pool+float;
+  const ritGain=skip=>{let m=avail(),g=0;for(const h of hand.filter(h=>h.rit&&!skip.includes(ckey(h.name))).sort((a,b)=>a.cmc-b.cmc))if(m+g>=h.cmc&&h.rit>h.cmc)g+=h.rit-h.cmc;return g};
+  const tryCombo=()=>{if(out.combo)return true;const onBf=new Set(bf.map(p=>ckey(p.name)));if(H.out)onBf.add(ckey(C.c.name));
+   for(const cb of D.combos){let cost=0,used=new Set(),ok=true;
+    for(const k of cb){if(onBf.has(k))continue;if(k===ckey(C.c.name)){cost+=C.cmc;continue}
+     const h=hand.find(x=>ckey(x.name)===k);if(h){cost+=h.cmc;continue}
+     const x=lib.find(y=>ckey(y.name)===k);if(!x){ok=false;break}
+     const t=hand.find(y=>y.tut&&!used.has(y)&&y.tut.dest!=='top'&&!cb.includes(ckey(y.name))&&tutFits(y.tut,x));if(!t){ok=false;break}
+     used.add(t);cost+=(t.tut.pact?0:t.cmc)+t.tut.extra+(t.tut.dest==='bf'?0:x.cmc)}
+    if(ok&&cost<=avail()+ritGain(cb)){out.combo=T;return true}}return false};
+  const setUp=()=>{if(out.combo||!D.combos.length)return false;const left=avail();
+   for(const cb of D.combos){const miss=cb.filter(k=>!bf.some(p=>ckey(p.name)===k)&&!hand.some(h=>ckey(h.name)===k)&&!(k===ckey(C.c.name)));if(miss.length!==1)continue;
+    const x=lib.find(y=>ckey(y.name)===miss[0]);if(!x)continue;const t=hand.find(y=>y.tut&&tutFits(y.tut,x)&&(y.tut.pact?0:y.cmc)+y.tut.extra<=left);if(!t)continue;
+    if(!payNow([],(t.tut.pact?0:t.cmc)+t.tut.extra,false))continue;hand.splice(hand.indexOf(t),1);spells++;lib.splice(lib.indexOf(x),1);if(t.tut.dest==='top')lib.unshift(x);else hand.push(x);return true}return false};
+  const digNow=()=>{const d=hand.filter(h=>h.dig&&!h.cz).sort((a,b)=>b.dig.n-a.dig.n)[0];if(!d||!payNow([],d.cmc,false))return false;hand.splice(hand.indexOf(d),1);spells++;
+   if(d.dig.wheel){for(const h of hand.filter(h=>!h.cz)){hand.splice(hand.indexOf(h),1)}}for(let k=0;k<d.dig.n;k++)draw();if(!d.spell&&!d.cre)bf.push({...d,sick:false,used:true});return true};
   if(!H.out){if(payNow(C.pips,C.generic,true)){H.out=true;H.sick=true;spells++;out.cmdr=T;untapAfter(true);checkCombo()}}
   // main loop: cast what helps most, use tutors when there's nothing good to cast
-  for(let pass=0;pass<40;pass++){let did=false;
+  for(let pass=0;pass<40;pass++){let did=false;if(tryCombo())break;
    const castBig=h=>{let needM=h.cmc;if(pool<needM&&!tapHelga())minamo()&&tapHelga();const fromPool=Math.min(pool,needM);if(!payNow([],needM-fromPool,false))return false;pool-=fromPool;hand.splice(hand.indexOf(h),1);enter(h,true);return true};
    const castOther=h=>{if(!payNow([],h.cmc,false))return false;hand.splice(hand.indexOf(h),1);enter(h,true);return true};
    const piece=h=>D.combos.some(c=>c.includes(ckey(h.name)));
@@ -1621,7 +1656,7 @@ function playOut(D,hand,lib,onPlay,turns=6){hand=hand.slice();lib=lib.slice();co
    if(H.out){const eng=hand.find(h=>(h.alarm||h.kinnan)&&!(h.cre&&h.cmc>=4));if(eng&&castOther(eng)){continue}}
    if(H.out)for(const h of bigs_){if(castBig(h)){did=true;break}}
    if(did)continue;
-   const rest=hand.filter(h=>!h.land&&!h.guide&&!h.tutH&&!h.tutB&&(h.cols.length||piece(h)||h.alarm||h.chakram||h.kinnan)&&!(h.cre&&h.cmc>=4)).sort((a,b)=>(piece(b)||b.alarm?1:0)-(piece(a)||a.alarm?1:0)||a.cmc-b.cmc);
+   const rest=hand.filter(h=>!h.land&&!h.guide&&!h.tutH&&!h.tutB&&(h.cols.length||(piece(h)&&!h.spell)||h.alarm||h.chakram||h.kinnan)&&!(h.cre&&h.cmc>=4)).sort((a,b)=>(piece(b)||b.alarm?1:0)-(piece(a)||a.alarm?1:0)||a.cmc-b.cmc);
    for(const h of rest){if(castOther(h)){did=true;break}}
    if(did)continue;
    if(!H.out)for(const h of bigs_)if(castOther(h)){did=true;break}
@@ -1633,10 +1668,11 @@ function playOut(D,hand,lib,onPlay,turns=6){hand=hand.slice();lib=lib.slice();co
     if(target){const base=tut.pact?0:tut.cmc;if(payNow([],base,false)){hand.splice(hand.indexOf(tut),1);spells++;untapAfter(false);lib.splice(lib.indexOf(target),1);
       if(tut.tutB){if(payNow([],target.cmc,false))enter(target,false);else hand.push(target)}
       else if(tut.tutTop)lib.unshift(target);else hand.push(target);did=true}}}
+   if(!did&&(setUp()||digNow()))did=true;
    if(!did)break}
   // engine online: the turn the game starts getting away from the table
   const cre=bf.filter(p=>p.cre).length;if(!out.big&&(bigs>=3||(H.out&&(has('alarm')||has('chakram'))&&cre>=3)||(T>1&&out.mana[T]>=6&&out.mana[T]>=2*(out.mana[T-1]||1))||out.combo===T||made+units()>=10))out.big=T;
-  out.hand[T]=hand.length;out.power[T]=H.out?H.power:0}
+  out.hand[T]=hand.filter(h=>!h.cz).length;out.power[T]=H.out?H.power:0}
  return out}
 function payFor(srcs,pips,generic,forCmdr){const pool=srcs.filter(s=>forCmdr||!s.p.cmdOnly);const used=new Set(),take=[];
  const lotus=forCmdr?pool.filter(s=>s.p.cmdOnly):[];
@@ -1698,10 +1734,10 @@ async function powerCalc(){const key=deck.id+':'+deck.at;if(PWR.run||PWR.key===k
  const D=simDeck(),inD=deck.cards.filter(e=>(e.section==='main'||e.section==='cmdr')&&e.card),lib=inD.filter(e=>e.section==='main');
  const role=k=>lib.filter(e=>rolesOf(e).includes(k)),names=new Set(inD.map(e=>ckey(e.card.name)));
  // simulator, on the play
- let sim=null;if(D){const R=simRule(),z=()=>[0,0,0,0,0,0,0],a={n:0,keep:0,cmdr:z(),follow:z(),big:z(),m4t2:0,hand6:0},N=1500,curve=Math.max(2,Math.min(4,D.cmdr.cmc-1));
+ let sim=null;if(D){const R=simRule(),z=()=>[0,0,0,0,0,0,0],a={n:0,keep:0,cmdr:z(),follow:z(),big:z(),combo:z(),m4t2:0,hand6:0},N=1500,curve=Math.max(2,Math.min(4,D.cmdr.cmc-1));
   for(let k=0;k<N;k++){const o=openHand(D,R.keep),g=playOut(D,o.hand,o.lib,true,6);a.n++;if(o.mull<=1)a.keep++;
-   for(const key of['cmdr','follow','big'])if(g[key])for(let t=g[key];t<=6;t++)a[key][t]++;if((g.mana[2]||0)>=4)a.m4t2++;a.hand6+=g.hand[6]||0;if(k%300===299)await sleep(0)}
-  sim={curve,cmdrOn:a.cmdr[curve]/a.n,follow3:a.follow[3]/a.n,eng4:a.big[4]/a.n,eng5:a.big[5]/a.n,m4t2:a.m4t2/a.n,keep:a.keep/a.n,hand6:a.hand6/a.n,name:D.cmdr.c.name.split(',')[0]}}
+   for(const key of['cmdr','follow','big','combo'])if(g[key])for(let t=g[key];t<=6;t++)a[key][t]++;if((g.mana[2]||0)>=4)a.m4t2++;a.hand6+=g.hand[6]||0;if(k%300===299)await sleep(0)}
+  sim={curve,cmdrOn:a.cmdr[curve]/a.n,follow3:a.follow[3]/a.n,eng4:a.big[4]/a.n,eng5:a.big[5]/a.n,win3:a.combo[3]/a.n,win4:a.combo[4]/a.n,m4t2:a.m4t2/a.n,keep:a.keep/a.n,hand6:a.hand6/a.n,name:D.cmdr.c.name.split(',')[0]}}
  // combos fully in the deck
  const combos=[];if(CB)for(const c of CB.combos){const ns=c[1].map(k=>CB.cards[k]);if(ns.length<=4&&ns.every(n=>names.has(ckey(n))))combos.push(ns)}
  if(D&&D.cmdr.helga){const L=D.lib,unt=L.filter(x=>x.alarm||x.chakEvery),bnc=L.filter(x=>x.bouncer&&x.cre&&x.cmc>=4);
@@ -1712,7 +1748,8 @@ async function powerCalc(){const key=deck.id+':'+deck.at;if(PWR.run||PWR.key===k
  const iw=e=>freeSpell(e.card)?1.5:e.card.cmc<=1?1.2:e.card.cmc<=2?1:0.6,iSum=inter.reduce((x,e)=>x+iw(e),0);
  const P={};
  const fast=lib.filter(e=>!isLand(e.card)&&(e.card.prod||[]).length&&(e.card.cmc<=1||/exile .{0,40}from your hand: add/i.test(e.card.oracle||''))),slow=ramp.filter(e=>!fast.includes(e)),nonl=lib.filter(e=>!isLand(e.card)),avgMv=nonl.reduce((a,e)=>a+e.card.cmc*e.qty,0)/Math.max(1,nonl.reduce((a,e)=>a+e.qty,0));
- P.speed=sim?{cards:{'Fast mana (0–1 mana)':fast,'Other ramp':slow},avgMv,v:10*cl(0.4*cl(sim.cmdrOn/0.85)+0.3*cl(sim.follow3/0.65)+0.3*cl(sim.eng5/0.4)),parts:[[`${sim.name} cast by turn ${sim.curve}`,sim.cmdrOn,0.85],['A 4+ mana follow-up by turn 3',sim.follow3,0.65],['Engine online by turn 5',sim.eng5,0.4]],note2:`Average mana value of spells: ${avgMv.toFixed(2)}.`,note:'From 1,500 simulated games on the play.'}:{v:0,parts:[],note:'Set a commander to measure speed.'};
+ const engR=sim?cl(0.4*(D.cmdr.cmc>=2?cl(sim.cmdrOn/0.85):0)+0.3*cl(sim.follow3/0.65)+0.3*cl(sim.eng5/0.4)):0,winR=sim?cl(0.35*cl(sim.win4/0.3)+0.15*cl(sim.win3/0.12)+0.2*cl(fast.length/12)+0.15*cl((2.6-avgMv)/1)+0.15*cl(sim.m4t2/0.4)):0,useWin=winR>engR;
+ P.speed=sim?{cards:{'Fast mana (0–1 mana)':fast,'Other ramp':slow},avgMv,v:10*Math.max(engR,winR),parts:useWin?[['Combo assembled by turn 3',sim.win3,0.12],['Combo assembled by turn 4',sim.win4,0.3],[`${fast.length} fast mana pieces`,fast.length/12,1],[`Average mana value ${avgMv.toFixed(2)}`,(2.6-avgMv)/1,1],['4+ mana on turn 2',sim.m4t2,0.4]]:[[`${sim.name} cast by turn ${sim.curve}`,sim.cmdrOn,0.85],['A 4+ mana follow-up by turn 3',sim.follow3,0.65],['Engine online by turn 5',sim.eng5,0.4],['Combo assembled by turn 4',sim.win4,0.3]],note2:`Average mana value of spells: ${avgMv.toFixed(2)}.`,note:useWin?'Scored as a fast-combo deck (it beats the commander-engine route). From 1,500 simulated games on the play.':'From 1,500 simulated games on the play.'}:{v:0,parts:[],note:'Set a commander to measure speed.'};
  P.lethality={v:10*cl(0.4*cl(combos.length/6)+0.25*(sim?cl(sim.eng5/0.4):0)+0.15*cl(gc/6)+0.2*(sim?cl(sim.hand6/4):0)),combos,gc:S.gc.map(e=>e.card.name),parts:[[`${combos.length} combo${combos.length===1?'':'s'} (Commander Spellbook, plus commander untap loops)`,combos.length/6,1],['Engine online by turn 5',sim?sim.eng5/0.4:0,1],[`${gc} Game Changer${gc===1?'':'s'}`,gc/6,1],[`${sim?sim.hand6.toFixed(1):0} cards in hand on turn 6`,sim?sim.hand6/4:0,1]]};
  P.consistency={v:10*cl(0.3*cl(tut.length/9)+0.25*cl((draw.length+cmdDraws)/10)+0.2*cl(ramp.length/14)+0.25*(sim?cl(sim.keep/0.8):0.5)),cards:{Tutors:tut,'Card draw':draw,Ramp:ramp},parts:[[`${tut.length} tutors`,tut.length/9,1],[`${draw.length} card draw${cmdDraws?` + ${cmd.card.name.split(',')[0]} as an engine (counts as ${cmdDraws})`:''}`,(draw.length+cmdDraws)/10,1],[`${ramp.length} ramp`,ramp.length/14,1],[`Keeps 7 or the free mulligan ${sim?Math.round(sim.keep*100):'—'}% of the time`,sim?sim.keep/0.8:0.5,1]]};
  P.interaction={v:10*cl(iSum/22),cards:{'Free':inter.filter(e=>freeSpell(e.card)),'1 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc<=1),'2 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc===2),'3+ mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc>=3)},parts:[[`${inter.length} pieces, weighted (free ×1.5, 1 mana ×1.2, 2 mana ×1, 3+ ×0.6): ${iSum.toFixed(1)} of 22`,iSum/22,1]]};
