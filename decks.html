@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Decks · Noctem Table</title>
+<title>Decks · Noctem Tabletop</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
 <style>
-/* Noctem Table deck page. Ground #06040d (the Noctem site's night), lavender eclipse accent,
+/* Noctem Tabletop deck page. Ground #06040d (the Noctem site's night), lavender eclipse accent,
    amber for anything outside the usual range. Cards first: banner, list, then the analysis. */
 :root{color-scheme:dark;--bg:#06040d;--panel:#0c0917;--panel2:#0f0b1c;--edge:#1d1730;--line:#241d3b;--line2:#2c2547;
  --ink:#ebe6f7;--soft:#c9c1de;--mute:#a39cb8;--faint:#8f88a8;--acc:#9b82ff;--lav:#b9a8ff;--amber:#f0b35a;--red:#f08a7a;--green:#7fc8a0;
@@ -750,8 +750,8 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 <linearGradient id="rar-special" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7c8ff"/><stop offset="1" stop-color="#8a55d6"/></linearGradient>
 </defs></svg>
 <header class="top">
- <a class="brand" href="decks.html"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.5" fill="none" stroke="#9b82ff" stroke-width="1.6"/><path d="M8 9a7 7 0 0 0 9 9" fill="none" stroke="#ebe6f7" stroke-width="1.6" stroke-linecap="round"/></svg>NOCTEM TABLE</a>
- <nav><a href="decks.html" class="on">Decks</a><a href="index.html">Play</a></nav>
+ <a class="brand" href="index.html"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.5" fill="none" stroke="#9b82ff" stroke-width="1.6"/><path d="M8 9a7 7 0 0 0 9 9" fill="none" stroke="#ebe6f7" stroke-width="1.6" stroke-linecap="round"/></svg>NOCTEM TABLETOP</a>
+ <nav><a href="index.html">Home</a><a href="decks.html" class="on">Decks</a><a href="play.html">Play</a></nav>
 </header>
 <main id="app"></main>
 <div class="ovl" id="prints" role="dialog" aria-modal="true" aria-labelledby="pT"><div class="bx"><div class="hd"><h2 id="pT"></h2><span id="pS" class="lbl"></span><button class="btn sm" id="pDone">Done</button></div><div class="pgrid" id="pG"></div></div></div>
@@ -859,7 +859,7 @@ function libList(all){const q=LIB.q.toLowerCase().trim();let L=all.filter(d=>{if
  const ci=d=>[...new Set(d.cards.filter(e=>e.section==='cmdr'&&e.card).flatMap(e=>e.card.ci))].map(c=>'WUBRG'.indexOf(c)).sort().join(''),price=d=>d.cards.filter(e=>e.section==='main'||e.section==='cmdr').reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0);
  const by={name:(a,b)=>a.name.localeCompare(b.name),bracket:(a,b)=>(b.bracket||0)-(a.bracket||0),colour:(a,b)=>ci(a).length-ci(b).length||ci(a).localeCompare(ci(b)),price:(a,b)=>price(b)-price(a)};
  return by[LIB.sort]?L.slice().sort(by[LIB.sort]):L}
-function library(){document.title='Decks · Noctem Table';const all=load();
+function library(){document.title='Decks · Noctem Tabletop';const all=load();
  $('app').innerHTML=`<div class="wrap"><div class="libhead"><div><div class="lbl">Your decks · ${all.length}</div><h1>Decks</h1></div>
   <button class="btn" id="mkEmpty">Start an empty deck</button><button class="btn go" id="mkNew">Import a list</button></div>
   ${all.length>1?`<div class="libtools"><label class="search"><input id="libQ" placeholder="Search your decks — name, commander or theme" value="${esc(LIB.q)}" aria-label="Search your decks"></label><label class="lbl tl2">Sort <select class="sel" id="libSort">${[['recent','Recently edited'],['name','Name'],['bracket','Bracket'],['colour','Colours'],['price','Price']].map(([k,n])=>`<option value="${k}"${LIB.sort===k?' selected':''}>${n}</option>`).join('')}</select></label><label class="lbl tl2">Bracket <select class="sel" id="libBr"><option value="">Any</option>${[1,2,3,4,5].map(b=>`<option value="${b}"${LIB.br==b?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label></div>`:''}
@@ -911,7 +911,7 @@ function themePick(){const cur=new Set(deck.themes||[]);let O=$('thm');if(!O){O=
  q.onkeydown=e=>{if(e.key==='Escape')O.classList.remove('show')}}
 /* ---------- one deck ---------- */
 let UI={flip:new Set(),view:'text',group:'type',sort:'mv',sel:-1,hover:-1,filter:null,hand:[],handFrom:0,tab:'deck',addTo:'main',rec:null};
-async function openDeck(d){deck=d;UI={...UI,flip:new Set(),sres:null,view:d.view||'text',group:d.group||'type',sort:d.sort||'mv',sel:-1,hover:-1,filter:null,hand:[],tab:'deck',rec:null};document.title=d.name+' · Noctem Table';render();
+async function openDeck(d){deck=d;UI={...UI,flip:new Set(),sres:null,view:d.view||'text',group:d.group||'type',sort:d.sort||'mv',sel:-1,hover:-1,filter:null,hand:[],tab:'deck',rec:null};document.title=d.name+' · Noctem Tabletop';render();
  try{if(await refreshCards(deck)){saveNow();render()}}catch(e){}
  loadTokens();updatePrices()}
 function stats(){const main=deck.cards.filter(inPlay),cm=main.filter(e=>e.section==='cmdr'&&e.card),lib=main.filter(e=>e.section!=='cmdr');
@@ -1166,7 +1166,7 @@ async function packShare(){const data=JSON.stringify({n:deck.name,b:deck.bracket
  let bin='';for(const x of buf)bin+=String.fromCharCode(x);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function unpackShare(s){const bin=atob(s.replace(/-/g,'+').replace(/_/g,'/')),buf=Uint8Array.from(bin,c=>c.charCodeAt(0));
  const ds=new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}
-async function sharedDeck(code){deck=null;document.title='Shared deck · Noctem Table';let d;try{d=await unpackShare(code)}catch(e){$('app').innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px">This share link is damaged or incomplete.</div></div>';return}
+async function sharedDeck(code){deck=null;document.title='Shared deck · Noctem Tabletop';let d;try{d=await unpackShare(code)}catch(e){$('app').innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px">This share link is damaged or incomplete.</div></div>';return}
  const items=parse(d.l).filter(i=>i.name),n=items.filter(i=>i.section==='main'||i.section==='cmdr'||i.section==='cmdr-guess').reduce((a,i)=>a+i.qty,0);
  $('app').innerHTML=`<div class="wrap"><div class="libhead"><div><div class="lbl">Shared with you</div><h1>${esc(d.n||'A deck')}</h1><p style="color:var(--mute);margin:6px 0 0">${n} cards${d.b?` · bracket ${d.b}`:''}</p></div><button class="btn go" id="shSave">Add to my decks</button><a class="btn" href="decks.html" style="color:var(--ink)">Not now</a></div><div class="prog" id="prog" style="display:none"><i></i></div><pre class="shlist">${esc(d.l)}</pre></div>`;
  $('shSave').onclick=async()=>{const b=$('shSave'),pg=$('prog'),bar=pg.firstElementChild;b.disabled=true;b.textContent='Looking up cards…';pg.style.display='block';
@@ -1560,7 +1560,7 @@ function change(){const keep=[...document.querySelectorAll('details.more[open]')
 function wire(){
  $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
  $('brk').onchange=e=>{deck.bracket=+e.target.value;UI.rec=null;change()};
- $('play').onclick=()=>{saveNow();try{localStorage.setItem('tt.pick',deck.id)}catch(e){}location.href='index.html'};
+ $('play').onclick=()=>{saveNow();try{localStorage.setItem('tt.pick',deck.id)}catch(e){}location.href='play.html'};
  $('share').onclick=()=>shareOpen();
  if(UI.tab!=='deck'){const t=$('primerTxt');if(t){t.oninput=pchange;t.onkeydown=e=>{if(!(e.ctrlKey||e.metaKey))return;const k={b:1,i:2,k:8}[e.key.toLowerCase()];if(k){e.preventDefault();ptool(k)}}}
   const rc=$('recCat');if(rc)rc.onchange=e=>{UI.recCat=e.target.value;render()};
