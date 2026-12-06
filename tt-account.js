@@ -1,14 +1,6 @@
-/* Noctem Tabletop sign-in. Google says who you are, our Worker gives back a session, and this file
-   keeps that session on this device. Pages use it through window.TTAccount:
-     TTAccount.ready        promise, resolves when the page knows whether you're signed in
-     TTAccount.user()       { id, handle, name, picture, studio } or null
-     TTAccount.api(method, path, body)   calls the Worker with your session
-     TTAccount.mount(slot)  puts the account pill (or a Google button) into the page header
-     TTAccount.publish(data, decks)  uploads photos, then publishes the profile online
-   Nothing here ever stores an email address. */
+/* Noctem Tabletop sign-in. */
 (function () {
   'use strict';
-  // ↓↓ The two settings. Change API to your Worker's address once it's deployed.
   var API = 'https://tabletop-api.noctem.workers.dev';
   var CLIENT_ID = '49206504301-kmhmhrc24dbt4tb22ah6lk3v2vg59bo7.apps.googleusercontent.com';
   var KEY = 'tt.session', sess = null;
@@ -31,7 +23,6 @@
       });
   }
 
-  /* ---- Google button ---- */
   var gsi = null;
   function loadGsi() {
     if (gsi) return gsi;
@@ -54,7 +45,6 @@
     }).catch(function (e) { toast('Sign-in failed: ' + e.message); });
   }
 
-  /* ---- header pill ---- */
   var slotEl = null;
   function mount(slot) {
     slotEl = typeof slot === 'string' ? document.querySelector(slot) : slot;
@@ -80,7 +70,6 @@
       slotEl.appendChild(b);
     }
   }
-  /* the sign-in panel: plain Noctem look, Google's button inside it */
   var PCSS = '.tt-sg{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,3,8,.72);backdrop-filter:blur(8px);animation:ttsgF .2s ease both}' +
     '.tt-sg-card{position:relative;width:min(400px,100%);padding:34px 30px 22px;border-radius:22px;background:rgba(14,13,20,.98);border:1px solid rgba(237,232,220,.1);color:#ede8dc;font-family:Inter,system-ui,sans-serif;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(112,0,255,.16);animation:ttsgU .3s cubic-bezier(.22,1,.36,1) both}' +
     '.tt-sg-card .ey{font:700 11px/1 Inter,sans-serif;letter-spacing:.28em;color:#b4a3ff}' +
@@ -122,15 +111,14 @@
     document.dispatchEvent(new CustomEvent('tt-account', { detail: null }));
   }
 
-  /* ---- publishing a profile ---- */
   function dataUrlToBlob(u) {
     var m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(u); if (!m) return null;
     var bin = atob(m[2]), a = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     return new Blob([a], { type: m[1] });
   }
-  // Every photo still on this device (a data: URL) is uploaded and swapped for its online address.
-  function uploadPhotos(obj) {
+
+   function uploadPhotos(obj) {
     var jobs = [];
     (function walk(o) {
       if (!o || typeof o !== 'object') return;
@@ -175,7 +163,6 @@
     t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4000);
   }
 
-  // Refresh what we know (handle, studio) once per page; a dead session signs you out quietly.
   var ready = sess ? api('GET', '/me').then(function (j) {
     sess.user.handle = j.handle; sess.user.studio = !!j.studio; sess.user.links = j.links || []; save(sess); remount(); return user();
   }).catch(function () { return user(); }) : Promise.resolve(null);
