@@ -89,11 +89,11 @@
       var ds = (ctx.decks || []).filter(function (d) { return d && (b.show !== 'favourites' || d.fav); }).slice(0, LIMIT.decks);
       if (!ds.length) return '';
       var cards = ds.map(function (d) {
-        var art = src(d.art), pips = list(d.colors, 5).map(function (c) { return '<i style="background:' + (MANA[c] || MANA.C) + '"></i>'; }).join('');
-        var inner = '<div class="pf-deck-art"' + (art ? ' style="background-image:url(\'' + esc(art) + '\')"' : '') + '></div><div class="pf-deck-body">' +
-          '<h3 class="h-card">' + (d.fav ? '<span class="pf-fav">★ </span>' : '') + esc(cut(d.name, LIMIT.title)) + '</h3>' +
-          (d.commander ? '<p class="muted" style="font-size:13.5px;line-height:1.4">' + esc(cut(d.commander, LIMIT.title)) + '</p>' : '') +
-          '<div class="pf-deck-meta"><span class="pf-pips">' + pips + '</span>' + (d.bracket ? '<span>Bracket ' + (+d.bracket || '') + '</span>' : '') + (d.cards ? '<span>' + (+d.cards || 0) + ' cards</span>' : '') + '</div></div>';
+        var art = src(d.art), pips = list(d.colors, 5).filter(function (c) { return /^[WUBRGC]$/.test(c); }).map(function (c) { return '<i class="ms ms-' + c.toLowerCase() + ' ms-cost" aria-label="' + c + '"></i>'; }).join('');
+        var inner = '<div class="pf-deck-art"' + (art ? ' style="background-image:url(\'' + esc(art) + '\')"' : '') + '></div>' +
+          '<div class="pf-deck-top"><h3 class="h-card">' + (d.fav ? '<span class="pf-fav">★ </span>' : '') + esc(cut(d.name, LIMIT.title)) + '</h3>' +
+          (d.commander ? '<p>' + esc(cut(d.commander, LIMIT.title)) + '</p>' : '') + '</div>' +
+          '<div class="pf-deck-meta"><span class="pf-pips">' + pips + '</span>' + (d.bracket ? '<span>Bracket ' + (+d.bracket || '') + '</span>' : '') + (d.cards ? '<span>' + (+d.cards || 0) + ' cards</span>' : '') + '</div>';
         return link(d.href, 'card pf-deck', inner, ' data-reveal');
       }).join('');
       return '<section class="pf-tight"><div class="wrap"><div class="grid g' + (b.cols == 2 ? 2 : b.cols == 4 ? 4 : 3) + '">' + cards + '</div></div></section>';

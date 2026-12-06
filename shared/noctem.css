@@ -80,14 +80,17 @@
 .noctem .pf-cover img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .noctem .pf-feat-body{ padding:32px 34px; display:flex; flex-direction:column; justify-content:center; }
 .noctem .pf-feat-body .h-card{ font-size:24px; margin-top:14px; }
-/* Tabletop: decks block */
-.noctem .pf-deck{ display:flex; flex-direction:column; }
-.noctem .pf-deck-art{ height:150px; background:#12121e center 25%/cover no-repeat; position:relative; }
-.noctem .pf-deck-art::after{ content:''; position:absolute; inset:0; background:linear-gradient(0deg,rgba(10,10,16,.92),transparent 60%); }
-.noctem .pf-deck-body{ padding:18px 22px 20px; display:flex; flex-direction:column; gap:8px; flex:1; }
-.noctem .pf-deck-body .h-card{ font-size:18px; }
-.noctem .pf-deck-meta{ display:flex; align-items:center; gap:10px; margin-top:auto; font-size:12.5px; color:var(--nx-faint); }
-.noctem .pf-pips{ display:inline-flex; gap:4px; } .noctem .pf-pips i{ width:12px; height:12px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.35); }
+/* Tabletop: decks block. Full-art cards like Moxfield: name and commander over the top, colours and bracket at the bottom.
+   The mana icons use Andrew Gioia's mana-font (cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css). */
+.noctem .pf-deck{ aspect-ratio:16/10; min-height:190px; display:flex; flex-direction:column; justify-content:space-between; padding:16px 18px; }
+.noctem .pf-deck-art{ position:absolute; inset:0; background:#12121e center 22%/cover no-repeat; transition:transform .6s cubic-bezier(.22,1,.36,1); }
+.noctem a.pf-deck:hover .pf-deck-art{ transform:scale(1.04); }
+.noctem .pf-deck::after{ content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,rgba(5,5,9,.82),rgba(5,5,9,.15) 42%,rgba(5,5,9,.15) 62%,rgba(5,5,9,.85)); }
+.noctem .pf-deck-top, .noctem .pf-deck-meta{ position:relative; z-index:1; }
+.noctem .pf-deck-top .h-card{ font-size:18px; text-shadow:0 2px 10px rgba(0,0,0,.7); }
+.noctem .pf-deck-top p{ margin-top:4px; font-size:12.5px; font-style:italic; color:rgba(237,232,220,.72); text-shadow:0 1px 6px rgba(0,0,0,.8); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.noctem .pf-deck-meta{ display:flex; align-items:center; gap:12px; font-size:12.5px; color:rgba(237,232,220,.8); text-shadow:0 1px 6px rgba(0,0,0,.8); }
+.noctem .pf-pips{ display:inline-flex; gap:3px; font-size:15px; } .noctem .pf-pips .ms-cost{ box-shadow:0 1px 3px rgba(0,0,0,.6); }
 .noctem .pf-fav{ color:var(--nx-amber); }
 
 @media (max-width:1023px){ .noctem .g3, .noctem .g4{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
