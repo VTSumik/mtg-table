@@ -1,0 +1,122 @@
+/* Noctem shared profile renderer. Builds a profile page from JSON blocks, the same blocks as the studio
+   site's profile pages (hero, heading, feature, cards, text, image, spacer), plus a decks block for
+   Noctem Tabletop. Safe for public users: everything is escaped, links only to https/mailto or the
+   site's own pages, images only over https, block types are fixed, and every field has a size cap.
+   Usage:  NoctemProfile.render(element, data, { decks })   decks = the owner's public decks, if any.
+   It doesn't fetch anything itself: each site decides where profiles come from. */
+(function () {
+  'use strict';
+  var TONES = { violet: ['#a855f7', '#d1bcff'], rose: ['#ff6b6b', '#ffb4ab'], amber: ['#ffb783', '#ffb783'], green: ['#10b981', '#6ee7b7'], blue: ['#60a5fa', '#bfdbfe'], white: ['#ede8dc', '#ede8dc'] };
+  var MANA = { W: '#f3ecd0', U: '#7fb3f0', B: '#a99bb5', R: '#f08a6c', G: '#7fcf8f', C: '#cfc8d8' };
+  var LIMIT = { blocks: 40, items: 12, chips: 10, buttons: 4, short: 80, title: 120, text: 2400, url: 500, decks: 24 };
+  var GH = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>';
+
+  function cut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function para(s, n) { return esc(cut(s, n || LIMIT.text)).replace(/\n{2,}/g, '</p><p class="muted">').replace(/\n/g, '<br/>'); }
+  function href(u) {
+    u = cut(String(u || '').trim(), LIMIT.url);
+    if (!u) return '';
+    if (/^(https:|mailto:)/i.test(u) || /^\/(?!\/)/.test(u) || /^#[\w-]*$/.test(u) || /^[\w-]+\.html([?#][\w=&%#.-]*)?$/.test(u)) return u;
+    return '';
+  }
+  function src(u) { u = cut(String(u || '').trim(), LIMIT.url); return /^https:\/\/[^\s"'<>]+$/i.test(u) || /^\/?assets\/[\w./-]+$/.test(u) ? u : ''; }
+  function pos(p) { return /^\d{1,3}(\.\d)?% \d{1,3}(\.\d)?%$/.test(p || '') ? ' style="object-position:' + p + '"' : ''; }
+  function ext(u) { return /^https:/i.test(u) && u.indexOf(location.host) < 0; }
+  function icon(n, fill) { if (!n) return ''; if (n === 'github') return GH; return '<span class="material-symbols-outlined' + (fill ? ' ms-fill' : '') + '">' + esc(cut(String(n).replace(/[^a-z0-9_]/gi, ''), 40)) + '</span>'; }
+  function link(u, cls, inner, attrs) {
+    var h = href(u);
+    if (!h) return '<div class="' + cls + '"' + (attrs || '') + '>' + inner + '</div>';
+    return '<a href="' + esc(h) + '" class="' + cls + '"' + (ext(h) ? ' target="_blank" rel="noopener noreferrer nofollow"' : '') + (attrs || '') + '>' + inner + '</a>';
+  }
+  function list(a, n) { return Array.isArray(a) ? a.slice(0, n) : []; }
+  function chips(items) {
+    items = list(items, LIMIT.chips); if (!items.length) return '';
+    return '<div class="chips">' + items.map(function (c) {
+      if (typeof c === 'string') c = { text: c };
+      var t = TONES[c.color] || (/^#[0-9a-f]{6}$/i.test(c.color || '') ? [c.color, c.color] : null);
+      var dot = c.dot === false || !t ? '' : '<span class="dot" style="background:' + t[0] + ';box-shadow:0 0 8px ' + t[0] + '"></span>';
+      return '<span class="chip">' + dot + esc(cut(c.text, LIMIT.short)) + '</span>';
+    }).join('') + '</div>';
+  }
+  function pic(b, cls) { var s = src(b.image); return s ? '<div class="' + cls + '"><img src="' + esc(s) + '" alt="" decoding="async" referrerpolicy="no-referrer"/></div>' : ''; }
+  function oneOf(v, ok, d) { return ok.indexOf(v) >= 0 ? v : d; }
+
+  var R = {
+    hero: function (b) {
+      var shape = oneOf(b.shape, ['portrait', 'square', 'round'], 'portrait'), lay = oneOf(b.layout, ['left', 'center'], 'left');
+      var who = '<span class="eyebrow">' + esc(cut(b.eyebrow, LIMIT.short)) + '</span><h1 class="h-display">' + esc(cut(b.name, LIMIT.short)) + '</h1>';
+      var btns = list(b.buttons, LIMIT.buttons).filter(function (x) { return x && x.label; }).map(function (x) {
+        return link(x.href, 'btn ' + (x.style === 'line' ? 'btn-line' : x.style === 'blood' ? 'btn-blood' : 'btn-main'), icon(x.icon) + esc(cut(x.label, 40)));
+      }).join('');
+      return '<section class="section pad-top"><div class="wrap"><div class="pf-hero pf-hero--' + lay + ' pf-shape--' + shape + (src(b.image) ? '' : ' pf-hero--noimg') + '">' +
+        '<div class="pf-hero-top">' + pic(b, 'pf-portrait') + '<div class="pf-who pf-who--m">' + who + '</div></div>' +
+        '<div class="pf-hero-copy"><div class="pf-who pf-who--d">' + who + '</div>' +
+        (b.bio ? '<p class="lead">' + para(b.bio, 1200) + '</p>' : '') +
+        (b.tags && b.tags.length ? '<div class="pf-tags">' + chips(b.tags) + '</div>' : '') +
+        (btns ? '<div class="btn-row">' + btns + '</div>' : '') + '</div></div></div></section>';
+    },
+    heading: function (b) {
+      return '<section class="pf-head"><div class="wrap"><div data-reveal class="sec-head">' + icon(b.icon, true) + '<h2>' + esc(cut(b.title, LIMIT.short)) + '</h2><div class="rule"></div>' + (b.tag ? '<span class="tag">' + esc(cut(b.tag, 40)) + '</span>' : '') + '</div></div></section>';
+    },
+    feature: function (b) {
+      var img = src(b.image);
+      var inner = (img ? '<div class="pf-cover"><img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + pos(b.pos) + '/></div>' : '') +
+        '<div class="pf-feat-body">' + chips(b.chips) + '<h3 class="h-card">' + esc(cut(b.title, LIMIT.title)) + '</h3>' + (b.text ? '<p class="muted">' + para(b.text) + '</p>' : '') + '</div>';
+      return '<section class="pf-tight"><div class="wrap">' + link(b.href, 'card ' + (b.tone === 'violet' ? '' : 'red ') + 'pf-feat' + (img ? '' : ' no-img'), inner, ' data-reveal') + '</div></section>';
+    },
+    cards: function (b) {
+      var items = list(b.items, LIMIT.items).map(function (c) {
+        c = c || {};
+        var go = href(c.href) ? '<span class="material-symbols-outlined go">arrow_outward</span>' : '';
+        var body = go + (c.icon ? '<div class="badge ' + (c.tone === 'rose' ? 'red' : c.tone === 'amber' ? 'amber' : '') + '">' + icon(c.icon) + '</div>' : '') +
+          (c.chips && c.chips.length ? '<div style="margin-bottom:12px">' + chips(c.chips) + '</div>' : '') +
+          '<h3 class="h-card">' + esc(cut(c.title, LIMIT.title)) + '</h3>' + (c.text ? '<p class="muted">' + para(c.text, 600) + '</p>' : '');
+        return link(c.href, 'card card-pad' + (href(c.href) ? '' : ' hoverable'), body, ' data-reveal');
+      }).join('');
+      return '<section class="pf-tight"><div class="wrap"><div class="grid g' + (b.cols == 2 ? 2 : b.cols == 4 ? 4 : 3) + '">' + items + '</div></div></section>';
+    },
+    text: function (b) {
+      return '<section class="pf-tight"><div class="wrap"><div data-reveal class="card card-pad pf-text' + (b.center ? ' center' : '') + '">' + (b.title ? '<h3 class="h-card">' + esc(cut(b.title, LIMIT.title)) + '</h3>' : '') + '<p class="muted">' + para(b.text) + '</p></div></div></section>';
+    },
+    image: function (b) {
+      var s = src(b.image); if (!s) return '';
+      return '<section class="pf-tight"><div class="wrap"><figure data-reveal class="pf-figure"><img src="' + esc(s) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + pos(b.pos) + '/>' + (b.caption ? '<figcaption>' + esc(cut(b.caption, 200)) + '</figcaption>' : '') + '</figure></div></section>';
+    },
+    spacer: function (b) { return '<div class="pf-spacer pf-spacer--' + oneOf(b.size, ['s', 'm', 'l'], 'm') + '" aria-hidden="true"></div>'; },
+    /* Tabletop: the owner's public decks. b.show = 'favourites' or 'all' (default). */
+    decks: function (b, ctx) {
+      var ds = (ctx.decks || []).filter(function (d) { return d && (b.show !== 'favourites' || d.fav); }).slice(0, LIMIT.decks);
+      if (!ds.length) return '';
+      var cards = ds.map(function (d) {
+        var art = src(d.art), pips = list(d.colors, 5).filter(function (c) { return /^[WUBRGC]$/.test(c); }).map(function (c) { return '<i class="ms ms-' + c.toLowerCase() + ' ms-cost" aria-label="' + c + '"></i>'; }).join('');
+        var inner = '<div class="pf-deck-art"' + (art ? ' style="background-image:url(\'' + esc(art) + '\')"' : '') + '></div>' +
+          '<div class="pf-deck-top"><h3 class="h-card">' + (d.fav ? '<span class="pf-fav">★ </span>' : '') + esc(cut(d.name, LIMIT.title)) + '</h3>' +
+          (d.commander ? '<p>' + esc(cut(d.commander, LIMIT.title)) + '</p>' : '') + '</div>' +
+          '<div class="pf-deck-meta"><span class="pf-pips">' + pips + '</span>' + (d.bracket ? '<span>Bracket ' + (+d.bracket || '') + '</span>' : '') + (d.cards ? '<span>' + (+d.cards || 0) + ' cards</span>' : '') + '</div>';
+        return link(d.href, 'card pf-deck', inner, ' data-reveal');
+      }).join('');
+      return '<section class="pf-tight"><div class="wrap"><div class="grid g' + (b.cols == 2 ? 2 : b.cols == 4 ? 4 : 3) + '">' + cards + '</div></div></section>';
+    }
+  };
+
+  function reveal(root) {
+    var els = root.querySelectorAll('[data-reveal]');
+    if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-visible'); }); return; }
+    var io = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('is-visible'); io.unobserve(x.target); } }); }, { threshold: 0.08 });
+    els.forEach(function (e) { if (e.getBoundingClientRect().top < innerHeight * 0.95) e.classList.add('is-visible'); else io.observe(e); });
+  }
+  function render(el, data, ctx) {
+    if (!el || !data || !Array.isArray(data.blocks)) return false;
+    ctx = ctx || {};
+    var hex = /^#[0-9a-f]{6}$/i.test(data.accent || ''), t = TONES[data.accent] || (hex ? [data.accent, data.accent] : TONES.violet);
+    el.style.setProperty('--pf-accent', t[0]); el.style.setProperty('--pf-accent-2', t[1]);
+    el.innerHTML = data.blocks.slice(0, LIMIT.blocks).map(function (b) {
+      if (!b || !Object.prototype.hasOwnProperty.call(R, b.type)) return '';
+      try { return R[b.type](b, ctx); } catch (e) { return ''; }
+    }).join('') + '<div class="pf-end"></div>';
+    reveal(el);
+    return true;
+  }
+  window.NoctemProfile = { render: render, blocks: Object.keys(R), limits: LIMIT };
+})();
