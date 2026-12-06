@@ -1,4 +1,4 @@
-const front=c=>c.type.split('//')[0];
+const front=c=>(c?.type||'').split('//')[0];
 const isLand=c=>/land/i.test(front(c));
 /* Roles, read from the card's rules text. It's a best guess like any deck site's,
    so every card's roles can be switched on and off by hand (stored as e.roles). */
@@ -253,7 +253,7 @@ async function scoreDeck({tick=null,N=1500,cal=null}={}){
  const combos=[];if(CB)for(const c of CB.combos){const ns=c[1].map(k=>CB.cards[k]);if(ns.length<=4&&ns.every(n=>names.has(ckey(n))))combos.push(ns)}
  if(D&&D.cmdr.helga){const L=D.lib,unt=L.filter(x=>x.alarm||x.chakEvery),bnc=L.filter(x=>x.bouncer&&x.cre&&x.cmc>=4);
   const seen=new Set(combos.map(c=>c.map(ckey).sort().join('|')));for(const u of unt)for(const b of bnc){const k=[D.cmdr.c.name,u.name,b.name].map(ckey).sort().join('|');if(!seen.has(k)){seen.add(k);combos.push([D.cmdr.c.name,u.name,b.name+` (power ${b.cmc}+)`])}}}
- const S={gc:inD.filter(e=>e.card.gc)},gc=S.gc.length;
+ const S={gc:inD.filter(e=>e.card.gc||PBLN.gc.has(ckey(e.card.name)))},gc=new Set(S.gc.map(e=>ckey(e.card.name))).size;
  const tut=role('tutor'),draw=role('draw'),ramp=role('ramp'),cmd=inD.find(e=>e.section==='cmdr'),cmdDraws=cmd&&/(you )?draws? (a|two|three|x) cards?/i.test(cmd.card.oracle||'')?4:0;
  const inter=lib.filter(e=>{if(notInteraction(e))return false;const r=rolesOf(e);return stopsOthers(e.card)||r.includes('counter')||r.includes('removal')||r.includes('protect')||r.includes('wipe')||staxCard(e.card)});
  const iw=e=>freeSpell(e.card)?1.5:e.card.cmc<=1?1.2:e.card.cmc<=2?1:0.6,iSum=inter.reduce((x,e)=>x+iw(e),0);
@@ -261,7 +261,7 @@ async function scoreDeck({tick=null,N=1500,cal=null}={}){
  const fast=lib.filter(e=>!isLand(e.card)&&(e.card.prod||[]).length&&!/(its controller|that player|target opponent|each opponent) creates? .{0,20}treasure/i.test(e.card.oracle||'')&&(e.card.cmc<=1||/exile .{0,40}from your hand: add/i.test(e.card.oracle||''))),slow=ramp.filter(e=>!fast.includes(e)),nonl=lib.filter(e=>!isLand(e.card)),avgMv=nonl.reduce((a,e)=>a+(freeSpell(e.card)?0:e.card.cmc)*e.qty,0)/Math.max(1,nonl.reduce((a,e)=>a+e.qty,0));
  const naus=lib.find(e=>/reveal the top card of your library and put that card into your hand.{0,120}repeat/i.test(e.card.oracle||'')),allMv=lib.reduce((a,e)=>a+(isLand(e.card)?0:e.card.cmc)*e.qty,0)/Math.max(1,lib.reduce((a,e)=>a+e.qty,0)),nausCards=naus?Math.min(60,Math.floor(NAUS_LIFE/Math.max(0.3,allMv))):0;
  const engR=sim?cl(0.4*(D.cmdr.cmc>=2?cl(sim.cmdrOn/0.85):0)+0.3*cl(sim.follow3/0.65)+0.3*cl(sim.eng5/0.4)):0,winR=sim?cl(0.35*cl(sim.win4/0.18)+0.15*cl(sim.win3/0.1)+0.2*cl(fast.length/12)+0.15*cl((2.6-avgMv)/1.2)+0.15*cl(sim.m4t2/0.35)):0,useWin=winR>engR;
- P.speed=sim?{cards:{'Fast mana (0–1 mana)':fast,'Other ramp':slow},avgMv,v:10*Math.max(engR,winR),parts:useWin?[['Combo assembled by turn 3',sim.win3,0.1],['Combo assembled by turn 4',sim.win4,0.18],[`${fast.length} fast mana pieces`,fast.length/12,1],[`Average mana value ${avgMv.toFixed(2)}`,(2.6-avgMv)/1.2,1],['4+ mana on turn 2',sim.m4t2,0.35]]:[[`${sim.name} cast by turn ${sim.curve}`,sim.cmdrOn,0.85],['A 4+ mana follow-up by turn 3',sim.follow3,0.65],['Engine online by turn 5',sim.eng5,0.4],['Combo assembled by turn 4',sim.win4,0.18]],note2:'Free spells (Force of Will, Daze, Pacts) count as 0 mana value.',note:useWin?'Scored as a fast-combo deck (it beats the commander-engine route). From 1,500 simulated games on the play.':'From 1,500 simulated games on the play.'}:{v:0,parts:[],note:'Set a commander to measure speed.'};
+ P.speed=sim?{cards:{'Fast mana (0–1 mana)':fast,'Other ramp':slow},avgMv,v:10*Math.max(engR,winR),parts:useWin?[['Combo assembled by turn 3',sim.win3,0.1],['Combo assembled by turn 4',sim.win4,0.18],[`${fast.length} fast mana pieces`,fast.length/12,1],[`Average mana value ${avgMv.toFixed(2)}`,(2.6-avgMv)/1.2,1],['4+ mana on turn 2',sim.m4t2,0.35]]:[[`${sim.name} cast by turn ${sim.curve}`,sim.cmdrOn,0.85],['A 4+ mana follow-up by turn 3',sim.follow3,0.65],['Engine online by turn 5',sim.eng5,0.4],['Combo assembled by turn 4',sim.win4,0.18]],note2:'Free spells (Force of Will, Daze, Pacts) count as 0 mana value.',note:useWin?`Scored as a fast-combo deck (it beats the commander-engine route). From ${N.toLocaleString()} simulated games on the play.`:`From ${N.toLocaleString()} simulated games on the play.`}:{v:0,parts:[],note:'Set a commander to measure speed.'};
  P.lethality={v:10*cl(0.4*cl(combos.length/6)+0.25*(sim?cl(sim.eng5/0.4):0)+0.15*cl(gc/6)+0.2*(sim?cl(sim.hand6/4):0)),combos,gc:S.gc.map(e=>e.card.name),parts:[[`${combos.length} combo${combos.length===1?'':'s'} (Commander Spellbook, plus commander untap loops)`,combos.length/6,1],['Engine online by turn 5',sim?sim.eng5/0.4:0,1],[`${gc} Game Changer${gc===1?'':'s'}`,gc/6,1],[`${sim?sim.hand6.toFixed(1):0} cards in hand on turn 6`,sim?sim.hand6/4:0,1]].concat(naus?[[`Ad Nauseam: average printed mana value ${allMv.toFixed(2)} with lands, about ${nausCards} cards for ${NAUS_LIFE} life${sim?` · resolved by turn 4 in ${Math.round(sim.naus4*100)}% of games`:''}`,nausCards/25,1]]:[])};
  P.consistency={v:10*cl(0.3*cl(tut.length/9)+0.25*cl((draw.length+cmdDraws)/10)+0.2*cl(ramp.length/14)+0.25*(sim?cl(sim.keep/0.8):0.5)),cards:{Tutors:tut,'Card draw':draw,Ramp:ramp},parts:[[`${tut.length} tutors`,tut.length/9,1],[`${draw.length} card draw${cmdDraws?` + ${cmd.card.name.split(',')[0]} as an engine (counts as ${cmdDraws})`:''}`,(draw.length+cmdDraws)/10,1],[`${ramp.length} ramp`,ramp.length/14,1],[`Keeps 7 or the free mulligan ${sim?Math.round(sim.keep*100):'—'}% of the time`,sim?sim.keep/0.8:0.5,1]]};
  P.interaction={v:10*cl(iSum/22),cards:{'Free':inter.filter(e=>freeSpell(e.card)),'1 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc<=1),'2 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc===2),'3+ mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc>=3)},parts:[[`${inter.length} pieces, weighted (free ×1.5, 1 mana ×1.2, 2 mana ×1, 3+ ×0.6): ${iSum.toFixed(1)} of 22`,iSum/22,1]]};
@@ -273,10 +273,11 @@ async function scoreDeck({tick=null,N=1500,cal=null}={}){
 
 
 /* bracket from Game Changers alone, when the deck has none set */
-function deckBracketGuess(){const gc=deck.cards.filter(e=>(e.section==='main'||e.section==='cmdr')&&e.card&&e.card.gc).length;return gc===0?2:gc<=3?3:4}
+function deckBracketGuess(){const gc=deck.cards.filter(e=>(e.section==='main'||e.section==='cmdr')&&e.card&&(e.card.gc||PBLN.gc.has(ckey(e.card.name)))).length;return gc===0?2:gc<=3?3:4}
 /* Tournament calibration: data/meta-summary.json says where real tournament decks score on the raw
    scale (bands.fringe, .b5, .top). The raw number is stretched so those land on the fixed lines:
    Fringe 8.0, B5 8.6, a top-10% top-cut deck 9.7. Without the file the raw number is used. */
 function calibrate(raw,cal){if(!cal||!(cal.fringe<cal.b5&&cal.b5<cal.top&&cal.top<10))return raw;
  const pts=[[0,0],[cal.fringe,8],[cal.b5,8.6],[cal.top,9.7],[10,10]];
  for(let i=1;i<pts.length;i++)if(raw<=pts[i][0]){const[a,b]=[pts[i-1],pts[i]];return a[1]+(b[1]-a[1])*(raw-a[0])/(b[0]-a[0])}return 10}
+
