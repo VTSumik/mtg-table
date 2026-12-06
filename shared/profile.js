@@ -13,6 +13,7 @@
   var BRK_ICO = '<svg class="pf-brk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/><path d="M9 12.2 12 9.5l3 2.7" stroke-linecap="round"/></svg>';
   var EYE_ICO = '<svg class="pf-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   var HRT_ICO = '<svg class="pf-stat-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+  var STAR_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>';
 
   function cut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -105,7 +106,8 @@
         var dest = d.href || (d.handle && d.id ? 'decks.html?u=' + encodeURIComponent(d.handle) + '&d=' + encodeURIComponent(d.id) : (d.id ? 'decks.html#d=' + encodeURIComponent(d.id) : ''));
         var stats = (d.views != null || d.hearts != null) ? '<span class="pf-stats">' + (d.hearts != null ? '<span title="Hearts">' + HRT_ICO + (+d.hearts || 0) + '</span>' : '') + (d.views != null ? '<span title="Views">' + EYE_ICO + (+d.views || 0) + '</span>' : '') + '</span>' : '';
         var inner = '<div class="pf-deck-art"' + (art ? ' style="background-image:url(\'' + esc(art) + '\')"' : '') + '></div>' +
-          '<div class="pf-deck-top">' + (d.primer ? '<span class="pf-tag">Primer</span>' : '') + '<h3 class="h-card">' + (d.fav ? '<span class="pf-fav">★ </span>' : '') + esc(cut(d.name, LIMIT.title)) + '</h3>' +
+          (d.fav ? '<span class="pf-fav" title="Favourite" aria-label="Favourite">' + STAR_ICO + '</span>' : '') +
+          '<div class="pf-deck-top">' + (d.primer ? '<span class="pf-tag">Primer</span>' : '') + '<h3 class="h-card">' + esc(cut(d.name, LIMIT.title)) + '</h3>' +
           '</div>' +
           '<div class="pf-deck-meta"><span class="pf-pips">' + pips + '</span>' + (brk ? '<span class="pf-brk" title="Bracket ' + brk + '">' + BRK_ICO + brk + '</span>' : '') + stats + '</div>';
         return link(dest, 'card pf-deck', inner, ' data-reveal');
