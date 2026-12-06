@@ -706,6 +706,14 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .mmiss{margin-top:10px}.mmiss summary{cursor:pointer;color:#b99cff;font-size:13.5px}
 .mrow{display:flex;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.mmini{display:grid;grid-template-columns:repeat(7,46px);gap:3px}.mmini img{width:46px;border-radius:3px;display:block}
 .mwhy{display:flex;flex-direction:column;gap:2px;font-size:13px}.mwhy small{color:var(--faint)}.mwhy .btn{align-self:flex-start;margin-top:4px}
+
+/* --- v28: speed test --- */
+.simctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.simgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.simgrid .lbl{margin-bottom:6px}
+.sbar{display:grid;grid-template-columns:96px 1fr 44px;gap:10px;align-items:center;font-size:13px;margin:5px 0}.sbar span{color:var(--mute)}
+.sbar i{height:9px;border-radius:5px;background:rgba(255,255,255,.06);overflow:hidden}.sbar b{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#7b61ff,#a991ff)}
+.sbar.hl b{background:linear-gradient(90deg,#f0a845,#ffd58a)}.sbar em{font:600 13px var(--mono);font-style:normal;text-align:right}
+@media (max-width:900px){.simgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1482,7 +1490,7 @@ function paintTrainer(){const box=$('mtr');if(!box)return;if(!libCards().length)
  const rule=samples.length>=6?fitRule(samples):null,gRule=keeps.length>=6&&keeps.some(k=>k.good)&&keeps.some(k=>!k.good)?fitRule(keeps.map(k=>({f:k.f,keep:k.good}))):null;
  const chip=(ok,t)=>`<span class="mchip ${ok?'y':'n'}">${ok?'✓':'✕'} ${t}</span>`;
  box.innerHTML=`<div class="mhand">${MT.hand.map(c=>`<img alt="${esc(c.name)}" src="${esc(c.img)}" data-card="${esc(c.name)}">`).join('')}</div>
-  <div class="mfacts"><span class="mchip i">${f.src} mana sources · ${f.lands} land${f.lands===1?'':'s'}</span>${chip(f.accel,'dork or fast mana')}${cn?(f.cmdrT1?'<span class="mchip y t1">✓ '+esc(cn.name)+' on turn 1</span>':chip(f.cmdrT2,cn.name+' on turn 2')):''}${chip(f.follow,'4-drop by turn 3')}${!f.follow?chip(f.go,'4-drop or tutor'):''}${chip(f.interact,'interaction')}${rule?`<span class="mchip r">Your rule says: <b>${ruleKeeps(rule,f)?(gRule&&ruleKeeps(gRule,f)?'Good keep':'Keep'):'Mulligan'}</b></span>`:''}</div>
+  <div class="mfacts"><span class="mchip i">${f.src} mana sources · ${f.lands} land${f.lands===1?'':'s'}</span>${chip(f.accel,'dork or fast mana')}${cn?(f.cmdrT1?'<span class="mchip y t1">✓ '+esc(cn.name)+' on turn 1</span>':chip(f.cmdrT2,cn.name+' on turn 2')):''}${chip(f.follow,'4-drop by turn 3')}${!f.follow?chip(f.go,'4-drop or tutor'):''}${chip(f.interact,'interaction')}${(()=>{const o=handOdds(MT.hand,MT.rest,900);return o?`<span class="mchip i" title="From 900 playouts of this exact hand, ${SIM.on==='play'?'on the play':'on the draw'}">Gets there: ${esc(cn?cn.name:'commander')} by T2 <b>${Math.round(o.c2*100)}%</b> · + 4-drop by T3 <b>${Math.round(o.f3*100)}%</b></span>`:''})()}${rule?`<span class="mchip r">Your rule says: <b>${ruleKeeps(rule,f)?(gRule&&ruleKeeps(gRule,f)?'Good keep':'Keep'):'Mulligan'}</b></span>`:''}</div>
   <div class="mbtns"><button class="btn go" data-mv="good">Good keep <kbd>1</kbd></button><button class="btn" data-mv="okay">Okay keep <kbd>2</kbd></button><button class="btn mullb" data-mv="mull">Mulligan <kbd>3</kbd></button><button class="btn ghost" data-mv="skip">Skip</button><span class="sub mcnt">${M.length} answered · ${keeps.length} keeps · ${mulls} mulligans</span></div>
   <div class="mrule">${rule?`<div class="lbl">What your answers say</div><p><b>Keep</b> when the hand has ${ruleWords(rule)}.</p>${gRule?(()=>{const extra=[];if(gRule.t>rule.t)extra.push(`${gRule.t}+ mana sources`);if(gRule.lands>rule.lands)extra.push(`at least ${gRule.lands} lands`);if(gRule.accel&&!rule.accel)extra.push('a dork or fast mana');if(gRule.cmdr&&!rule.cmdr)extra.push(`${cn?cn.name:'your commander'} castable by turn 2`);if(gRule.go&&!rule.go&&!rule.follow)extra.push('a 4+ mana creature or a tutor');if(gRule.follow&&!rule.follow)extra.push('a 4+ mana creature castable by turn 3');return extra.length?`<p><b>Good keep</b> when it also has ${extra.join(', ')}.</p>`:''})():''}<p class="sub">Matches ${rule.agree} of ${samples.length} of your answers · keeps about ${Math.round(rule.rate*100)}% of random hands.${mulls<5?' Judge more hands you would mulligan to sharpen the line.':''}</p>${(()=>{const miss=samples.filter(x=>ruleKeeps(rule,x.f)!==x.keep);if(!miss.length)return'';const lab={good:'Good keep',okay:'Okay keep',mull:'Mulligan'};
    return `<details class="mmiss"><summary>Hands the rule gets wrong (${miss.length})</summary><p class="sub">Look for what these share that the checks above don't see. Remove one if you answered it by mistake.</p>${miss.slice().reverse().map(x=>`<div class="mrow"><div class="mmini">${x.h.map(c=>`<img alt="${esc(c.name)}" title="${esc(c.name)}" src="${esc(c.img)}" data-card="${esc(c.name)}">`).join('')}</div><div class="mwhy"><span>You: <b>${lab[x.v]}</b></span><span>Rule: <b>${x.keep?'Mulligan':'Keep'}</b></span><small>${x.f.src} sources · ${x.f.lands} lands${x.f.accel?' · dork':''}${x.f.cmdrT2?' · Helga t2':''}${x.f.follow?' · 4-drop t3':''}</small><button class="btn sm ghost" data-mdel="${x.ix}">Remove</button></div></div>`).join('')}</details>`})()}`:`<p class="sub">${6-samples.length>0?`${6-samples.length} more answer${6-samples.length>1?'s':''} until a first rule appears.`:''}</p>`}${M.length?`<button class="btn sm ghost" data-mv="reset">Start over</button>`:''}</div>`}
@@ -1491,6 +1499,98 @@ document.addEventListener('click',e=>{const d=e.target.closest('[data-mdel]');if
  if(v!=='skip'&&MT){deck.mull=[...(deck.mull||[]),{h:MT.hand.map(c=>c.name),v}].slice(-400);saveSoon()}MT=null;paintTrainer()});
 document.addEventListener('keydown',e=>{if(!deck||!$('mtr')||e.target.closest?.('input,textarea')||document.querySelector('.ovl.show'))return;const r=$('mtr').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
  const v={'1':'good','2':'okay','3':'mull'}[e.key];if(v){e.preventDefault();e.stopImmediatePropagation();document.querySelector(`[data-mv="${v}"]`)?.click()}},true);
+/* ---------- speed simulator ----------
+   Plays the opening turns many times. It's a goldfish (no opponents): it shuffles, draws seven,
+   mulligans with the rule the trainer learned (London mulligan, first one free), then plays
+   turns 1-4 trying to cast the commander as early as possible and follow up with 4+ mana
+   creatures. It knows lands, fetches, dorks (summoning sick), fast mana (Petal, Moxen, Sol Ring,
+   Jeweled Lotus, Spirit Guides), Gaea's Cradle, and land auras like Utopia Sprawl. It doesn't
+   cast tutors or draw spells yet, so real games can be a bit faster than this. */
+var SIM={on:'play',res:null,running:false};
+function simCard(c){const o=c.oracle||'',fr=front(c);
+ return{c,land:isLand(c),cre:/creature/i.test(fr),cmc:c.cmc||0,cols:c.prod||[],
+  guide:/exile .{0,40}from your hand: add/i.test(o),cmdOnly:/only to cast your commander/i.test(o),
+  petal:/sacrifice[^.]{0,40}: add/i.test(o)&&!/creature/i.test(fr)&&!isLand(c),
+  fetch:isFetch(c),cradle:/for each creature you control/i.test(o)&&isLand(c),
+  aura:/enchant land/i.test(o)&&/additional|adds? an additional/i.test(o),
+  diamond:/discard a land card instead/i.test(o),chrome:/imprint/i.test(o)&&/mox/i.test(c.name),
+  twoMana:/add \{c\}\{c\}/i.test(o)}}
+function simDeck(){const cm=deck.cards.find(e=>e.section==='cmdr'&&e.card)?.card,lib=[];for(const c of libCards())lib.push(simCard(c));
+ if(!cm)return null;const pips=(cm.mc||'').match(/\{([WUBRG])\}/g)?.map(x=>x[1])||[];return{lib,cmdr:{c:cm,cmc:cm.cmc,pips,generic:Math.max(0,cm.cmc-pips.length)}}}
+const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+// keep rule: the learned one, with a dork allowed to stand in for a second land
+function simRule(){const M=deck.mull||[],byName=new Map(libCards().map(c=>[c.name,c]));
+ const samples=M.map(s=>{const h=s.h.map(n=>byName.get(n)).filter(Boolean);return h.length===7?{f:handFacts(h,libCards()),keep:s.v!=='mull'}:null}).filter(Boolean);
+ const r=samples.length>=6?fitRule(samples):{t:3,accel:false,cmdr:true,go:false,follow:false,lands:1};
+ return{r,keep:f=>(!r.follow||f.follow)&&f.src>=r.t&&(!r.accel||f.accel)&&(!r.cmdr||f.cmdrT2)&&(!r.go||f.go)&&(!r.lands||f.lands>=r.lands||(f.lands>=1&&f.accel))}}
+function bottomScore(x,hand){const lands=hand.filter(h=>h.land).length;if(x.land)return lands>3?10:-5;if(x.cols.length&&x.cmc<=2)return-8;if(x.cre&&x.cmc>=4)return x.cmc>6?4:-3;return x.cmc}
+function openHand(D,keep){let lib=shuffle(D.lib.slice()),mull=0;
+ for(;;){const hand=lib.slice(0,7),rest=lib.slice(7),f=handFacts(hand.map(h=>h.c),rest.map(h=>h.c));
+  if(mull>=3||keep(f)||(mull>=1&&f.cmdrT2&&f.src>=3)||(mull>=2&&(f.cmdrT2||f.src>=3))){const bottom=Math.max(0,mull-1),h=hand.slice();for(let k=0;k<bottom;k++){h.sort((a,b)=>bottomScore(b,h)-bottomScore(a,h));rest.push(h.shift())}return{hand:h,lib:rest,mull,f}}
+  mull++;lib=shuffle(D.lib.slice())}}
+// one game from a given hand; returns the turn of each milestone and mana by turn
+function playOut(D,hand,lib,onPlay,turns=4){hand=hand.slice();lib=lib.slice();const bf=[],out={cmdr:0,follow:0,mana:[]};let cmdrOut=false,cmdrSick=true,landDrop;
+ for(let T=1;T<=turns;T++){if(!(onPlay&&T===1)&&lib.length)hand.push(lib.shift());bf.forEach(p=>p.sick=false);if(cmdrOut)cmdrSick=false;landDrop=false;
+  bf.forEach(p=>p.used=false);
+  const need=new Set(cmdrOut?[]:D.cmdr.pips);
+  // play a land: prefer one that brings a colour the commander still needs
+  const lands=hand.filter(h=>h.land);if(lands.length){let best=null,bs=-1;for(const l of lands){let cols=l.cols;if(l.fetch){const t=fetchTarget(l,lib,need);cols=t?t.cols:[]}
+    const sc=cols.filter(x=>need.has(x)).length*3+cols.length+(l.cradle?(bf.filter(p=>p.cre).length>1?2:-2):0);if(sc>bs){bs=sc;best=l}}
+   hand.splice(hand.indexOf(best),1);let L=best;if(best.fetch){const t=fetchTarget(best,lib,need);if(t){lib.splice(lib.indexOf(t),1);L=t}else L=null}
+   if(L)bf.push({...L,sick:false,used:false});landDrop=true}
+  // auras on lands (Utopia Sprawl, Wild Growth): one more mana from that land
+  const srcs=()=>{const s=[];const creN=bf.filter(p=>p.cre).length+(cmdrOut?1:0);
+   for(const p of bf){if(p.used)continue;if(p.land){if(p.cradle){for(let k=0;k<creN;k++)s.push({p,cols:['G']})}else s.push({p,cols:p.cols.length?p.cols:['C']});if(p.aura)s.push({p,cols:['W','U','B','R','G'],aura:1})}
+    else if(p.cols.length&&!(p.cre&&p.sick)){s.push({p,cols:p.cols});if(p.twoMana)s.push({p,cols:['C']})}}
+   for(const h of hand)if(h.guide)s.push({p:h,cols:h.cols.length?h.cols:['G'],hand:1});return s};
+  // free mana first: Petal, Moxen (Diamond discards a land, Chrome Mox exiles a coloured spell), Jeweled Lotus
+  for(const h of hand.slice())if(!h.land&&h.cmc===0&&h.cols.length){if(h.diamond){const dl=hand.find(x=>x.land&&x!==h);if(!dl)continue;hand.splice(hand.indexOf(dl),1)}
+    if(h.chrome){const im=hand.find(x=>!x.land&&x!==h&&x.cmc>0&&!x.cols.length);if(!im)continue;hand.splice(hand.indexOf(im),1)}
+    hand.splice(hand.indexOf(h),1);bf.push({...h,sick:false,used:false})}
+  out.mana[T]=srcs().filter(x=>!x.p.cmdOnly).length+bf.filter(p=>p.cmdOnly&&!p.used).length*3;
+  // commander as soon as it can be paid
+  if(!cmdrOut){const pay=payFor(srcs(),D.cmdr.pips,D.cmdr.generic,true);if(pay){spend(pay,bf,hand);cmdrOut=true;cmdrSick=true;out.cmdr=T}}
+  // then the cheapest mana creatures and rocks, then 4+ creatures (the commander's own mana helps those once it can tap)
+  for(let pass=0;pass<6;pass++){const avail=srcs();let cast=false;
+   const order=hand.filter(h=>!h.land&&!h.guide&&(h.cols.length||(h.cre&&h.cmc>=4))).sort((a,b)=>{const ba=a.cre&&a.cmc>=4,bb=b.cre&&b.cmc>=4;if(cmdrOut&&ba!==bb)return ba?-1:1;return (a.cols.length?0:1)-(b.cols.length?0:1)||a.cmc-b.cmc});
+   for(const h of order){const big=h.cre&&h.cmc>=4,extra=big&&cmdrOut&&!cmdrSick&&!out._tapped?1:0;const pay=payFor(avail,[],Math.max(0,h.cmc-extra),false);
+    if(pay){if(extra)out._tapped=1;spend(pay,bf,hand);hand.splice(hand.indexOf(h),1);bf.push({...h,sick:true,used:false});if(big&&cmdrOut&&!out.follow)out.follow=T;cast=true;break}}
+   if(!cast)break}
+  out._tapped=0}
+ return out}
+function fetchTarget(f,lib,need){const o=f.c.oracle||'',basic=/basic land/i.test(o),types=['Plains','Island','Swamp','Mountain','Forest'].filter(t=>o.includes(t));
+ let best=null,bs=-1;for(const l of lib)if(l.land&&(basic?/basic/i.test(l.c.type):types.some(t=>l.c.type.includes(t)))){const sc=l.cols.filter(x=>need.has(x)).length*3+l.cols.length;if(sc>bs){bs=sc;best=l}}return best}
+// pick sources: each coloured pip needs its own source of that colour, then enough units for the rest
+function payFor(srcs,pips,generic,forCmdr){const pool=srcs.filter(s=>forCmdr||!s.p.cmdOnly);const used=new Set(),take=[];
+ const lotus=forCmdr?pool.filter(s=>s.p.cmdOnly):[];
+ for(const col of pips){let pick=pool.find(s=>!used.has(s)&&!s.p.cmdOnly&&s.cols.includes(col)&&s.cols.length===1)||pool.find(s=>!used.has(s)&&!s.p.cmdOnly&&s.cols.includes(col))||lotus.find(s=>!used.has(s));
+  if(!pick)return null;used.add(pick);take.push(pick)}
+ let need=generic;const lot=lotus.find(s=>used.has(s));if(lot)need=Math.max(0,need-2);
+ for(const s of pool){if(need<=0)break;if(used.has(s))continue;if(s.p.cmdOnly){if(!forCmdr)continue;used.add(s);take.push(s);need-=3;continue}used.add(s);take.push(s);need--}
+ return need<=0?take:null}
+function spend(take,bf,hand){for(const s of take){if(s.hand){const k=hand.indexOf(s.p);if(k>=0)hand.splice(k,1);continue}
+  if(s.aura)continue;s.p.used=true;if(s.p.petal||s.p.cmdOnly){const k=bf.indexOf(s.p);if(k>=0)bf.splice(k,1)}}}
+async function runSim(N=3000){const D=simDeck();if(!D){SIM.res={err:'Set a commander first.'};paintSim();return}
+ SIM.running=true;paintSim();const R=simRule(),onPlay=SIM.on==='play',acc={n:0,mull:[0,0,0,0],cmdr:[0,0,0,0,0],follow:[0,0,0,0,0],mana:[0,0,0,0,0],m4t2:0,m8t4:0};
+ for(let k=0;k<N;k++){const o=openHand(D,R.keep),g=playOut(D,o.hand,o.lib,onPlay);acc.n++;acc.mull[Math.min(3,o.mull)]++;
+  if(g.cmdr)for(let t=g.cmdr;t<=4;t++)acc.cmdr[t]++;if(g.follow)for(let t=g.follow;t<=4;t++)acc.follow[t]++;
+  for(let t=1;t<=4;t++)acc.mana[t]+=g.mana[t]||0;if((g.mana[2]||0)>=4)acc.m4t2++;if((g.mana[4]||0)>=8)acc.m8t4++;
+  if(k%500===499)await sleep(0)}
+ SIM.res={...acc,rule:R.r,on:SIM.on,name:D.cmdr.c.name.split(',')[0]};SIM.running=false;paintSim()}
+// the chance a given hand gets there, for the trainer
+function handOdds(hand,rest,N=1500){const D=simDeck();if(!D)return null;const H=hand.map(simCard),L=rest.map(simCard);let c2=0,f3=0,c3=0;
+ for(let k=0;k<N;k++){const g=playOut(D,H,shuffle(L.slice()),SIM.on==='play',3);if(g.cmdr&&g.cmdr<=2)c2++;if(g.cmdr&&g.cmdr<=3)c3++;if(g.follow&&g.follow<=3)f3++}
+ return{c2:c2/N,c3:c3/N,f3:f3/N}}
+function simSection(){return `<section class="sec" data-sec="speed"><h2>Speed test</h2><p class="sub">Thousands of games of the first four turns, mulliganing with your trainer rule (a dork can stand in for a second land; after a mulligan it settles for Helga on turn 2 with 3 sources, and after two for either). No opponents and no tutors yet, so treat these as a floor.</p><div id="simbox"></div></section>`}
+function paintSim(){const box=$('simbox');if(!box)return;const R=SIM.res,pct=x=>Math.round(x*100)+'%';
+ const bar=(v,lab,hl)=>`<div class="sbar${hl?' hl':''}"><span>${lab}</span><i><b style="width:${Math.round(v*100)}%"></b></i><em>${pct(v)}</em></div>`;
+ const ctl=`<div class="simctl"><div class="seg">${[['play','On the play'],['draw','On the draw']].map(([k,n])=>`<button data-simon="${k}" class="${SIM.on===k?'on':''}">${n}</button>`).join('')}</div><button class="btn sm go" data-simrun>${SIM.running?'Running…':R?'Run again':'Run 3,000 games'}</button>${(deck.mull||[]).length<6?'<span class="sub" style="margin:0">Answer a few hands in the trainer first, or it uses a default rule.</span>':''}</div>`;
+ if(!R||R.err){box.innerHTML=ctl+(R?.err?`<p class="sub">${esc(R.err)}</p>`:'');return}const n=R.n;
+ box.innerHTML=ctl+`<div class="simgrid"><div><div class="lbl">${esc(R.name)} cast by</div>${[1,2,3,4].map(t=>bar(R.cmdr[t]/n,'Turn '+t,t===2)).join('')}</div>
+  <div><div class="lbl">${esc(R.name)} + a 4-drop by</div>${[2,3,4].map(t=>bar(R.follow[t]/n,'Turn '+t,t===3)).join('')}<div class="lbl" style="margin-top:14px">Mana</div>${bar(R.m4t2/n,'4+ on turn 2')}${bar(R.m8t4/n,'8+ on turn 4')}<p class="sub" style="margin:6px 0 0">Average: ${[1,2,3,4].map(t=>`T${t} ${(R.mana[t]/n).toFixed(1)}`).join(' · ')}</p></div>
+  <div><div class="lbl">Mulligans</div>${bar(R.mull[0]/n,'Kept 7')}${bar(R.mull[1]/n,'1 (free)')}${bar(R.mull[2]/n,'2')}${bar(R.mull[3]/n,'3+')}</div></div>
+  <p class="sub" style="margin:10px 0 0">${n.toLocaleString()} games ${R.on==='play'?'on the play (no draw on turn 1)':'on the draw'}.</p>`}
+document.addEventListener('click',e=>{if(!deck)return;const o=e.target.closest('[data-simon]');if(o){SIM.on=o.dataset.simon;SIM.res=null;paintSim();return}if(e.target.closest('[data-simrun]')&&!SIM.running)runSim()});
 /* ---------- page ---------- */
 function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.card.art||'';
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
@@ -1515,7 +1615,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
  ${SHUT.has('decklist')?'':`<div class="bar"><div class="in"><span class="fcnt"><b>${S.total}</b> main deck</span><span class="ft fbr" tabindex="0">${GCMARK}<span>Commander <b>(Bracket ${S.bracket})</b></span><i class="car">▾</i>${bracketTip(S)}</span><span class="fprice" title="TCGplayer market prices via Scryfall">${money(S.main.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0))}</span><span class="ftypes">${footHTML(S)}</span></div></div>`}</section>
  <div class="ana" id="ana">${analysisHTML(S)}
  ${pricesHTML()}<section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
- wire();paintTokens();paintSearch();applyShut();paintBracket();paintTrainer();warmImages();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
+ wire();paintTokens();paintSearch();applyShut();paintBracket();paintTrainer();paintSim();warmImages();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
 function rerenderList(){const st=$('side')?.scrollTop||0;$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML();$('side').scrollTop=st;hydrateSetIcons();upgradeSelects($('side'));fitSide()}
 function change(){const keep=[...document.querySelectorAll('details.more[open]')].map(d=>d.querySelector('summary')?.textContent);saveSoon();const y=scrollY,st=$('side')?.scrollTop||0,ls=$('list')?.scrollTop||0,rs=$('sres')?.scrollTop||0;render();scrollTo(0,y);if($('side'))$('side').scrollTop=st;if($('list'))$('list').scrollTop=ls;if($('sres'))$('sres').scrollTop=rs;document.querySelectorAll('details.more').forEach(d=>{if(keep.includes(d.querySelector('summary')?.textContent))d.setAttribute('open','')})}
 function wire(){
@@ -1754,7 +1854,7 @@ function analysisHTML(S){
  <section class="sec"><h2>Game Changers</h2><p class="sub">Cards on the official Game Changers list.</p>${gc}</section></div>
  <section class="sec"><h2>Colours</h2><p class="sub">How much each colour is asked for, against how many of your mana sources make it.</p>${colour}</section>
  <section class="sec"><h2>Sample hand</h2><p class="sub">Seven random cards from the 99. On average this deck opens with <b class="mono">${(7*S.lands/N).toFixed(1)}</b> lands.</p>
- <div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn sm" data-hand="new">${UI.hand.length?'New hand':'Deal a hand'}</button>${UI.hand.length?'<button class="btn sm" data-hand="draw">Draw a card</button>':''}</div>${hand}</section>${trainerSection()}`}
+ <div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn sm" data-hand="new">${UI.hand.length?'New hand':'Deal a hand'}</button>${UI.hand.length?'<button class="btn sm" data-hand="draw">Draw a card</button>':''}</div>${hand}</section>${trainerSection()}${simSection()}`}
 /* ---------- printings ---------- */
 /* ---------- printings: every printing with prices, regular or foil, filter, cheapest ---------- */
 async function useCheapest(e){try{const r=await sf('/cards/search?unique=prints&q='+enc((e.card.oracle_id?'oracleid:'+e.card.oracle_id:'!"'+e.card.name.split(' // ')[0]+'"')+' game:paper'));let best=null;
