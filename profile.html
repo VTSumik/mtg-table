@@ -9,6 +9,7 @@
 <link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
 <link href="shared/noctem.css" rel="stylesheet">
 <style>
+  html.pf-preview .tt-top{ pointer-events:none; }
   html,body{ margin:0; min-height:100%; }
   .tt-top{ position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:28px; padding:16px max(24px,4vw); background:rgba(5,5,9,.82); backdrop-filter:blur(14px); border-bottom:1px solid rgba(45,45,68,.6); }
   .tt-top .brand{ font:800 13px/1 Inter,sans-serif; letter-spacing:.3em; color:#ede8dc; }
@@ -24,25 +25,35 @@
 <script src="shared/profile.js"></script>
 <script src="shared/account.js"></script>
 <script>
-/* Preview of a Tabletop profile, built from this browser's own decks. When accounts exist, the
-   profile and public decks will come from the Cloudflare Worker instead of localStorage. */
+/* A Tabletop profile, built from this browser's own data for now: the published profile (tt.profile) and
+   the decks marked public. With ?preview=1 it's the profile studio's live preview: it shows whatever the
+   studio sends and links don't navigate. When accounts exist, this loads from the Worker instead. */
 (function(){
   function get(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
-  var decks=get('tt.decks',[]).filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false});
-  var mine=decks.sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).map(function(d){
-    var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card});
-    var ci=[];cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
+  function deckCards(){return get('tt.decks',[]).filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false})
+    .sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).map(function(d){
+    var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card}),ci=[];
+    cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
     return{name:d.name||'Untitled deck',commander:cm.map(function(c){return c.name}).join(' & '),colors:'WUBRG'.split('').filter(function(x){return ci.indexOf(x)>=0}),
-      bracket:d.bracket||0,cards:d.cards.filter(function(e){return e.section==='main'||e.section==='cmdr'}).reduce(function(n,e){return n+(e.qty||1)},0),
-      art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,primer:!!(d.primer&&String(d.primer).trim()),href:'decks.html#d='+encodeURIComponent(d.id)}});
-  var profile=get('tt.profile',null)||{accent:'violet',blocks:[
-    {type:'hero',layout:'left',shape:'round',eyebrow:'Noctem Tabletop · Player',name:'Your name',bio:'A line or two about how you play. This is a preview built from the decks saved in this browser.',tags:[{text:mine.length+' deck'+(mine.length===1?'':'s'),color:'violet'}],buttons:[{label:'Browse decks',href:'decks.html',icon:'style'}]},
-    {type:'heading',title:'Decks',icon:'style',tag:'public'},
-    {type:'decks',show:'all',cols:3},
-    {type:'heading',title:'Ranked',icon:'military_tech',tag:'soon'},
-    {type:'text',center:true,text:'Ladder ranks per format and bracket, seasonal titles and match history will appear here once multiplayer is live.'}]};
-  NoctemProfile.render(document.getElementById('pf'),profile,{decks:mine});
-  document.getElementById('note').textContent='Saved on this device. Public profiles arrive with sign-in.';
+      bracket:d.bracket||0,art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,primer:!!(d.primer&&String(d.primer).trim()),href:'decks.html#d='+encodeURIComponent(d.id)}})}
+  window.TTDeckCards=deckCards;
+  var pf=document.getElementById('pf'),note=document.getElementById('note');
+  function show(data,decks){NoctemProfile.render(pf,data,{decks:decks,local:true})}
+  if(/[?&]preview=1/.test(location.search)){
+    document.documentElement.classList.add('pf-preview');
+    document.querySelector('.tt-top .acct')&&(document.querySelector('.tt-top .acct').style.display='none');note.remove();
+    document.addEventListener('click',function(e){if(e.target.closest('a'))e.preventDefault()},true);
+    addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||e.data.type!=='ne-profile')return;var y=scrollY;show(e.data.data,deckCards());
+      pf.querySelectorAll('[data-reveal]').forEach(function(x){x.classList.add('is-visible')});scrollTo(0,y)});
+    if(parent!==window)parent.postMessage({type:'ne-profile-ready'},location.origin);
+    return}
+  var data=get('tt.profile',null);
+  if(!data||!Array.isArray(data.blocks))data={accent:'violet',blocks:[
+    {type:'hero',layout:'left',shape:'round',eyebrow:'Noctem Tabletop · Player',name:'Your name',bio:'Set up your profile in the studio: photo, bio, bubbles, buttons and which decks to show.',buttons:[{label:'Open the profile studio',href:'profile-edit.html',icon:'tune',style:'main'}]},
+    {type:'heading',title:'Decks',icon:'style',tag:'public'},{type:'decks',show:'all',cols:3},
+    {type:'heading',title:'Ranked',icon:'military_tech',tag:'soon'},{type:'ranked'}]};
+  show(data,deckCards());
+  note.textContent='Saved on this device. Public profiles arrive with sign-in.';
 })();
 </script>
 </body>
