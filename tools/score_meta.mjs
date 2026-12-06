@@ -16,7 +16,10 @@ import zlib from 'node:zlib';
 const RAW = process.env.META_IN || 'data/meta.json';
 const OUT = process.env.META_SUMMARY || 'data/meta-summary.json';
 const SIMS = +(process.env.SIMS || 300);            // games simulated per deck (the page uses 1,500)
-const LIMIT = +(process.env.LIMIT || 0);            // score only the first N decks (testing)
+const LIMIT = +(process.env.LIMIT || 0);            // look at only the first N decks (testing)
+const SAMPLE = +(process.env.SAMPLE || 7000);       // decks to simulate: every top-cut deck plus a fixed random share of the rest
+                                                    // (percentiles from a few thousand decks are as good as from all of them;
+                                                    //  entries, top cuts, wins and card rates still use every deck)
 const CARDS = process.env.CARDS || 'scryfall';
 const COMBOS = process.env.COMBOS || 'https://vtsumik.github.io/mtg-table/engine/combos.json';
 const UA = { 'User-Agent': 'noctem-tabletop-meta/1 (github.com/VTSumik/mtg-table)', Accept: 'application/json' };
@@ -92,10 +95,29 @@ const QS = [0.02, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9];
 
 async function main() {
   const M = await getJSON(RAW), cards = await loadCards(), P = loadPower();
-  try { P.CB = await getJSON(COMBOS); console.log(`combos: ${P.CB.combos?.length ?? 0}`); } catch (e) { console.log('no combo list:', e.message); }
+  let CB = null;
+  try { CB = await getJSON(COMBOS); console.log(`combos: ${CB.combos?.length ?? 0}`); } catch (e) { console.log('no combo list:', e.message); }
+  // Index the combo list by card, so each deck only looks at combos whose pieces it actually has.
+  // The calculator sees exactly the same combos as before, just without walking 100,000+ of them per deck.
+  const cbKey = new Map(), byCard = new Map();
+  if (CB) {
+    CB.cards.forEach((n, i) => cbKey.set(low(n), i));
+    CB.combos.forEach((c, ci) => { const k = c[1][0]; if (!byCard.has(k)) byCard.set(k, []); byCard.get(k).push(ci); });
+  }
+  const combosFor = names => {
+    if (!CB) return null;
+    const have = new Set(); for (const n of names) { const i = cbKey.get(low(n)); if (i != null) have.add(i); }
+    const out = []; for (const i of have) for (const ci of byCard.get(i) || []) { const c = CB.combos[ci]; if (c[1].every(k => have.has(k))) out.push(c); }
+    return { ...CB, combos: out };
+  };
   const missing = new Map(), cm = {}, all = [], cut = [], win = [];
   let scored = 0, nRec = 0, nCut = 0, t0 = Date.now();
   const entries = LIMIT ? M.entries.slice(0, LIMIT) : M.entries;
+  const cutCount = entries.filter(e => { const t = M.events[e[0]][4] || 0; return t > 0 && e[1] <= t; }).length;
+  const rate = Math.min(1, Math.max(0, SAMPLE - cutCount) / Math.max(1, entries.length - cutCount));
+  const pick = i => { let h = Math.imul(i + 1, 2654435761) >>> 0; h = (h ^ (h >>> 15)) >>> 0; h = Math.imul(h, 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return h / 4294967296 < rate; };
+  let nIn = 0;
+  console.log(`${entries.length} decklists · simulating all ${cutCount} top-cut decks and ${Math.round(rate * 100)}% of the rest`);
   for (const [ev, place, w, d, l, leader, ids] of entries) {
     if (w + d + l === 0) continue;                       // no-shows and early drops
     const E = M.events[ev], topCut = E[4] || 0, inCut = topCut > 0 && place <= topCut, won = place === 1;
@@ -108,13 +130,19 @@ async function main() {
       deckCards.push({ qty: 1, section: isHead ? 'cmdr' : 'main', card: c, asked: n });
     }
     if (!seenHead.size) continue;
-    P.deck = { id: 'x', cards: deckCards, bracket: 0 };
-    let r; try { r = await P.scoreDeck({ N: SIMS }); } catch (e) { continue; }
-    scored++; nRec++; if (inCut) nCut++;
-    all.push(r.power); if (inCut) cut.push(r.power); if (won) win.push(r.power);
+    nRec++; if (inCut) nCut++;
     const key = heads.map(n => n.toLowerCase()).sort().join(' / ');
-    const c = cm[key] || (cm[key] = { name: heads.join(' / '), n: 0, cut: 0, win: 0, pw: 0, cutLists: 0, cardN: {} });
-    c.n++; c.pw += r.power;
+    const c = cm[key] || (cm[key] = { name: heads.join(' / '), n: 0, cut: 0, win: 0, pw: 0, pn: 0, cutLists: 0, cardN: {} });
+    c.n++;
+    if (inCut || pick(nIn++)) {
+      P.deck = { id: 'x', cards: deckCards, bracket: 0 };
+      P.CB = combosFor(deckCards.map(e => e.card.name));
+      let r = null; try { r = await P.scoreDeck({ N: SIMS }); } catch (e) { }
+      if (r) {
+        scored++; all.push(r.power); if (inCut) cut.push(r.power); if (won) win.push(r.power); c.pw += r.power; c.pn++;
+        if (scored % 500 === 0) console.log(`${scored} decks scored (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+      }
+    }
     if (inCut) {
       c.cut++; c.cutLists++;
       for (const name of new Set(deckCards.filter(e => e.section === 'main').map(e => front(e.card.name)))) {
@@ -122,13 +150,12 @@ async function main() {
       }
     }
     if (won) c.win++;
-    if (scored % 500 === 0) console.log(`${scored} decks scored (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
   }
   const cmdrs = {};
   for (const [k, c] of Object.entries(cm)) {
     const cardsPct = {};
     if (c.cutLists >= 3) for (const [n, v] of Object.entries(c.cardN)) { const pct = Math.round(100 * v / c.cutLists); if (pct >= 50) cardsPct[n] = pct; }
-    cmdrs[k] = { name: c.name, n: c.n, cut: c.cut, win: c.win, power: +(c.pw / c.n).toFixed(2), cards: cardsPct };
+    cmdrs[k] = { name: c.name, n: c.n, cut: c.cut, win: c.win, power: c.pn ? +(c.pw / c.pn).toFixed(2) : null, cards: cardsPct };
   }
   const pct = a => Object.fromEntries(QS.map(p => ['p' + Math.round(p * 100), q(a, p)]));
   const power = { all: pct(all), cut: pct(cut), win: pct(win) };
