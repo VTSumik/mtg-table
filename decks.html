@@ -690,6 +690,18 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .ms.mnum::after{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;font:700 .82em/1 'Space Grotesk',Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#111;letter-spacing:-.03em}
 /* one font across the bracket chip */
 .chip .fsel,.chip .fsel span{font-family:Manrope,system-ui,sans-serif!important;font-weight:700;font-size:13px;letter-spacing:0}
+
+/* --- v26: bracket check, mulligan trainer --- */
+.pbtier{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}.pbtier b{font:700 40px/1 var(--disp)}.pbtier span:last-child{color:var(--mute);font-size:15px}
+.pbr{border-top:1px solid var(--line);padding:12px 0 4px}.pbh{display:flex;align-items:center;gap:10px}.pbt{font:700 11px var(--mono);color:#1a1205;background:var(--amber);border-radius:5px;padding:2px 6px}
+.pbr .sub{margin:4px 0 6px}.pbc{margin:0;line-height:1.8}.pbl{margin:4px 0 0;padding-left:18px;line-height:1.7}.pbl small{color:var(--mute)}
+.mhand{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:980px}.mhand img{width:100%;border-radius:4.8%/3.4%;display:block;aspect-ratio:488/680;background:#15131f}
+.mfacts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.mchip{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.mchip.y{color:#8fe3a6;border-color:rgba(143,227,166,.35)}.mchip.n{color:#c9a0a0;border-color:rgba(255,120,120,.25)}.mchip.i{color:var(--ink)}.mchip.r{color:var(--amber);border-color:rgba(240,179,90,.45)}
+.mbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mbtns .btn{display:inline-flex;align-items:center;gap:8px}.mbtns kbd{all:unset;font:600 10.5px var(--mono);opacity:.6;border:1px solid currentColor;border-radius:4px;padding:0 4px}
+.mullb{border-color:rgba(255,120,120,.4)!important;color:#ffb0b0!important}.mcnt{margin:0 0 0 auto}
+.mrule{margin-top:14px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}.mrule p{margin:4px 0}
+@media (max-width:760px){.mhand{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1101,7 +1113,7 @@ function recsHTML(){const R=UI.rec||{},slug=R.slug||cmdSlug(),link=slug?`<a href
  ${R.cuts&&R.cuts.length?`<details class="spoil"><summary>EDHREC would cut (${R.cuts.length})</summary><p class="sub">${R.cuts.slice(0,25).map(c=>`<a class="cref" data-card="${esc(c.name)}">${esc(c.name)}</a>`).join(', ')}</p></details>`:''}${lists.map(l=>`<h3 class="rh">${esc(l.h)} <span class="mono">${l.cards.length}</span></h3><div class="${view==='grid'?'rgrid':'rlist'}">${l.cards.map(card).join('')}</div>`).join('')}`}
 
 /* ---------- combos (Commander Spellbook's list, which the site already downloads for games) ---------- */
-let CB=null;const ckey=n=>String(n||'').toLowerCase().split(' // ')[0].trim();
+let CB=null;function ckey(n){return String(n||'').toLowerCase().split(' // ')[0].trim()}
 async function loadCombosDeck(){if(CB)return CB;const r=await fetch('engine/combos.json');if(!r.ok)throw new Error('combo list not found ('+r.status+')');CB=await r.json();return CB}
 async function findCombos(){UI.cmb={loading:true};render();
  try{const d=await loadCombosDeck(),cmdKeys=new Set(deck.cards.filter(e=>e.section==='cmdr'&&e.card).map(e=>ckey(e.card.name))),have=new Set(deck.cards.filter(inPlay).flatMap(e=>e.card?[ckey(e.card.name),ckey(e.card.name.split(' // ')[1]||'')]:[ckey(e.asked)]).filter(Boolean)),maybe=new Set(deck.cards.filter(e=>!inPlay(e)&&e.card).map(e=>ckey(e.card.name)));
@@ -1397,6 +1409,80 @@ async function shareOpen(){let O=$('shr');if(!O){O=document.createElement('div')
   O._png=cv.toDataURL('image/png');$('qrBox').innerHTML=`<img alt="QR code for the share link" src="${O._png}">`;O.querySelector('[data-sdl]').disabled=false;
   if(n>100)$('shNote').textContent='Big deck, dense code: scan it up close on a bright screen.'}
  catch(e){$('qrBox').innerHTML=`<span class="sub">${esc(e.message||'Couldn\'t make the QR code')}. The link still works.</span>`}}
+/* ---------- bracket check: phase.rs's estimator, run in the page ----------
+   Same card lists (phase data/bracket_lists.json) and the same floor rules as
+   phase's crates/engine/src/game/bracket_estimate.rs, so the deck page doesn't
+   have to download the whole engine. It starts at Bracket 2 and only raises:
+     Game Changers 1+ -> 3, 4+ -> 4; mass land denial 1+ -> 4;
+     a two-card infinite combo -> 3; one that can be assembled with 6 mana or less -> 4.
+   Bracket 1 (theme) and 5 (competitive mindset) are only ever declared, never estimated. */
+var PBL={"gc":["Drannith Magistrate","Enlightened Tutor","Farewell","Humility","Serra's Sanctum","Smothering Tithe","Teferi's Protection","Consecrated Sphinx","Cyclonic Rift","Force of Will","Fierce Guardianship","Gifts Ungiven","Intuition","Mystical Tutor","Narset, Parter of Veils","Rhystic Study","Thassa's Oracle","Ad Nauseam","Bolas's Citadel","Braids, Cabal Minion","Demonic Tutor","Imperial Seal","Necropotence","Opposition Agent","Orcish Bowmasters","Tergrid, God of Fright","Vampiric Tutor","Gamble","Jeska's Will","Underworld Breach","Crop Rotation","Biorhythm","Gaea's Cradle","Natural Order","Seedborn Muse","Survival of the Fittest","Worldly Tutor","Aura Shards","Coalition Victory","Grand Arbiter Augustin IV","Notion Thief","Ancient Tomb","Chrome Mox","Field of the Dead","Glacial Chasm","Grim Monolith","Lion's Eye Diamond","Mana Vault","Mishra's Workshop","Mox Diamond","Panoptic Mirror","The One Ring","The Tabernacle at Pendrell Vale"],"mld":["Armageddon","Back to Basics","Blood Moon","Cataclysm","Catastrophe","Contamination","Decree of Annihilation","Hokori, Dust Drinker","Jokulhaups","Magus of the Moon","Obliterate","Overburden","Ravages of War","Rising Waters","Ruination","Stasis","Static Orb","Sunder","Wildfire","Winter Orb"],"et":["Beacon of Tomorrows","Capture of Jingzhou","Final Fortune","Karn's Temporal Sundering","Last Chance","Nexus of Fate","Notorious Throng","Temporal Manipulation","Time Stretch","Time Warp","Walk the Aeons"],"v":"2026-02-09-wotc"};
+var PBLN={gc:new Set(PBL.gc.map(ckey)),mld:new Set(PBL.mld.map(ckey)),et:new Set(PBL.et.map(ckey))};
+async function phaseBracket(){const inDeck=deck.cards.filter(e=>(e.section==='main'||e.section==='cmdr')&&e.card),names=new Set(inDeck.map(e=>ckey(e.card.name))),cmdr=new Set(inDeck.filter(e=>e.section==='cmdr').map(e=>ckey(e.card.name)));
+ const pick=k=>inDeck.filter(e=>PBLN[k].has(ckey(e.card.name))||(k==='gc'&&e.card.gc)).map(e=>e.card.name);
+ const gc=[...new Set(pick('gc'))],mld=pick('mld'),et=pick('et');let two=[],early=[],comboErr=null;
+ try{const d=await loadCombosDeck();for(const c of d.combos){if(c[1].length!==2||c[4].length)continue;const ns=c[1].map(k=>d.cards[k]);
+   if(!ns.every((n,j)=>names.has(ckey(n))&&(!(c[2]&(1<<j))||cmdr.has(ckey(n)))))continue;
+   const m={names:ns,need:c[7],what:c[3].map(i=>d.feats[i]).join(', '),id:c[0]};(c[7]&&c[7]<=6?early:two).push(m)}}catch(e){comboErr=e.message||'combo list unavailable'}
+ const why=[];let tier=2;const up=(t,r)=>{why.push({t,r});if(t>tier)tier=t};
+ if(gc.length>=4)up(4,{k:'Game Changers',n:gc.length,cards:gc,line:'Brackets 4 and 5 allow unlimited Game Changers; Bracket 3 allows up to three.'});
+ else if(gc.length)up(3,{k:'Game Changers',n:gc.length,cards:gc,line:'Brackets 1 and 2 exclude Game Changers; Bracket 3 allows up to three.'});
+ if(mld.length)up(4,{k:'Mass land denial',n:mld.length,cards:mld,line:'Not expected anywhere in Brackets 1–3.'});
+ if(early.length)up(4,{k:'Early two-card combos',n:early.length,combos:early,line:'Bracket 3 allows no two-card infinite combos that can come together cheaply in about the first six turns (6 mana or less).'});
+ if(two.length)up(3,{k:'Two-card combos',n:two.length,combos:two,line:'Brackets 1 and 2 allow no intentional two-card infinite combos.'});
+ if(et.length)why.push({t:2,r:{k:'Extra-turn cards',n:et.length,cards:et,line:'Bracket 1 allows none; Brackets 2–3 allow a few, not chained. No number is published, so this only notes them.'}});
+ return{tier,why,comboErr}}
+function bracketSection(){return `<section class="sec" data-sec="bracketcheck"><h2>Bracket check</h2><p class="sub">The minimum bracket from the official rules, worked out the same way phase.rs does it. It never goes below 2 or above 4: Bracket 1 is about theme and Bracket 5 about competing, which only you can call.</p><div id="pbk"><p class="sub">Checking…</p></div></section>`}
+async function paintBracket(){const box=$('pbk');if(!box)return;const R=await phaseBracket();if(!$('pbk'))return;const S=stats(),dec=deck.bracket||S.bracket;
+ const verdict=dec<R.tier?`<div class="w bad"><b>Declared Bracket ${dec}, but the rules put this deck at Bracket ${R.tier} or higher.</b></div>`:`<div class="w info"><b>Declared Bracket ${dec} fits.</b> The rules put this deck at Bracket ${R.tier} or higher.</div>`;
+ const combo=m=>`<li><a class="cref" data-card="${esc(m.names[0])}" href="https://commanderspellbook.com/combo/${esc(m.id)}/" target="_blank" rel="noopener">${esc(m.names.join(' + '))}</a> <small>${esc(m.what)}${m.need?` · ${m.need} mana to start`:''}</small></li>`;
+ box.innerHTML=`<div class="pbtier"><span class="lbl">Minimum bracket</span><b>${R.tier}</b><span>${BRK[R.tier]}</span></div>${verdict}
+  ${R.why.length?R.why.map(w=>`<div class="pbr"><div class="pbh"><span class="pbt">B${w.t}+</span><b>${esc(w.r.k)}: ${w.r.n}</b></div><p class="sub">${esc(w.r.line)}</p>${w.r.cards?`<p class="pbc">${w.r.cards.map(n=>`<a class="cref" data-card="${esc(n)}">${esc(n)}</a>`).join(' · ')}</p>`:''}${w.r.combos?`<ul class="pbl">${w.r.combos.map(combo).join('')}</ul>`:''}</div>`).join(''):'<p class="sub">Nothing in the list raises the bracket above 2.</p>'}
+  ${R.comboErr?`<p class="sub">Combos weren't checked: ${esc(R.comboErr)}.</p>`:''}<p class="sub" style="margin:10px 0 0">Card lists: phase.rs, WotC update of ${esc(PBL.v.slice(0,10))}. Combos: Commander Spellbook.</p>`}
+
+/* ---------- mulligan trainer ----------
+   You answer Good keep / Okay keep / Mulligan for random opening hands. Each hand is reduced
+   to a few facts (mana sources, fast mana, commander castable by turn 2, a reason to go),
+   and the page finds the simple rule that agrees with the most of your answers. */
+function isFetch(c){return isLand(c)&&!(c.prod||[]).length&&/search your library for/i.test(c.oracle||'')}
+function cmdrNeeds(){const cm=deck.cards.filter(e=>e.section==='cmdr'&&e.card).map(e=>e.card);if(!cm.length)return null;
+ const c=cm.reduce((a,b)=>a.cmc<=b.cmc?a:b),need=new Set((c.mc||'').match(/\{[WUBRG]\}/g)?.map(x=>x[1])||[]);return{mv:c.cmc,need,name:c.name.split(',')[0]}}
+function handFacts(hand,lib){const lands=hand.filter(c=>isLand(c)),accel=hand.filter(c=>!isLand(c)&&(c.prod||[]).length&&c.cmc<=2);
+ const cols=new Set();for(const c of lands){(c.prod||[]).forEach(x=>cols.add(x));
+  if(isFetch(c)){const o=c.oracle||'',basic=/basic land/i.test(o),types=['Plains','Island','Swamp','Mountain','Forest'].filter(t=>o.includes(t));
+   for(const l of lib)if(isLand(l)&&(basic?/basic/i.test(l.type):types.some(t=>l.type.includes(t))))(l.prod||[]).forEach(x=>cols.add(x))}}
+ accel.forEach(c=>(c.prod||[]).forEach(x=>cols.add(x)));
+ const n0=accel.filter(c=>c.cmc===0).length,n1=accel.filter(c=>c.cmc===1).length,n2=accel.filter(c=>c.cmc===2).length,L=lands.length;
+ const t1=Math.min(L,1)+n0,t2=Math.min(L,2)+n0+Math.min(n1,t1)+(t1-Math.min(n1,t1)>=2?Math.min(n2,1):0);
+ const cn=cmdrNeeds(),cmdrT2=!!cn&&t2>=cn.mv&&[...cn.need].every(x=>cols.has(x));
+ const big=hand.some(c=>/creature/i.test(front(c))&&c.cmc>=4),tut=hand.some(c=>rolesOf({card:c}).includes('tutor'));
+ return{src:L+accel.length,lands:L,accel:accel.length>0,cmdrT2,go:big||tut,big,tut,interact:hand.some(c=>{const r=rolesOf({card:c});return r.includes('counter')||r.includes('removal')||r.includes('protect')})}}
+function libCards(){const a=[];for(const e of deck.cards)if(e.section==='main'&&e.card)for(let k=0;k<e.qty;k++)a.push(e.card);return a}
+function dealSeven(){const lib=libCards();for(let k=lib.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[lib[k],lib[j]]=[lib[j],lib[k]]}return{hand:lib.slice(0,7),rest:lib.slice(7)}}
+function ruleKeeps(r,f){return f.src>=r.t&&(!r.accel||f.accel)&&(!r.cmdr||f.cmdrT2)&&(!r.go||f.go)&&(!r.lands||f.lands>=r.lands)}
+function fitRule(samples){let best=null;const rnd=[];for(let k=0;k<600;k++){const{hand,rest}=dealSeven();rnd.push(handFacts(hand,rest))}
+ for(let t=2;t<=7;t++)for(let m=0;m<16;m++)for(const lands of[0,1,2]){const r={t,accel:!!(m&1),cmdr:!!(m&2),go:!!(m&4),lands:(m&8)?lands:0};if(!(m&8)&&lands)continue;
+  const agree=samples.filter(s=>ruleKeeps(r,s.f)===s.keep).length,rate=rnd.filter(f=>ruleKeeps(r,f)).length/rnd.length;
+  if(!best||agree>best.agree||(agree===best.agree&&rate<best.rate))best={...r,agree,rate}}
+ return best}
+function ruleWords(r){const cn=cmdrNeeds(),p=[`${r.t}+ mana sources`];if(r.lands)p.push(`at least ${r.lands} land${r.lands>1?'s':''}`);if(r.accel)p.push('a dork or fast mana');if(r.cmdr)p.push(`${cn?cn.name:'your commander'} castable by turn 2`);if(r.go)p.push('a 4+ mana creature or a tutor');return p.join(', ')}
+function trainerSection(){const M=deck.mull||[],n=M.length;return `<section class="sec" data-sec="mulligan"><h2>Mulligan trainer</h2><p class="sub">Judge opening hands the way you really would. After about 30 answers the page works out the rule behind your keeps, and the deck's speed tests will mulligan the same way.</p><div id="mtr"></div></section>`}
+var MT=null;
+function paintTrainer(){const box=$('mtr');if(!box)return;if(!libCards().length){box.innerHTML='<p class="sub">Add cards to the deck first.</p>';return}
+ if(!MT)MT=dealSeven();const f=handFacts(MT.hand,MT.rest),M=deck.mull||[],cn=cmdrNeeds();
+ const samples=M.map(s=>{const byName=new Map(libCards().map(c=>[c.name,c]));const h=s.h.map(n=>byName.get(n)).filter(Boolean);return h.length===7?{f:handFacts(h,libCards().filter(c=>!s.h.includes(c.name))),keep:s.v!=='mull',good:s.v==='good'}:null}).filter(Boolean);
+ const keeps=samples.filter(x=>x.keep),mulls=samples.length-keeps.length;
+ const rule=samples.length>=6?fitRule(samples):null,gRule=keeps.length>=6&&keeps.some(k=>k.good)&&keeps.some(k=>!k.good)?fitRule(keeps.map(k=>({f:k.f,keep:k.good}))):null;
+ const chip=(ok,t)=>`<span class="mchip ${ok?'y':'n'}">${ok?'✓':'✕'} ${t}</span>`;
+ box.innerHTML=`<div class="mhand">${MT.hand.map(c=>`<img alt="${esc(c.name)}" src="${esc(c.img)}" data-card="${esc(c.name)}">`).join('')}</div>
+  <div class="mfacts"><span class="mchip i">${f.src} mana sources · ${f.lands} land${f.lands===1?'':'s'}</span>${chip(f.accel,'dork or fast mana')}${cn?chip(f.cmdrT2,cn.name+' on turn 2'):''}${chip(f.go,'4-drop or tutor')}${chip(f.interact,'interaction')}${rule?`<span class="mchip r">Your rule says: <b>${ruleKeeps(rule,f)?(gRule&&ruleKeeps(gRule,f)?'Good keep':'Keep'):'Mulligan'}</b></span>`:''}</div>
+  <div class="mbtns"><button class="btn go" data-mv="good">Good keep <kbd>1</kbd></button><button class="btn" data-mv="okay">Okay keep <kbd>2</kbd></button><button class="btn mullb" data-mv="mull">Mulligan <kbd>3</kbd></button><button class="btn ghost" data-mv="skip">Skip</button><span class="sub mcnt">${M.length} answered · ${keeps.length} keeps · ${mulls} mulligans</span></div>
+  <div class="mrule">${rule?`<div class="lbl">What your answers say</div><p><b>Keep</b> when the hand has ${ruleWords(rule)}.</p>${gRule?(()=>{const extra=[];if(gRule.t>rule.t)extra.push(`${gRule.t}+ mana sources`);if(gRule.lands>rule.lands)extra.push(`at least ${gRule.lands} lands`);if(gRule.accel&&!rule.accel)extra.push('a dork or fast mana');if(gRule.cmdr&&!rule.cmdr)extra.push(`${cn?cn.name:'your commander'} castable by turn 2`);if(gRule.go&&!rule.go)extra.push('a 4+ mana creature or a tutor');return extra.length?`<p><b>Good keep</b> when it also has ${extra.join(', ')}.</p>`:''})():''}<p class="sub">Matches ${rule.agree} of ${samples.length} of your answers · keeps about ${Math.round(rule.rate*100)}% of random hands.${mulls<5?' Judge more hands you would mulligan to sharpen the line.':''}</p>`:`<p class="sub">${6-samples.length>0?`${6-samples.length} more answer${6-samples.length>1?'s':''} until a first rule appears.`:''}</p>`}${M.length?`<button class="btn sm ghost" data-mv="reset">Start over</button>`:''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b||!deck)return;const v=b.dataset.mv;
+ if(v==='reset'){if(!confirm('Forget all your mulligan answers for this deck?'))return;deck.mull=[];saveSoon();paintTrainer();return}
+ if(v!=='skip'&&MT){deck.mull=[...(deck.mull||[]),{h:MT.hand.map(c=>c.name),v}].slice(-400);saveSoon()}MT=null;paintTrainer()});
+document.addEventListener('keydown',e=>{if(!deck||!$('mtr')||e.target.closest?.('input,textarea')||document.querySelector('.ovl.show'))return;const r=$('mtr').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+ const v={'1':'good','2':'okay','3':'mull'}[e.key];if(v){e.preventDefault();e.stopImmediatePropagation();document.querySelector(`[data-mv="${v}"]`)?.click()}},true);
 /* ---------- page ---------- */
 function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.card.art||'';
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
@@ -1421,7 +1507,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
  ${SHUT.has('decklist')?'':`<div class="bar"><div class="in"><span class="fcnt"><b>${S.total}</b> main deck</span><span class="ft fbr" tabindex="0">${GCMARK}<span>Commander <b>(Bracket ${S.bracket})</b></span><i class="car">▾</i>${bracketTip(S)}</span><span class="fprice" title="TCGplayer market prices via Scryfall">${money(S.main.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0))}</span><span class="ftypes">${footHTML(S)}</span></div></div>`}</section>
  <div class="ana" id="ana">${analysisHTML(S)}
  ${pricesHTML()}<section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
- wire();paintTokens();paintSearch();applyShut();warmImages();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
+ wire();paintTokens();paintSearch();applyShut();paintBracket();paintTrainer();warmImages();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
 function rerenderList(){const st=$('side')?.scrollTop||0;$('list').innerHTML=listHTML();$('side').innerHTML=sideHTML();$('side').scrollTop=st;hydrateSetIcons();upgradeSelects($('side'));fitSide()}
 function change(){const keep=[...document.querySelectorAll('details.more[open]')].map(d=>d.querySelector('summary')?.textContent);saveSoon();const y=scrollY,st=$('side')?.scrollTop||0,ls=$('list')?.scrollTop||0,rs=$('sres')?.scrollTop||0;render();scrollTo(0,y);if($('side'))$('side').scrollTop=st;if($('list'))$('list').scrollTop=ls;if($('sres'))$('sres').scrollTop=rs;document.querySelectorAll('details.more').forEach(d=>{if(keep.includes(d.querySelector('summary')?.textContent))d.setAttribute('open','')})}
 function wire(){
@@ -1654,13 +1740,13 @@ function analysisHTML(S){
  // sample hand
  const hand=UI.hand.length?`<div class="hand">${UI.hand.map(n=>{const e=deck.cards.find(x=>cardName(x)===n);return e&&e.card?`<img alt="${esc(n)}" src="${esc(e.card.img)}" loading="lazy">`:`<div class="tl"><span class="miss">${esc(n)}</span></div>`}).join('')}</div>`:'';
  const w=warnings(S);
- return `${w.length?`<section class="sec"><h2>Deck check</h2><p class="sub">Things worth a look before you play.</p><div class="warns">${w.map(([k,t])=>`<div class="w ${k}">${t}</div>`).join('')}</div></section>`:''}
+ return `${bracketSection()}${w.length?`<section class="sec"><h2>Deck check</h2><p class="sub">Things worth a look before you play.</p><div class="warns">${w.map(([k,t])=>`<div class="w ${k}">${t}</div>`).join('')}</div></section>`:''}
  <section class="sec"><h2>What the deck does</h2><p class="sub">Odds are for seeing at least one: in your opening hand, by turn 3 on the play, and with one free mulligan. Counts are read from each card's rules text; click a card in the list to fix its roles. Click a box to see just those cards. ${cedh?'cEDH lists vary too much for one typical range, so bracket 5 shows the counts on their own.':'Typical ranges come from public Commander decklists in brackets 1–4.'}</p>${roles}</section>
  <div class="two"><section class="sec"><h2>Mana curve</h2><p class="sub">Spells by mana value, not counting lands.</p>${curve}</section>
  <section class="sec"><h2>Game Changers</h2><p class="sub">Cards on the official Game Changers list.</p>${gc}</section></div>
  <section class="sec"><h2>Colours</h2><p class="sub">How much each colour is asked for, against how many of your mana sources make it.</p>${colour}</section>
  <section class="sec"><h2>Sample hand</h2><p class="sub">Seven random cards from the 99. On average this deck opens with <b class="mono">${(7*S.lands/N).toFixed(1)}</b> lands.</p>
- <div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn sm" data-hand="new">${UI.hand.length?'New hand':'Deal a hand'}</button>${UI.hand.length?'<button class="btn sm" data-hand="draw">Draw a card</button>':''}</div>${hand}</section>`}
+ <div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn sm" data-hand="new">${UI.hand.length?'New hand':'Deal a hand'}</button>${UI.hand.length?'<button class="btn sm" data-hand="draw">Draw a card</button>':''}</div>${hand}</section>${trainerSection()}`}
 /* ---------- printings ---------- */
 /* ---------- printings: every printing with prices, regular or foil, filter, cheapest ---------- */
 async function useCheapest(e){try{const r=await sf('/cards/search?unique=prints&q='+enc((e.card.oracle_id?'oracleid:'+e.card.oracle_id:'!"'+e.card.name.split(' // ')[0]+'"')+' game:paper'));let best=null;
