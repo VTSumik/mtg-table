@@ -49,8 +49,10 @@ function fromPhase(p) {
 async function loadCards() {
   const by = new Map();
   if (CARDS === 'scryfall') {
-    const meta = await getJSON('https://api.scryfall.com/bulk-data/oracle-cards');
-    console.log('downloading Scryfall oracle cards…');
+    const list = await getJSON('https://api.scryfall.com/bulk-data');
+    const meta = (list.data || []).find(b => b.type === 'oracle_cards');
+    if (!meta?.download_uri) throw new Error('Scryfall bulk list had no oracle_cards entry: ' + JSON.stringify(list).slice(0, 300));
+    console.log(`downloading Scryfall oracle cards (${Math.round((meta.size || 0) / 1e6)} MB)…`);
     for (const c of await getJSON(meta.download_uri)) { const s = fromScryfall(c); by.set(c.name.toLowerCase(), s); if (!by.has(low(c.name))) by.set(low(c.name), s); }
   } else {
     for (const p of Object.values(await getJSON(CARDS))) { const s = fromPhase(p); if (!by.has(p.name.toLowerCase())) by.set(p.name.toLowerCase(), s); }
