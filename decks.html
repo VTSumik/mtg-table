@@ -697,11 +697,15 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .pbr .sub{margin:4px 0 6px}.pbc{margin:0;line-height:1.8}.pbl{margin:4px 0 0;padding-left:18px;line-height:1.7}.pbl small{color:var(--mute)}
 .mhand{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:980px}.mhand img{width:100%;border-radius:4.8%/3.4%;display:block;aspect-ratio:488/680;background:#15131f}
 .mfacts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.mchip{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
-.mchip.y{color:#8fe3a6;border-color:rgba(143,227,166,.35)}.mchip.n{color:#c9a0a0;border-color:rgba(255,120,120,.25)}.mchip.i{color:var(--ink)}.mchip.r{color:var(--amber);border-color:rgba(240,179,90,.45)}
+.mchip.y{color:#8fe3a6;border-color:rgba(143,227,166,.35)}.mchip.n{color:#c9a0a0;border-color:rgba(255,120,120,.25)}.mchip.i{color:var(--ink)}.mchip.t1{color:var(--amber);border-color:rgba(240,179,90,.55);background:rgba(240,179,90,.08)}.mchip.r{color:var(--amber);border-color:rgba(240,179,90,.45)}
 .mbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mbtns .btn{display:inline-flex;align-items:center;gap:8px}.mbtns kbd{all:unset;font:600 10.5px var(--mono);opacity:.6;border:1px solid currentColor;border-radius:4px;padding:0 4px}
 .mullb{border-color:rgba(255,120,120,.4)!important;color:#ffb0b0!important}.mcnt{margin:0 0 0 auto}
 .mrule{margin-top:14px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}.mrule p{margin:4px 0}
 @media (max-width:760px){.mhand{grid-template-columns:repeat(4,1fr)}}
+
+.mmiss{margin-top:10px}.mmiss summary{cursor:pointer;color:#b99cff;font-size:13.5px}
+.mrow{display:flex;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.mmini{display:grid;grid-template-columns:repeat(7,46px);gap:3px}.mmini img{width:46px;border-radius:3px;display:block}
+.mwhy{display:flex;flex-direction:column;gap:2px;font-size:13px}.mwhy small{color:var(--faint)}.mwhy .btn{align-self:flex-start;margin-top:4px}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1447,38 +1451,42 @@ async function paintBracket(){const box=$('pbk');if(!box)return;const R=await ph
 function isFetch(c){return isLand(c)&&!(c.prod||[]).length&&/search your library for/i.test(c.oracle||'')}
 function cmdrNeeds(){const cm=deck.cards.filter(e=>e.section==='cmdr'&&e.card).map(e=>e.card);if(!cm.length)return null;
  const c=cm.reduce((a,b)=>a.cmc<=b.cmc?a:b),need=new Set((c.mc||'').match(/\{[WUBRG]\}/g)?.map(x=>x[1])||[]);return{mv:c.cmc,need,name:c.name.split(',')[0]}}
-function handFacts(hand,lib){const lands=hand.filter(c=>isLand(c)),accel=hand.filter(c=>!isLand(c)&&(c.prod||[]).length&&c.cmc<=2);
+function handFacts(hand,lib){const guide=c=>/exile .{0,40}from your hand: add/i.test(c.oracle||''),cmdOnly=c=>/only to cast your commander/i.test(c.oracle||'');
+ const lands=hand.filter(c=>isLand(c)),accel=hand.filter(c=>!isLand(c)&&(c.prod||[]).length&&(c.cmc<=2||guide(c)));
  const cols=new Set();for(const c of lands){(c.prod||[]).forEach(x=>cols.add(x));
   if(isFetch(c)){const o=c.oracle||'',basic=/basic land/i.test(o),types=['Plains','Island','Swamp','Mountain','Forest'].filter(t=>o.includes(t));
    for(const l of lib)if(isLand(l)&&(basic?/basic/i.test(l.type):types.some(t=>l.type.includes(t))))(l.prod||[]).forEach(x=>cols.add(x))}}
  accel.forEach(c=>(c.prod||[]).forEach(x=>cols.add(x)));
- const n0=accel.filter(c=>c.cmc===0).length,n1=accel.filter(c=>c.cmc===1).length,n2=accel.filter(c=>c.cmc===2).length,L=lands.length;
+ const cn0=cmdrNeeds(),lotus=accel.filter(cmdOnly).length,lotusVal=cn0?Math.max(1,cn0.mv-cn0.need.size+1):1;
+ const n0=accel.filter(c=>(c.cmc===0||guide(c))&&!cmdOnly(c)).length+lotus*lotusVal,n1=accel.filter(c=>c.cmc===1&&!guide(c)).length,n2=accel.filter(c=>c.cmc===2&&!guide(c)).length,L=lands.length;
  const t1=Math.min(L,1)+n0,t2=Math.min(L,2)+n0+Math.min(n1,t1)+(t1-Math.min(n1,t1)>=2?Math.min(n2,1):0);
- const cn=cmdrNeeds(),cmdrT2=!!cn&&t2>=cn.mv&&[...cn.need].every(x=>cols.has(x));
+ const cn=cmdrNeeds(),hasCols=[...(cn?.need||[])].every(x=>cols.has(x)),cmdrT1=!!cn&&t1>=cn.mv&&hasCols,cmdrT2=!!cn&&(cmdrT1||t2>=cn.mv&&hasCols);
  const big=hand.some(c=>/creature/i.test(front(c))&&c.cmc>=4),tut=hand.some(c=>rolesOf({card:c}).includes('tutor'));
- return{src:L+accel.length,lands:L,accel:accel.length>0,cmdrT2,go:big||tut,big,tut,interact:hand.some(c=>{const r=rolesOf({card:c});return r.includes('counter')||r.includes('removal')||r.includes('protect')})}}
+ const t3=Math.min(L,3)+accel.filter(c=>!cmdOnly(c)).length+(cmdrT2?1:0),follow=hand.some(c=>/creature/i.test(front(c))&&c.cmc>=4&&c.cmc<=t3);
+ return{follow,t3,cmdrT1,src:L+accel.length,lands:L,accel:accel.length>0,cmdrT2,go:big||tut,big,tut,interact:hand.some(c=>{const r=rolesOf({card:c});return r.includes('counter')||r.includes('removal')||r.includes('protect')})}}
 function libCards(){const a=[];for(const e of deck.cards)if(e.section==='main'&&e.card)for(let k=0;k<e.qty;k++)a.push(e.card);return a}
 function dealSeven(){const lib=libCards();for(let k=lib.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[lib[k],lib[j]]=[lib[j],lib[k]]}return{hand:lib.slice(0,7),rest:lib.slice(7)}}
-function ruleKeeps(r,f){return f.src>=r.t&&(!r.accel||f.accel)&&(!r.cmdr||f.cmdrT2)&&(!r.go||f.go)&&(!r.lands||f.lands>=r.lands)}
+function ruleKeeps(r,f){return (!r.follow||f.follow)&&f.src>=r.t&&(!r.accel||f.accel)&&(!r.cmdr||f.cmdrT2)&&(!r.go||f.go)&&(!r.lands||f.lands>=r.lands)}
 function fitRule(samples){let best=null;const rnd=[];for(let k=0;k<600;k++){const{hand,rest}=dealSeven();rnd.push(handFacts(hand,rest))}
- for(let t=2;t<=7;t++)for(let m=0;m<16;m++)for(const lands of[0,1,2]){const r={t,accel:!!(m&1),cmdr:!!(m&2),go:!!(m&4),lands:(m&8)?lands:0};if(!(m&8)&&lands)continue;
+ for(let t=2;t<=7;t++)for(let m=0;m<32;m++)for(const lands of[0,1,2]){if((m&16)&&(m&4))continue;const r={t,accel:!!(m&1),cmdr:!!(m&2),go:!!(m&4),follow:!!(m&16),lands:(m&8)?lands:0};if(!(m&8)&&lands)continue;
   const agree=samples.filter(s=>ruleKeeps(r,s.f)===s.keep).length,rate=rnd.filter(f=>ruleKeeps(r,f)).length/rnd.length;
   if(!best||agree>best.agree||(agree===best.agree&&rate<best.rate))best={...r,agree,rate}}
  return best}
-function ruleWords(r){const cn=cmdrNeeds(),p=[`${r.t}+ mana sources`];if(r.lands)p.push(`at least ${r.lands} land${r.lands>1?'s':''}`);if(r.accel)p.push('a dork or fast mana');if(r.cmdr)p.push(`${cn?cn.name:'your commander'} castable by turn 2`);if(r.go)p.push('a 4+ mana creature or a tutor');return p.join(', ')}
+function ruleWords(r){const cn=cmdrNeeds(),p=[`${r.t}+ mana sources`];if(r.lands)p.push(`at least ${r.lands} land${r.lands>1?'s':''}`);if(r.accel)p.push('a dork or fast mana');if(r.cmdr)p.push(`${cn?cn.name:'your commander'} castable by turn 2`);if(r.go)p.push('a 4+ mana creature or a tutor');if(r.follow)p.push('a 4+ mana creature castable by turn 3');return p.join(', ')}
 function trainerSection(){const M=deck.mull||[],n=M.length;return `<section class="sec" data-sec="mulligan"><h2>Mulligan trainer</h2><p class="sub">Judge opening hands the way you really would. After about 30 answers the page works out the rule behind your keeps, and the deck's speed tests will mulligan the same way.</p><div id="mtr"></div></section>`}
 var MT=null;
 function paintTrainer(){const box=$('mtr');if(!box)return;if(!libCards().length){box.innerHTML='<p class="sub">Add cards to the deck first.</p>';return}
  if(!MT)MT=dealSeven();const f=handFacts(MT.hand,MT.rest),M=deck.mull||[],cn=cmdrNeeds();
- const samples=M.map(s=>{const byName=new Map(libCards().map(c=>[c.name,c]));const h=s.h.map(n=>byName.get(n)).filter(Boolean);return h.length===7?{f:handFacts(h,libCards().filter(c=>!s.h.includes(c.name))),keep:s.v!=='mull',good:s.v==='good'}:null}).filter(Boolean);
+ const byName=new Map(libCards().map(c=>[c.name,c]));const samples=M.map((s,ix)=>{const h=s.h.map(n=>byName.get(n)).filter(Boolean);return h.length===7?{ix,h,v:s.v,f:handFacts(h,libCards().filter(c=>!s.h.includes(c.name))),keep:s.v!=='mull',good:s.v==='good'}:null}).filter(Boolean);
  const keeps=samples.filter(x=>x.keep),mulls=samples.length-keeps.length;
  const rule=samples.length>=6?fitRule(samples):null,gRule=keeps.length>=6&&keeps.some(k=>k.good)&&keeps.some(k=>!k.good)?fitRule(keeps.map(k=>({f:k.f,keep:k.good}))):null;
  const chip=(ok,t)=>`<span class="mchip ${ok?'y':'n'}">${ok?'✓':'✕'} ${t}</span>`;
  box.innerHTML=`<div class="mhand">${MT.hand.map(c=>`<img alt="${esc(c.name)}" src="${esc(c.img)}" data-card="${esc(c.name)}">`).join('')}</div>
-  <div class="mfacts"><span class="mchip i">${f.src} mana sources · ${f.lands} land${f.lands===1?'':'s'}</span>${chip(f.accel,'dork or fast mana')}${cn?chip(f.cmdrT2,cn.name+' on turn 2'):''}${chip(f.go,'4-drop or tutor')}${chip(f.interact,'interaction')}${rule?`<span class="mchip r">Your rule says: <b>${ruleKeeps(rule,f)?(gRule&&ruleKeeps(gRule,f)?'Good keep':'Keep'):'Mulligan'}</b></span>`:''}</div>
+  <div class="mfacts"><span class="mchip i">${f.src} mana sources · ${f.lands} land${f.lands===1?'':'s'}</span>${chip(f.accel,'dork or fast mana')}${cn?(f.cmdrT1?'<span class="mchip y t1">✓ '+esc(cn.name)+' on turn 1</span>':chip(f.cmdrT2,cn.name+' on turn 2')):''}${chip(f.follow,'4-drop by turn 3')}${!f.follow?chip(f.go,'4-drop or tutor'):''}${chip(f.interact,'interaction')}${rule?`<span class="mchip r">Your rule says: <b>${ruleKeeps(rule,f)?(gRule&&ruleKeeps(gRule,f)?'Good keep':'Keep'):'Mulligan'}</b></span>`:''}</div>
   <div class="mbtns"><button class="btn go" data-mv="good">Good keep <kbd>1</kbd></button><button class="btn" data-mv="okay">Okay keep <kbd>2</kbd></button><button class="btn mullb" data-mv="mull">Mulligan <kbd>3</kbd></button><button class="btn ghost" data-mv="skip">Skip</button><span class="sub mcnt">${M.length} answered · ${keeps.length} keeps · ${mulls} mulligans</span></div>
-  <div class="mrule">${rule?`<div class="lbl">What your answers say</div><p><b>Keep</b> when the hand has ${ruleWords(rule)}.</p>${gRule?(()=>{const extra=[];if(gRule.t>rule.t)extra.push(`${gRule.t}+ mana sources`);if(gRule.lands>rule.lands)extra.push(`at least ${gRule.lands} lands`);if(gRule.accel&&!rule.accel)extra.push('a dork or fast mana');if(gRule.cmdr&&!rule.cmdr)extra.push(`${cn?cn.name:'your commander'} castable by turn 2`);if(gRule.go&&!rule.go)extra.push('a 4+ mana creature or a tutor');return extra.length?`<p><b>Good keep</b> when it also has ${extra.join(', ')}.</p>`:''})():''}<p class="sub">Matches ${rule.agree} of ${samples.length} of your answers · keeps about ${Math.round(rule.rate*100)}% of random hands.${mulls<5?' Judge more hands you would mulligan to sharpen the line.':''}</p>`:`<p class="sub">${6-samples.length>0?`${6-samples.length} more answer${6-samples.length>1?'s':''} until a first rule appears.`:''}</p>`}${M.length?`<button class="btn sm ghost" data-mv="reset">Start over</button>`:''}</div>`}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b||!deck)return;const v=b.dataset.mv;
+  <div class="mrule">${rule?`<div class="lbl">What your answers say</div><p><b>Keep</b> when the hand has ${ruleWords(rule)}.</p>${gRule?(()=>{const extra=[];if(gRule.t>rule.t)extra.push(`${gRule.t}+ mana sources`);if(gRule.lands>rule.lands)extra.push(`at least ${gRule.lands} lands`);if(gRule.accel&&!rule.accel)extra.push('a dork or fast mana');if(gRule.cmdr&&!rule.cmdr)extra.push(`${cn?cn.name:'your commander'} castable by turn 2`);if(gRule.go&&!rule.go&&!rule.follow)extra.push('a 4+ mana creature or a tutor');if(gRule.follow&&!rule.follow)extra.push('a 4+ mana creature castable by turn 3');return extra.length?`<p><b>Good keep</b> when it also has ${extra.join(', ')}.</p>`:''})():''}<p class="sub">Matches ${rule.agree} of ${samples.length} of your answers · keeps about ${Math.round(rule.rate*100)}% of random hands.${mulls<5?' Judge more hands you would mulligan to sharpen the line.':''}</p>${(()=>{const miss=samples.filter(x=>ruleKeeps(rule,x.f)!==x.keep);if(!miss.length)return'';const lab={good:'Good keep',okay:'Okay keep',mull:'Mulligan'};
+   return `<details class="mmiss"><summary>Hands the rule gets wrong (${miss.length})</summary><p class="sub">Look for what these share that the checks above don't see. Remove one if you answered it by mistake.</p>${miss.slice().reverse().map(x=>`<div class="mrow"><div class="mmini">${x.h.map(c=>`<img alt="${esc(c.name)}" title="${esc(c.name)}" src="${esc(c.img)}" data-card="${esc(c.name)}">`).join('')}</div><div class="mwhy"><span>You: <b>${lab[x.v]}</b></span><span>Rule: <b>${x.keep?'Mulligan':'Keep'}</b></span><small>${x.f.src} sources · ${x.f.lands} lands${x.f.accel?' · dork':''}${x.f.cmdrT2?' · Helga t2':''}${x.f.follow?' · 4-drop t3':''}</small><button class="btn sm ghost" data-mdel="${x.ix}">Remove</button></div></div>`).join('')}</details>`})()}`:`<p class="sub">${6-samples.length>0?`${6-samples.length} more answer${6-samples.length>1?'s':''} until a first rule appears.`:''}</p>`}${M.length?`<button class="btn sm ghost" data-mv="reset">Start over</button>`:''}</div>`}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-mdel]');if(d&&deck){const open=!!document.querySelector('.mmiss[open]');deck.mull=(deck.mull||[]).filter((_,k)=>k!==+d.dataset.mdel);saveSoon();paintTrainer();if(open)document.querySelector('.mmiss')?.setAttribute('open','');return}const b=e.target.closest('[data-mv]');if(!b||!deck)return;const v=b.dataset.mv;
  if(v==='reset'){if(!confirm('Forget all your mulligan answers for this deck?'))return;deck.mull=[];saveSoon();paintTrainer();return}
  if(v!=='skip'&&MT){deck.mull=[...(deck.mull||[]),{h:MT.hand.map(c=>c.name),v}].slice(-400);saveSoon()}MT=null;paintTrainer()});
 document.addEventListener('keydown',e=>{if(!deck||!$('mtr')||e.target.closest?.('input,textarea')||document.querySelector('.ovl.show'))return;const r=$('mtr').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
