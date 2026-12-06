@@ -682,6 +682,14 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
  background:linear-gradient(180deg,#f7f1e3 0%,#e4dac3 55%,#cfc3a6 100%);
  border:2px solid var(--ptc,#8b8270);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 3px rgba(0,0,0,.18),0 0 0 2px rgba(0,0,0,.55),0 4px 12px rgba(0,0,0,.45)}
 .ptbox.loy{border-radius:50% 50% 45% 45%/40% 40% 60% 60%;min-width:52px;height:44px;background:linear-gradient(180deg,#3a3a3a,#141414);color:#fff;border-color:#9a9a9a}
+
+/* --- v25 --- */
+.ms.mnum{position:relative}
+.ms.mnum::before{color:transparent!important}
+.ms.mnum.mn2::after{font-size:.66em;letter-spacing:-.06em}
+.ms.mnum::after{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;font:700 .82em/1 'Space Grotesk',Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#111;letter-spacing:-.03em}
+/* one font across the bracket chip */
+.chip .fsel,.chip .fsel span{font-family:Manrope,system-ui,sans-serif!important;font-weight:700;font-size:13px;letter-spacing:0}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -773,7 +781,10 @@ const front=c=>c.type.split('//')[0];
 const isLand=c=>/land/i.test(front(c));
 const GROUPS=[['Creatures',/creature/i],['Planeswalkers',/planeswalker/i],['Battles',/battle/i],['Instants',/instant/i],['Sorceries',/sorcery/i],['Artifacts',/artifact/i],['Enchantments',/enchantment/i],['Lands',/land/i]];
 const typeOf=e=>{if(!e.card)return'Not found';const t=front(e.card);if(/creature/i.test(t))return'Creatures';if(/land/i.test(t))return'Lands';for(const[g,r]of GROUPS)if(r.test(t))return g;return'Other'};
-function manaHTML(mc){if(!mc)return'';return mc.split(' // ')[0].replace(/\{([^}]+)\}/g,(m,s)=>{let k=s.toLowerCase().replace('/','');k={t:'tap',q:'untap',e:'e',chaos:'chaos',pw:'planeswalker'}[k]||k;return `<i class="ms ms-${esc(k)} ms-cost" title="{${esc(s)}}" aria-label="{${esc(s)}}"></i>`})}
+function manaHTML(mc){if(!mc)return'';return mc.split(' // ')[0].replace(/\{([^}]+)\}/g,(m,s)=>{let k=s.toLowerCase().replace('/','');k={t:'tap',q:'untap',e:'e',chaos:'chaos',pw:'planeswalker'}[k]||k;
+  // numbers and X/Y/Z are drawn here so the character sits exactly in the middle of the circle
+  if(/^(\d{1,2}|x|y|z)$/.test(k))return `<i class="ms ms-c ms-cost mnum${s.length>1&&/\d\d/.test(s)?' mn2':''}" data-n="${esc(s.toUpperCase())}" title="{${esc(s)}}" aria-label="{${esc(s)}}"></i>`;
+  return `<i class="ms ms-${esc(k)} ms-cost" title="{${esc(s)}}" aria-label="{${esc(s)}}"></i>`})}
 const COL={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'};
 /* Roles, read from the card's rules text. It's a best guess like any deck site's,
    so every card's roles can be switched on and off by hand (stored as e.roles). */
