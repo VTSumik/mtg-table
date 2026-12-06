@@ -1535,7 +1535,8 @@ function simCard(c){const o=c.oracle||'',fr=front(c),n=c.name||'';
   diamond:/discard a land card instead/i.test(o),chrome:/imprint/i.test(o)&&/mox/i.test(n),
   twoMana:/add \{c\}\{c\}/i.test(o),
   alarm:/whenever a creature enters.{0,40}untap all creatures/i.test(o),
-  chakram:/second spell each turn/i.test(o)&&/untap/i.test(o),
+  chakram:/whenever you cast (a|your second) spell.{0,30}untap target creature/i.test(o),chakEvery:/whenever you cast a spell during your turn/i.test(o),
+  bouncer:/(return (up to one )?target (nonland )?(spell or )?permanent( you control)? to its owner's hand|return a nonland permanent you control to its owner's hand)/i.test(o),
   minamo:/untap target legendary permanent/i.test(o),
   kinnan:/tap a nonland permanent for mana, add one additional/i.test(o),
   tutH:/search your library for an? (green )?creature card/i.test(o)&&/(into your hand|on top)/i.test(o)&&!/onto the battlefield/i.test(o),
@@ -1584,13 +1585,13 @@ function playOut(D,hand,lib,onPlay,turns=6){hand=hand.slice();lib=lib.slice();co
   // Helga's own mana: power (+1 with Kinnan), only for creature spells with mana value 4+
   const tapHelga=()=>{if(!C.helga||!H.out||H.sick||H.used)return false;H.used=true;const m=H.power+kinnan();pool+=m;made+=m;return true};
   const untapAfter=(enteredCreature)=>{if(enteredCreature&&has('alarm')){H.used=false;bf.forEach(p=>{if(p.cre)p.used=false})}
-   if(spells===2&&has('chakram'))H.used=false};
+   if(bf.some(p=>p.chakEvery)||(spells===2&&has('chakram')))H.used=false};
   const minamo=()=>{const m=bf.find(p=>p.minamo&&!p.used);if(!m||!H.out||!H.used)return false;if(!payNow(['U'],0,false))return false;m.used=true;H.used=false;return true};
   const enter=(h,cast)=>{bf.push({...h,sick:true,used:false});if(cast)spells++;
    if(h.untapLands){let n=h.untapLands;for(const p of bf)if(n>0&&p.land&&p.used){p.used=false;n--}}
    if(h.cre&&h.cmc>=4&&cast&&H.out&&C.grows){H.power++;draw();bigs++;if(!out.follow)out.follow=T}
    untapAfter(h.cre);checkCombo()};
-  const checkCombo=()=>{if(out.combo)return;const on=new Set(bf.map(p=>ckey(p.name)));if(H.out)on.add(ckey(C.c.name));if(D.combos.some(c=>c.every(n=>on.has(n))))out.combo=T};
+  const checkCombo=()=>{if(out.combo)return;if(C.helga&&H.out&&(has('alarm')||bf.some(p=>p.chakEvery))&&[...bf,...hand].some(x=>x.bouncer&&x.cre&&x.cmc>=4&&x.cmc<=H.power+kinnan())){out.combo=T;return}const on=new Set(bf.map(p=>ckey(p.name)));if(H.out)on.add(ckey(C.c.name));if(D.combos.some(c=>c.every(n=>on.has(n))))out.combo=T};
   out.mana[T]=units()+bf.filter(p=>p.cmdOnly&&!p.used).length*3;
   if(!H.out){if(payNow(C.pips,C.generic,true)){H.out=true;H.sick=true;spells++;out.cmdr=T;untapAfter(true);checkCombo()}}
   // main loop: cast what helps most, use tutors when there's nothing good to cast
@@ -1681,13 +1682,15 @@ async function powerCalc(){const key=deck.id+':'+deck.at;if(PWR.run||PWR.key===k
   sim={curve,cmdrOn:a.cmdr[curve]/a.n,follow3:a.follow[3]/a.n,eng4:a.big[4]/a.n,eng5:a.big[5]/a.n,m4t2:a.m4t2/a.n,keep:a.keep/a.n,hand6:a.hand6/a.n,name:D.cmdr.c.name.split(',')[0]}}
  // combos fully in the deck
  const combos=[];if(CB)for(const c of CB.combos){const ns=c[1].map(k=>CB.cards[k]);if(ns.length<=4&&ns.every(n=>names.has(ckey(n))))combos.push(ns)}
+ if(D&&D.cmdr.helga){const L=D.lib,unt=L.filter(x=>x.alarm||x.chakEvery),bnc=L.filter(x=>x.bouncer&&x.cre&&x.cmc>=4);
+  for(const u of unt)for(const b of bnc)combos.push([D.cmdr.c.name,u.name,b.name+` (power ${b.cmc}+)`])}
  const S=stats(),gc=S.gc.length;
  const tut=role('tutor'),draw=role('draw'),ramp=role('ramp'),cmd=inD.find(e=>e.section==='cmdr'),cmdDraws=cmd&&/(you )?draws? (a|two|three|x) cards?/i.test(cmd.card.oracle||'')?4:0;
  const inter=lib.filter(e=>{const r=rolesOf(e);return r.includes('counter')||r.includes('removal')||r.includes('protect')||r.includes('wipe')||staxCard(e.card)});
  const iw=e=>freeSpell(e.card)?1.5:e.card.cmc<=1?1.2:e.card.cmc<=2?1:0.6,iSum=inter.reduce((x,e)=>x+iw(e),0);
  const P={};
  P.speed=sim?{v:10*cl(0.4*cl(sim.cmdrOn/0.85)+0.3*cl(sim.follow3/0.65)+0.3*cl(sim.eng5/0.4)),parts:[[`${sim.name} cast by turn ${sim.curve}`,sim.cmdrOn,0.85],['A 4+ mana follow-up by turn 3',sim.follow3,0.65],['Engine online by turn 5',sim.eng5,0.4]],note:'From 1,500 simulated games on the play. Each part is measured against what a fast cEDH list does (the target on the right).'}:{v:0,parts:[],note:'Set a commander to measure speed.'};
- P.lethality={v:10*cl(0.4*cl(combos.length/6)+0.25*(sim?cl(sim.eng5/0.4):0)+0.15*cl(gc/6)+0.2*(sim?cl(sim.hand6/4):0)),combos,gc:S.gc.map(e=>e.card.name),parts:[[`${combos.length} combo${combos.length===1?'':'s'} from Commander Spellbook`,combos.length/6,1],['Engine online by turn 5',sim?sim.eng5/0.4:0,1],[`${gc} Game Changer${gc===1?'':'s'}`,gc/6,1],[`${sim?sim.hand6.toFixed(1):0} cards in hand on turn 6`,sim?sim.hand6/4:0,1]]};
+ P.lethality={v:10*cl(0.4*cl(combos.length/6)+0.25*(sim?cl(sim.eng5/0.4):0)+0.15*cl(gc/6)+0.2*(sim?cl(sim.hand6/4):0)),combos,gc:S.gc.map(e=>e.card.name),parts:[[`${combos.length} combo${combos.length===1?'':'s'} (Commander Spellbook, plus commander untap loops)`,combos.length/6,1],['Engine online by turn 5',sim?sim.eng5/0.4:0,1],[`${gc} Game Changer${gc===1?'':'s'}`,gc/6,1],[`${sim?sim.hand6.toFixed(1):0} cards in hand on turn 6`,sim?sim.hand6/4:0,1]]};
  P.consistency={v:10*cl(0.3*cl(tut.length/9)+0.25*cl((draw.length+cmdDraws)/10)+0.2*cl(ramp.length/14)+0.25*(sim?cl(sim.keep/0.8):0.5)),cards:{Tutors:tut,'Card draw':draw,Ramp:ramp},parts:[[`${tut.length} tutors`,tut.length/9,1],[`${draw.length} card draw${cmdDraws?` + ${cmd.card.name.split(',')[0]} as an engine (counts as ${cmdDraws})`:''}`,(draw.length+cmdDraws)/10,1],[`${ramp.length} ramp`,ramp.length/14,1],[`Keeps 7 or the free mulligan ${sim?Math.round(sim.keep*100):'—'}% of the time`,sim?sim.keep/0.8:0.5,1]]};
  P.interaction={v:10*cl(iSum/16),cards:{'Free':inter.filter(e=>freeSpell(e.card)),'1 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc<=1),'2 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc===2),'3+ mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc>=3)},parts:[[`${inter.length} pieces, weighted (free ×1.5, 1 mana ×1.2, 2 mana ×1, 3+ ×0.6): ${iSum.toFixed(1)}`,iSum/16,1]]};
  const power=0.35*P.speed.v+0.25*P.lethality.v+0.2*P.consistency.v+0.2*P.interaction.v;
