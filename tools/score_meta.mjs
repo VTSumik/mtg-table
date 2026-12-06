@@ -1,10 +1,21 @@
+// Scores every tournament decklist in data/meta.json with the deck page's own calculator
+// (tools/power.js) and writes data/meta-summary.json, the small file the deck page loads:
+//   cmdrs:  per commander pairing — entries, top cuts, wins, average power, and how often each
+//           card shows up in its top-cut lists (percent)
+//   power:  where the field, top-cut decks and winners land on the power scale (percentiles)
+//   bands:  the B5 line taken from those percentiles
+// Runs on GitHub Actions after tools/fetch_meta.py. Data provided by TopDeck.gg.
+//
+// Card text: Scryfall's oracle-cards bulk file (CARDS=scryfall, the default; it's downloaded),
+// or phase's card-data.json (CARDS=/path/to/card-data.json) for offline testing.
+// Combos: engine/combos.json from the live site (COMBOS=url or path).
 import fs from 'node:fs';
 import vm from 'node:vm';
 
 const RAW = process.env.META_IN || 'data/meta.json';
 const OUT = process.env.META_SUMMARY || 'data/meta-summary.json';
-const SIMS = +(process.env.SIMS || 300);       
-const LIMIT = +(process.env.LIMIT || 0);
+const SIMS = +(process.env.SIMS || 300);            // games simulated per deck (the page uses 1,500)
+const LIMIT = +(process.env.LIMIT || 0);            // score only the first N decks (testing)
 const CARDS = process.env.CARDS || 'scryfall';
 const COMBOS = process.env.COMBOS || 'https://vtsumik.github.io/mtg-table/engine/combos.json';
 const UA = { 'User-Agent': 'noctem-tabletop-meta/1 (github.com/VTSumik/mtg-table)', Accept: 'application/json' };
@@ -17,6 +28,7 @@ async function getJSON(src) {
   return JSON.parse(fs.readFileSync(src, 'utf8'));
 }
 
+// ---- card text, in the shape the deck page stores (see slim() in decks.html) ----
 function fromScryfall(c) {
   const f = c.card_faces || [];
   return { name: c.name, mc: c.mana_cost ?? f.map(x => x.mana_cost || '').filter(Boolean).join(' // '), prod: c.produced_mana || [],
@@ -46,6 +58,7 @@ async function loadCards() {
   return by;
 }
 
+// ---- the deck page's calculator, unchanged ----
 function loadPower() {
   const ctx = vm.createContext({ console, setTimeout });
   vm.runInContext('var deck=null,CB=null;\n' + fs.readFileSync(new URL('./power.js', import.meta.url), 'utf8'), ctx);
@@ -62,7 +75,7 @@ async function main() {
   let scored = 0, nRec = 0, nCut = 0, t0 = Date.now();
   const entries = LIMIT ? M.entries.slice(0, LIMIT) : M.entries;
   for (const [ev, place, w, d, l, leader, ids] of entries) {
-    if (w + d + l === 0) continue;              
+    if (w + d + l === 0) continue;                       // no-shows and early drops
     const E = M.events[ev], topCut = E[4] || 0, inCut = topCut > 0 && place <= topCut, won = place === 1;
     const heads = String(leader).split(' / ').map(front), headSet = new Set(heads.map(n => n.toLowerCase()));
     const deckCards = [], seenHead = new Set();
@@ -91,7 +104,8 @@ async function main() {
   }
   const pct = a => Object.fromEntries(QS.map(p => ['p' + Math.round(p * 100), q(a, p)]));
   const power = { all: pct(all), cut: pct(cut), win: pct(win) };
-
+  // The page rescales its power number so these land on its fixed lines: 9 in 10 tournament decks
+  // count as B5 (8.6+), the weakest 2% mark where Fringe starts (8.0), and a top-10% top-cut deck sits at 9.7.
   const bands = { fringe: power.all.p2, b5: power.all.p10, top: power.cut.p90 };
   const out = { v: 1, source: 'TopDeck.gg', updated: (M.built || Date.now() / 1000) * 1000, days: M.days, minPlayers: M.minPlayers,
     events: M.events.length, decks: scored, sims: SIMS, cutRate: nRec ? +(nCut / nRec).toFixed(4) : 0, power, bands, cmdrs };
