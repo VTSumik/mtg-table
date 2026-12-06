@@ -103,7 +103,9 @@
 .noctem .pf-stats span{ display:inline-flex; align-items:center; gap:4px; line-height:1; }
 .noctem .pf-stat-ico{ display:block; width:13px; height:13px; flex:none; opacity:.85; }
 .noctem .pf-pips{ display:inline-flex; align-items:center; gap:4px; height:22px; } .noctem .pf-pips .ms-cost{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; font-size:15px; line-height:1; box-shadow:0 1px 3px rgba(0,0,0,.6); }
-.noctem .pf-fav{ color:var(--nx-amber); }
+.noctem .pf-fav{ position:absolute; z-index:2; top:12px; right:12px; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:rgba(14,12,23,.6); backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,.14); color:#ffc44d; }
+.noctem .pf-fav svg{ width:16px; height:16px; display:block; }
+.noctem .pf-deck-top{ padding-right:42px; }
 .noctem .pf-tag{ display:inline-block; margin-bottom:6px; padding:3px 9px; border-radius:6px; background:linear-gradient(180deg,#8a2bff,#7000ff); color:#fff; font:700 10.5px/1.2 Inter,sans-serif; letter-spacing:.04em; box-shadow:0 2px 10px rgba(112,0,255,.45); }
 
 @media (max-width:1023px){ .noctem .g3, .noctem .g4{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
