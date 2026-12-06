@@ -58,9 +58,16 @@ async function loadCards() {
   if (CARDS === 'scryfall') {
     const list = await getJSON('https://api.scryfall.com/bulk-data');
     const meta = (list.data || []).find(b => b.type === 'oracle_cards');
-    if (!meta?.download_uri) throw new Error('Scryfall bulk list had no oracle_cards entry: ' + JSON.stringify(list).slice(0, 300));
-    console.log(`downloading Scryfall oracle cards (${Math.round((meta.size || 0) / 1e6)} MB) from ${meta.download_uri}…`);
-    const cards = await getJSON(meta.download_uri);
+    if (!meta) throw new Error('Scryfall bulk list had no oracle_cards entry: ' + JSON.stringify(list).slice(0, 300));
+    // where the file lives: download_uri, or any link in the entry that points at a .json file,
+    // or the entry's own page, or its ?format=file shortcut (which may arrive gzipped; getJSON unzips it)
+    const fileLink = o => o && (o.download_uri || Object.values(o).find(v => typeof v === 'string' && /^https?:.*\.json(\.gz)?(\?|$)/.test(v)));
+    let url = fileLink(meta);
+    if (!url && meta.uri) { try { url = fileLink(await getJSON(meta.uri)); } catch (e) { console.log('bulk entry lookup failed:', e.message); } }
+    if (!url) url = (meta.uri || 'https://api.scryfall.com/bulk-data/oracle-cards') + '?format=file';
+    console.log(`oracle_cards entry fields: ${Object.keys(meta).join(', ')}`);
+    console.log(`downloading Scryfall oracle cards (${Math.round((meta.size || 0) / 1e6)} MB) from ${url}…`);
+    const cards = await getJSON(url);
     if (!Array.isArray(cards)) throw new Error('Unexpected Scryfall bulk payload: ' + JSON.stringify(cards).slice(0, 300));
     console.log(`${cards.length} cards loaded`);
     for (const c of cards) { const s = fromScryfall(c); by.set(c.name.toLowerCase(), s); if (!by.has(low(c.name))) by.set(low(c.name), s); }
