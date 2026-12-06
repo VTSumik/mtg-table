@@ -10,6 +10,9 @@
   var MANA = { W: '#f3ecd0', U: '#7fb3f0', B: '#a99bb5', R: '#f08a6c', G: '#7fcf8f', C: '#cfc8d8' };
   var LIMIT = { blocks: 40, items: 12, chips: 10, buttons: 4, short: 80, title: 120, text: 2400, url: 500, decks: 24 };
   var GH = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>';
+  var BRK_ICO = '<svg class="pf-brk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/><path d="M9 12.2 12 9.5l3 2.7" stroke-linecap="round"/></svg>';
+  var EYE_ICO = '<svg class="pf-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var HRT_ICO = '<svg class="pf-stat-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
 
   function cut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -98,11 +101,14 @@
       if (!ds.length) return '';
       var cards = ds.map(function (d) {
         var art = src(d.art), pips = list(d.colors, 5).filter(function (c) { return /^[WUBRGC]$/.test(c); }).map(function (c) { return '<i class="ms ms-' + c.toLowerCase() + ' ms-cost" aria-label="' + c + '"></i>'; }).join('');
+        var brk = +d.bracket || 0;
+        var dest = d.href || (d.handle && d.id ? 'decks.html?u=' + encodeURIComponent(d.handle) + '&d=' + encodeURIComponent(d.id) : (d.id ? 'decks.html#d=' + encodeURIComponent(d.id) : ''));
+        var stats = (d.views != null || d.hearts != null) ? '<span class="pf-stats">' + (d.hearts != null ? '<span title="Hearts">' + HRT_ICO + (+d.hearts || 0) + '</span>' : '') + (d.views != null ? '<span title="Views">' + EYE_ICO + (+d.views || 0) + '</span>' : '') + '</span>' : '';
         var inner = '<div class="pf-deck-art"' + (art ? ' style="background-image:url(\'' + esc(art) + '\')"' : '') + '></div>' +
           '<div class="pf-deck-top">' + (d.primer ? '<span class="pf-tag">Primer</span>' : '') + '<h3 class="h-card">' + (d.fav ? '<span class="pf-fav">★ </span>' : '') + esc(cut(d.name, LIMIT.title)) + '</h3>' +
           '</div>' +
-          '<div class="pf-deck-meta"><span class="pf-pips">' + pips + '</span>' + (d.bracket ? '<span>Bracket ' + (+d.bracket || '') + '</span>' : '') + '</div>';
-        return link(d.href, 'card pf-deck', inner, ' data-reveal');
+          '<div class="pf-deck-meta"><span class="pf-pips">' + pips + '</span>' + (brk ? '<span class="pf-brk" title="Bracket ' + brk + '">' + BRK_ICO + brk + '</span>' : '') + stats + '</div>';
+        return link(dest, 'card pf-deck', inner, ' data-reveal');
       }).join('');
       return '<section class="pf-tight"><div class="wrap"><div class="grid g' + (b.cols == 2 ? 2 : b.cols == 4 ? 4 : 3) + '">' + cards + '</div></div></section>';
     }
