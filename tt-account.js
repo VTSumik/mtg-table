@@ -25,7 +25,7 @@
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (r.status === 401 && sess) { save(null); remount(); }
-          if (!r.ok) { var e = new Error(j.error || ('Server said ' + r.status)); e.status = r.status; throw e; }
+          if (!r.ok) { var e = new Error(j.error || (j.conflict ? 'Changed on another device' : 'Server said ' + r.status)); e.status = r.status; e.body = j; throw e; }
           return j;
         });
       });
@@ -149,26 +149,43 @@
           .catch(function (e) { toast('Couldn’t save: ' + e.message); });
       });
   }
-  function squarePhoto(file) {
+  // Pick a photo, adjust it in the same round cropper the profile studio uses, then upload.
+  function cropper() {
+    if (window.NECrop) return Promise.resolve(window.NECrop);
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = 'profile-studio.js';
+      s.onload = function () { window.NECrop ? res(window.NECrop) : rej(new Error('the photo editor didn’t load')); };
+      s.onerror = function () { rej(new Error('the photo editor didn’t load')); };
+      document.head.appendChild(s);
+    });
+  }
+  function fileToDataUrl(file) {
     return new Promise(function (res, rej) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
-        var s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
-        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 320, 320);
-        URL.revokeObjectURL(url); c.toBlob(function (b) { b ? res(b) : rej(new Error('couldn’t read it')); }, 'image/jpeg', .88);
+        var k = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        res(c.toDataURL('image/jpeg', .9));
       };
       img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('that isn’t an image')); };
       img.src = url;
     });
   }
+  function dataUrlBlob(u) { var b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); }
   function changePhoto() {
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
     inp.onchange = function () {
       var f = inp.files && inp.files[0]; if (!f) return;
-      toast('Uploading…');
-      squarePhoto(f).then(function (b) { return api('POST', '/photo', b, true); })
-        .then(function (j) { return api('PUT', '/account', { avatar: j.url }).then(function () { sess.user.avatar = j.url; save(sess); remount(); toast('Photo updated'); }); })
-        .catch(function (e) { toast('Couldn’t change photo: ' + e.message); });
+      Promise.all([fileToDataUrl(f), cropper()]).then(function (r) {
+        return r[1].open(r[0], { ratio: 1, round: true, size: 400, title: 'Adjust your photo' });
+      }).then(function (res) {
+        if (!res) return;
+        if (!res.dataUrl) throw new Error(res.error || 'couldn’t adjust it');
+        toast('Uploading…');
+        return api('POST', '/photo', dataUrlBlob(res.dataUrl), true)
+          .then(function (j) { return api('PUT', '/account', { avatar: j.url }).then(function () { sess.user.avatar = j.url; save(sess); remount(); toast('Photo updated'); }); });
+      }).catch(function (e) { toast('Couldn’t change photo: ' + e.message); });
     };
     inp.click();
   }
@@ -241,7 +258,7 @@
 
   // Refresh what we know (handle, studio) once per page; a dead session signs you out quietly.
   var ready = sess ? api('GET', '/me').then(function (j) {
-    sess.user.handle = j.handle; sess.user.studio = !!j.studio; sess.user.links = j.links || []; sess.user.display = j.display || ''; sess.user.avatar = j.avatar || ''; save(sess); remount(); return user();
+    sess.user.handle = j.handle; sess.user.studio = !!j.studio; sess.user.links = j.links || []; sess.user.display = j.display || ''; sess.user.avatar = j.avatar || ''; sess.user.badges = j.badges || []; save(sess); remount(); return user();
   }).catch(function () { return user(); }) : Promise.resolve(null);
 
   window.TTAccount = { API: API, ready: ready, user: user, api: api, mount: mount, signIn: panel, signOut: signOut, publish: publish };

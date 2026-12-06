@@ -6,7 +6,7 @@
 <title>Profile · Noctem Tabletop</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" rel="stylesheet">
-<link href="mf/css/mana.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
 <link href="shared/noctem.css" rel="stylesheet">
 <style>
   html.pf-preview .tt-top{ pointer-events:none; }
@@ -20,7 +20,7 @@
 </style>
 </head>
 <body class="noctem">
-<header class="tt-top"><a class="brand" href="index.html">NOCTEM TABLETOP</a><nav><a href="index.html">Home</a><a href="decks.html">Decks</a><a href="play.html">Play</a></nav><span class="acct" style="display:flex;align-items:center;gap:10px"><a class="btn btn-line" id="editBtn" href="profile-edit.html" style="height:40px;padding:0 18px;font-size:13px">Edit profile</a></span></header>
+<header class="tt-top"><a class="brand" href="index.html">NOCTEM TABLETOP</a><nav><a href="index.html">Home</a><a href="decks.html">Decks</a><a href="play.html">Play</a></nav><span class="acct" style="display:flex;align-items:center;gap:10px"></span></header>
 <p class="tt-note" id="note"></p>
 <main id="pf"></main>
 <script src="shared/profile.js"></script>
@@ -53,13 +53,11 @@
   var m=/[?&]u=([A-Za-z0-9_]{3,20})/.exec(location.search);
   if(m){
     // Someone's public profile, from the server. Photos and decks are whatever they published.
-    var h=m[1].toLowerCase(),edit=document.getElementById('editBtn');
-    edit.style.display='none';
-    TTAccount.ready.then(function(u){if(u&&u.handle===h)edit.style.display=''});
+    var h=m[1].toLowerCase();
     note.textContent='Loading @'+h+'…';
     fetch(TTAccount.API+'/u/'+h).then(function(r){if(!r.ok)throw new Error(r.status===404?'No player called @'+h+' yet.':'Couldn’t load this profile.');return r.json()})
       .then(function(j){document.title='@'+j.handle+' · Noctem Tabletop';note.textContent='';
-        NoctemProfile.render(pf,j.data,{decks:Array.isArray(j.data.decks)?j.data.decks:[],local:false})})
+        NoctemProfile.render(pf,j.data,{decks:Array.isArray(j.data.decks)?j.data.decks:[],badges:j.badges||[],local:false})})
       .catch(function(e){note.textContent=/^(No player|Couldn)/.test(e.message)?e.message:'Couldn’t reach the server. Try again in a minute.'});
     return}
   TTAccount.ready.then(function(u){if(u&&u.handle)location.replace('profile.html?u='+encodeURIComponent(u.handle))});
