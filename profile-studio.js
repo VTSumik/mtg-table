@@ -646,11 +646,21 @@ window.NEProfile = function (ctx) {
     function publish(btn) {
         if (!dirty()) { ctx.toast('Already live: nothing new to publish'); return; }
         data.v = 1; data.updated = new Date().toISOString();
-        if (!ctx.savePublished(data)) { ctx.toast('Couldn’t save: this device is out of space. Try smaller photos or image links.', 6000); return; }
-        pub = clone(data); hist = [JSON.stringify(data)]; hi = 0;
-        try { localStorage.removeItem(DRAFT); } catch (e) { }
-        renderSide(); status(); send();
-        ctx.toast('Published · saved on this device', 3200);
+        if (btn) { btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = 'Publishing…'; }
+        function done() { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.t || 'Publish'; } }
+        // A host may save straight away (true/false) or online (a promise of a message, or of false).
+        Promise.resolve(ctx.savePublished(data)).then(function (r) {
+            done();
+            if (!r) { ctx.toast('Couldn’t save: this device is out of space. Try smaller photos or image links.', 6000); return; }
+            pub = clone(data); hist = [JSON.stringify(data)]; hi = 0;
+            try { localStorage.removeItem(DRAFT); } catch (e) { }
+            renderSide(); status(); send();
+            ctx.toast(typeof r === 'string' ? r : 'Published · saved on this device', 4200);
+        }).catch(function (e) {
+            done();
+            if (e && e.message === 'cancelled') return;
+            ctx.toast('Couldn’t publish: ' + (e && e.message || 'unknown problem'), 6000);
+        });
     }
 
     function load() {

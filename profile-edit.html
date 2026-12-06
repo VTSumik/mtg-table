@@ -27,7 +27,9 @@
 </style>
 </head>
 <body>
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+<script src="Sortable.min.js"></script>
+<script src="shared/account.js"></script>
+<script src="tt-account.js"></script>
 <script src="profile-studio.js"></script>
 <script>
 /* What the ported studio expects from its host page (in the Noctem Editor these came from the editor). */
@@ -51,6 +53,12 @@
     img.onload=function(){var s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error('couldn’t read it'))},'image/jpeg',.85)};
     img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('not an image'))};img.src=u})}
+  function publicDecks(){return decks.filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false})
+    .sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).slice(0,24).map(function(d){
+    var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card}),ci=[];
+    cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
+    return{name:d.name||'Untitled deck',commander:cm.map(function(c){return c.name}).join(' & '),colors:'WUBRG'.split('').filter(function(x){return ci.indexOf(x)>=0}),
+      bracket:d.bracket||0,art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,primer:!!(d.primer&&String(d.primer).trim())}})}
   function realDecks(){return decks.filter(function(d){return d&&d.cards&&d.cards.length})}
   var studio=window.NEProfile({
     slug:'tabletop',esc:esc,toast:toast,ask:ask,shrinkImage:shrinkImage,
@@ -59,8 +67,15 @@
     decks:realDecks,
     saveDecks:function(){if(!put('tt.decks',decks))toast('Couldn’t save your deck settings')},
     deckCards:function(){return null},   // the preview reads the decks itself
-    loadPublished:function(){return get('tt.profile',null)},
-    savePublished:function(d){return put('tt.profile',d)},
+    // Signed in: the live profile comes from your account and Publish puts it online.
+    // Signed out: it stays on this device, as before.
+    loadPublished:function(){return TTAccount.ready.then(function(u){
+      if(!u)return get('tt.profile',null);
+      return TTAccount.api('GET','/me').then(function(j){return j.profile||get('tt.profile',null)}).catch(function(){return get('tt.profile',null)})})},
+    savePublished:function(d){
+      put('tt.profile',d);
+      if(!TTAccount.user()){toast('Saved on this device. Sign in on your profile page to make it public.',4200);return true}
+      return TTAccount.publish(d,publicDecks(),ask).then(function(h){put('tt.profile',d);return 'Published · live at profile.html?u='+h})},
     onClose:function(){location.href='profile.html'}
   });
   studio.open();

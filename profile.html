@@ -6,7 +6,7 @@
 <title>Profile · Noctem Tabletop</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<link href="mf/css/mana.min.css" rel="stylesheet">
 <link href="shared/noctem.css" rel="stylesheet">
 <style>
   html.pf-preview .tt-top{ pointer-events:none; }
@@ -19,11 +19,12 @@
 </style>
 </head>
 <body class="noctem">
-<header class="tt-top"><a class="brand" href="index.html">NOCTEM TABLETOP</a><nav><a href="index.html">Home</a><a href="decks.html">Decks</a><a href="play.html">Play</a></nav><a class="btn btn-line acct" href="profile-edit.html" style="height:40px;padding:0 18px;font-size:13px">Edit profile</a></header>
+<header class="tt-top"><a class="brand" href="index.html">NOCTEM TABLETOP</a><nav><a href="index.html">Home</a><a href="decks.html">Decks</a><a href="play.html">Play</a></nav><span class="acct" style="display:flex;align-items:center;gap:10px"><a class="btn btn-line" id="editBtn" href="profile-edit.html" style="height:40px;padding:0 18px;font-size:13px">Edit profile</a></span></header>
 <p class="tt-note" id="note"></p>
 <main id="pf"></main>
 <script src="shared/profile.js"></script>
 <script src="shared/account.js"></script>
+<script src="tt-account.js"></script>
 <script>
 /* A Tabletop profile, built from this browser's own data for now: the published profile (tt.profile) and
    the decks marked public. With ?preview=1 it's the profile studio's live preview: it shows whatever the
@@ -41,19 +42,33 @@
   function show(data,decks){NoctemProfile.render(pf,data,{decks:decks,local:true})}
   if(/[?&]preview=1/.test(location.search)){
     document.documentElement.classList.add('pf-preview');
-    document.querySelector('.tt-top .acct')&&(document.querySelector('.tt-top .acct').style.display='none');note.remove();
+    document.querySelector('.tt-top .acct').style.display='none';note.remove();
     document.addEventListener('click',function(e){if(e.target.closest('a'))e.preventDefault()},true);
     addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||e.data.type!=='ne-profile')return;var y=scrollY;show(e.data.data,deckCards());
       pf.querySelectorAll('[data-reveal]').forEach(function(x){x.classList.add('is-visible')});scrollTo(0,y)});
     if(parent!==window)parent.postMessage({type:'ne-profile-ready'},location.origin);
     return}
+  TTAccount.mount('.tt-top .acct');
+  var m=/[?&]u=([A-Za-z0-9_]{3,20})/.exec(location.search);
+  if(m){
+    // Someone's public profile, from the server. Photos and decks are whatever they published.
+    var h=m[1].toLowerCase(),edit=document.getElementById('editBtn');
+    edit.style.display='none';
+    TTAccount.ready.then(function(u){if(u&&u.handle===h)edit.style.display=''});
+    note.textContent='Loading @'+h+'…';
+    fetch(TTAccount.API+'/u/'+h).then(function(r){if(!r.ok)throw new Error(r.status===404?'No player called @'+h+' yet.':'Couldn’t load this profile.');return r.json()})
+      .then(function(j){document.title='@'+j.handle+' · Noctem Tabletop';note.textContent='';
+        NoctemProfile.render(pf,j.data,{decks:Array.isArray(j.data.decks)?j.data.decks:[],local:false})})
+      .catch(function(e){note.textContent=/^(No player|Couldn)/.test(e.message)?e.message:'Couldn’t reach the server. Try again in a minute.'});
+    return}
+  TTAccount.ready.then(function(u){if(u&&u.handle)location.replace('profile.html?u='+encodeURIComponent(u.handle))});
   var data=get('tt.profile',null);
   if(!data||!Array.isArray(data.blocks))data={accent:'violet',blocks:[
     {type:'hero',layout:'left',shape:'round',eyebrow:'Noctem Tabletop · Player',name:'Your name',bio:'Set up your profile in the studio: photo, bio, bubbles, buttons and which decks to show.',buttons:[{label:'Open the profile studio',href:'profile-edit.html',icon:'tune',style:'main'}]},
     {type:'heading',title:'Decks',icon:'style',tag:'public'},{type:'decks',show:'all',cols:3},
     {type:'heading',title:'Ranked',icon:'military_tech',tag:'soon'},{type:'ranked'}]};
   show(data,deckCards());
-  note.textContent='Saved on this device. Public profiles arrive with sign-in.';
+  note.textContent='Saved on this device. Sign in (top right) and publish from the studio to make it public.';
 })();
 </script>
 </body>
