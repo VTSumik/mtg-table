@@ -1,6 +1,14 @@
-/* Noctem Tabletop sign-in. */
+/* Noctem Tabletop sign-in. Google says who you are, our Worker gives back a session, and this file
+   keeps that session on this device. Pages use it through window.TTAccount:
+     TTAccount.ready        promise, resolves when the page knows whether you're signed in
+     TTAccount.user()       { id, handle, name, picture, studio } or null
+     TTAccount.api(method, path, body)   calls the Worker with your session
+     TTAccount.mount(slot)  puts the account pill (or a Google button) into the page header
+     TTAccount.publish(data, decks)  uploads photos, then publishes the profile online
+   Nothing here ever stores an email address. */
 (function () {
   'use strict';
+  // ↓↓ The two settings. Change API to your Worker's address once it's deployed.
   var API = 'https://tabletop-api.noctem.workers.dev';
   var CLIENT_ID = '49206504301-kmhmhrc24dbt4tb22ah6lk3v2vg59bo7.apps.googleusercontent.com';
   var KEY = 'tt.session', sess = null;
@@ -23,6 +31,7 @@
       });
   }
 
+  /* ---- Google button ---- */
   var gsi = null;
   function loadGsi() {
     if (gsi) return gsi;
@@ -45,6 +54,7 @@
     }).catch(function (e) { toast('Sign-in failed: ' + e.message); });
   }
 
+  /* ---- header pill ---- */
   var slotEl = null;
   function mount(slot) {
     slotEl = typeof slot === 'string' ? document.querySelector(slot) : slot;
@@ -56,12 +66,17 @@
     var old = slotEl.querySelector('.tt-gbtn'); if (old) old.remove();
     var u = user();
     if (u) {
-      var links = [];
-      if (u.handle) links.push({ href: 'profile.html?u=' + encodeURIComponent(u.handle), icon: 'me', label: 'My profile', sub: '@' + u.handle, go: true });
-      links.push({ href: 'profile-edit.html', icon: 'brush', label: 'Profile studio' });
-      links.push({ href: 'decks.html', icon: 'decks', label: 'My decks' });
-      if (u.studio && Array.isArray(u.links)) links = links.concat(u.links);
-      NoctemAccount.mount({ user: { name: u.handle || u.name || 'Player', email: u.handle ? 'Noctem Tabletop player' : '', photo: u.picture }, links: links, slot: slotEl,
+      var links = [
+        { action: changePhoto, icon: 'camera', label: 'Change photo' },
+        { action: googlePhoto, icon: 'reset', label: 'Use my Google photo' },
+        { action: changeName, icon: 'pen', label: 'Change display name' },
+        { sep: true }
+      ];
+      if (u.handle) links.push({ href: 'profile.html?u=' + encodeURIComponent(u.handle), icon: 'me', label: 'Your page', sub: '@' + u.handle });
+      links.push({ href: 'profile-edit.html', icon: 'brush', label: 'Customize profile' });
+      links.push({ href: 'decks.html', icon: 'decks', label: 'My decks', sub: 'Synced to your account' });
+      if (u.studio && Array.isArray(u.links) && u.links.length) links = links.concat([{ sep: true }], u.links);
+      NoctemAccount.mount({ user: { name: u.display || u.handle || u.name || 'Player', email: u.handle ? '@' + u.handle : 'Pick a handle when you publish', photo: u.avatar || u.picture }, links: links, slot: slotEl,
         foot: 'Noctem Tabletop · unofficial Magic fan content', onSignOut: signOut });
     } else {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'tt-gbtn btn btn-line';
@@ -70,6 +85,7 @@
       slotEl.appendChild(b);
     }
   }
+  /* the sign-in panel: plain Noctem look, Google's button inside it */
   var PCSS = '.tt-sg{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,3,8,.72);backdrop-filter:blur(8px);animation:ttsgF .2s ease both}' +
     '.tt-sg-card{position:relative;width:min(400px,100%);padding:34px 30px 22px;border-radius:22px;background:rgba(14,13,20,.98);border:1px solid rgba(237,232,220,.1);color:#ede8dc;font-family:Inter,system-ui,sans-serif;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(112,0,255,.16);animation:ttsgU .3s cubic-bezier(.22,1,.36,1) both}' +
     '.tt-sg-card .ey{font:700 11px/1 Inter,sans-serif;letter-spacing:.28em;color:#b4a3ff}' +
@@ -79,10 +95,12 @@
     '.tt-sg-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:none;color:#8a8798;font-size:20px;cursor:pointer}.tt-sg-x:hover{color:#ede8dc;background:rgba(255,255,255,.05)}' +
     '.tt-sg-foot{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(237,232,220,.08);font-size:11.5px;color:#6d6a7c}' +
     '.tt-sg-foot svg{width:14px;height:14px;flex:none}' +
+    '.tt-sg-in{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:11px;border:1px solid rgba(237,232,220,.12);background:#0b0a10;color:#ede8dc;font:14px Inter,sans-serif;outline:none}.tt-sg-in:focus{border-color:#8f6bff}' +
+    '.tt-sg-b{height:38px;padding:0 16px;border-radius:11px;border:1px solid transparent;background:#7c4dff;color:#fff;font:600 13px Inter,sans-serif;cursor:pointer}.tt-sg-b.ghost{background:none;border-color:rgba(237,232,220,.14);color:#ede8dc}' +
     '@keyframes ttsgF{from{opacity:0}}@keyframes ttsgU{from{opacity:0;transform:translateY(10px) scale(.98)}}';
   function panel() {
     if (document.querySelector('.tt-sg')) return;
-    if (!document.getElementById('tt-sg-css')) { var st = document.createElement('style'); st.id = 'tt-sg-css'; st.textContent = PCSS; document.head.appendChild(st); }
+    css();
     var w = document.createElement('div'); w.className = 'tt-sg';
     w.innerHTML = '<div class="tt-sg-card" role="dialog" aria-label="Sign in"><button class="tt-sg-x" aria-label="Close">×</button>' +
       '<div class="ey">NOCTEM TABLETOP</div><h2>Sign in</h2>' +
@@ -104,6 +122,63 @@
     }).catch(function () { g.textContent = 'Couldn’t reach Google. Check your connection and try again.'; });
   }
 
+  /* account settings */
+  function prompt(o) {
+    return new Promise(function (res) {
+      css();
+      var w = document.createElement('div'); w.className = 'tt-sg';
+      w.innerHTML = '<div class="tt-sg-card" role="dialog" style="text-align:left"><button class="tt-sg-x" aria-label="Close">×</button>' +
+        '<h2 style="font-size:20px;margin:0 0 6px">' + esc(o.title) + '</h2>' + (o.body ? '<p style="margin-bottom:16px">' + esc(o.body) + '</p>' : '') +
+        '<input class="tt-sg-in" maxlength="' + (o.max || 32) + '" placeholder="' + esc(o.placeholder || '') + '">' +
+        '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="tt-sg-b ghost" data-x>Cancel</button><button class="tt-sg-b" data-ok>' + esc(o.ok || 'Save') + '</button></div></div>';
+      document.body.appendChild(w);
+      var inp = w.querySelector('input'); inp.value = o.value || ''; inp.focus(); inp.select();
+      function done(v) { w.remove(); res(v); }
+      w.querySelector('.tt-sg-x').onclick = w.querySelector('[data-x]').onclick = function () { done(null); };
+      w.querySelector('[data-ok]').onclick = function () { done(inp.value); };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') done(inp.value); if (e.key === 'Escape') done(null); });
+      w.addEventListener('pointerdown', function (e) { if (e.target === w) done(null); });
+    });
+  }
+  function changeName() {
+    var u = user();
+    prompt({ title: 'Display name', body: 'What other players see next to your games and decks. Your @handle stays the same.', value: u.display || '', placeholder: u.handle || 'Your name', max: 32 })
+      .then(function (v) {
+        if (v == null) return;
+        api('PUT', '/account', { display: v }).then(function () { sess.user.display = v.trim().slice(0, 32); save(sess); remount(); toast('Display name saved'); })
+          .catch(function (e) { toast('Couldn’t save: ' + e.message); });
+      });
+  }
+  function squarePhoto(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 320, 320);
+        URL.revokeObjectURL(url); c.toBlob(function (b) { b ? res(b) : rej(new Error('couldn’t read it')); }, 'image/jpeg', .88);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('that isn’t an image')); };
+      img.src = url;
+    });
+  }
+  function changePhoto() {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      toast('Uploading…');
+      squarePhoto(f).then(function (b) { return api('POST', '/photo', b, true); })
+        .then(function (j) { return api('PUT', '/account', { avatar: j.url }).then(function () { sess.user.avatar = j.url; save(sess); remount(); toast('Photo updated'); }); })
+        .catch(function (e) { toast('Couldn’t change photo: ' + e.message); });
+    };
+    inp.click();
+  }
+  function googlePhoto() {
+    api('PUT', '/account', { avatar: '' }).then(function () { sess.user.avatar = ''; save(sess); remount(); toast('Using your Google photo'); })
+      .catch(function (e) { toast('Couldn’t change photo: ' + e.message); });
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function css() { if (!document.getElementById('tt-sg-css')) { var st = document.createElement('style'); st.id = 'tt-sg-css'; st.textContent = PCSS; document.head.appendChild(st); } }
+
   function signOut() {
     save(null);
     try { google.accounts.id.disableAutoSelect(); } catch (e) { }
@@ -111,14 +186,15 @@
     document.dispatchEvent(new CustomEvent('tt-account', { detail: null }));
   }
 
+  /* ---- publishing a profile ---- */
   function dataUrlToBlob(u) {
     var m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(u); if (!m) return null;
     var bin = atob(m[2]), a = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     return new Blob([a], { type: m[1] });
   }
-
-   function uploadPhotos(obj) {
+  // Every photo still on this device (a data: URL) is uploaded and swapped for its online address.
+  function uploadPhotos(obj) {
     var jobs = [];
     (function walk(o) {
       if (!o || typeof o !== 'object') return;
@@ -163,8 +239,9 @@
     t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4000);
   }
 
+  // Refresh what we know (handle, studio) once per page; a dead session signs you out quietly.
   var ready = sess ? api('GET', '/me').then(function (j) {
-    sess.user.handle = j.handle; sess.user.studio = !!j.studio; sess.user.links = j.links || []; save(sess); remount(); return user();
+    sess.user.handle = j.handle; sess.user.studio = !!j.studio; sess.user.links = j.links || []; sess.user.display = j.display || ''; sess.user.avatar = j.avatar || ''; save(sess); remount(); return user();
   }).catch(function () { return user(); }) : Promise.resolve(null);
 
   window.TTAccount = { API: API, ready: ready, user: user, api: api, mount: mount, signIn: panel, signOut: signOut, publish: publish };
