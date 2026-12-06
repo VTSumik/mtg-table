@@ -1,7 +1,8 @@
 /* Noctem shared account pill and menu (the studio site's look). It shows whoever the page says is
    signed in; it never reads emails, tokens or other sign-in data itself. Each site supplies the data:
      NoctemAccount.mount({ user:{ name, email, photo }, links:[{ href, icon, label, sub }], foot, slot, onSignOut })
-   icon is one of: me, pen, shelf, brush, server, decks, out. With no user it shows nothing. */
+   icon is one of: me, pen, shelf, brush, server, decks, camera, reset, out.
+   A link may have action:function(){} instead of href, or be { sep:true } for a divider. With no user it shows nothing. */
 (function () {
   'use strict';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -31,6 +32,8 @@
     .nx-menu a span{ min-width:0; }
     .nx-menu a small{ display:block; font-size:11.5px; color:#8a8798; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .nx-menu .nx-go{ color:#ede8dc; } .nx-menu .nx-go svg{ color:#b4a3ff; }
+    .nx-sep{ height:1px; margin:6px 6px; background:rgba(237,232,220,.08); }
+    .nx-menu .nx-out{ color:#f0a3a3; } .nx-menu .nx-out svg{ color:#f0a3a3; } .nx-menu .nx-out:hover{ background:rgba(240,120,120,.08); color:#ffc2c2; }
     .nx-foot{ margin:6px 4px 2px; padding:9px 6px 2px; border-top:1px solid rgba(237,232,220,.08); font-size:11px; color:#5d5a6b; }
     @media (max-width:767px){ .nx-name, .nx-pill .nx-chev{ display:none; } .nx-pill{ width:44px; height:44px; padding:0; justify-content:center; } .nx-pill .nx-av{ width:34px; height:34px; } }
     @media (prefers-reduced-motion:reduce){ .nx-menu{ animation:none; } }`;
@@ -40,6 +43,8 @@
         shelf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3v16H5zM10 4h3v16h-3z"/><path d="M15.2 5.1l2.9-.8 3.6 14.6-2.9.8z"/></svg>',
         brush: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.5h17M10 9.5v11"/></svg>',
         server: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>',
+        camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+        reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>',
         decks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="11" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/></svg>',
         out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>',
         chev: '<svg class="nx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'
@@ -57,13 +62,17 @@
     var head = document.createElement('div'); head.className = 'nx-head'; head.appendChild(avatar(u));
     var t = document.createElement('div'); t.style.minWidth = '0'; t.innerHTML = '<b>' + esc(u.name) + '</b>' + (u.email ? '<small>' + esc(u.email) + '</small>' : ''); head.appendChild(t);
     menu.appendChild(head);
-    var h = (cfg.links || []).map(function (l) {
+    var h = (cfg.links || []).map(function (l, i) {
+      if (l.sep) return '<div class="nx-sep"></div>';
+      var inner = (IC[l.icon] || IC.me) + '<span>' + esc(l.label) + (l.sub ? '<small>' + esc(l.sub) + '</small>' : '') + '</span>';
+      if (typeof l.action === 'function') return '<a href="#" role="menuitem" data-act="' + i + '">' + inner + '</a>';
       var ok = /^(https:|\/|[\w-]+\.html)/.test(l.href || '');
-      return ok ? '<a href="' + esc(l.href) + '" role="menuitem"' + (l.go ? ' class="nx-go"' : '') + '>' + (IC[l.icon] || IC.me) + '<span>' + esc(l.label) + (l.sub ? '<small>' + esc(l.sub) + '</small>' : '') + '</span></a>' : '';
+      return ok ? '<a href="' + esc(l.href) + '" role="menuitem"' + (l.go ? ' class="nx-go"' : '') + '>' + inner + '</a>' : '';
     }).join('');
-    if (cfg.onSignOut) h += '<a href="#" role="menuitem" data-out>' + IC.out + '<span>Sign out</span></a>';
+    if (cfg.onSignOut) h += '<div class="nx-sep"></div><a href="#" role="menuitem" class="nx-out" data-out>' + IC.out + '<span>Sign out</span></a>';
     if (cfg.foot) h += '<div class="nx-foot">' + esc(cfg.foot) + '</div>';
     menu.insertAdjacentHTML('beforeend', h);
+    menu.querySelectorAll('[data-act]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); var l = cfg.links[+a.dataset.act]; close(); l.action(); }); });
     var out = menu.querySelector('[data-out]'); if (out) out.addEventListener('click', function (e) { e.preventDefault(); close(); cfg.onSignOut(); });
     document.body.appendChild(menu);
     var r = pill.getBoundingClientRect(), w = menu.offsetWidth;
