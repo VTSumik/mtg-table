@@ -308,7 +308,7 @@ window.NEProfile = function (ctx) {
       .pf-bar .pub-l{ display:none; }
     }`;
 
-    var el = null, data = null, pub = null, open = 0, openItem = {}, hist = [], hi = -1, ready = false, mode = 'desktop', timer = 0, frame = null, ifr = null;
+    var el = null, data = null, pub = null, decksDirty = false, open = 0, openItem = {}, hist = [], hi = -1, ready = false, mode = 'desktop', timer = 0, frame = null, ifr = null;
 
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
     function ms(n) { return n === 'github' ? '<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>' : '<span class="ms">' + esc(n) + '</span>'; }
@@ -335,7 +335,7 @@ window.NEProfile = function (ctx) {
         try { localStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), data: data })); } catch (e) { }
         renderSide(); status(); send();
     }
-    function dirty() { return JSON.stringify(data) !== JSON.stringify(pub); }
+    function dirty() { return decksDirty || JSON.stringify(data) !== JSON.stringify(pub); }
     function status() {
         if (!el) return;
         var s = el.querySelector('.pf-st'), d = dirty();
@@ -578,7 +578,7 @@ window.NEProfile = function (ctx) {
             var row = t.closest('[data-row]');
             if (row && !t.closest('.pf-grip')) { var ri = +row.dataset.row; open = open === ri ? -1 : ri; openItem = {}; renderSide(); return; }
             var dk = t.closest('[data-deck]');
-            if (dk) { var dd = ctx.decks()[+dk.dataset.di]; if (dk.dataset.deck === 'pub') { dd.pub = dd.pub === false; dd.vis = dd.pub ? 'public' : 'unlisted'; } else dd.fav = !dd.fav; ctx.saveDecks(); renderSide(); send(); return; }
+            if (dk) { var dd = ctx.decks()[+dk.dataset.di]; if (dk.dataset.deck === 'pub') { dd.pub = dd.pub === false; dd.vis = dd.pub ? 'public' : 'unlisted'; } else dd.fav = !dd.fav; decksDirty = true; ctx.saveDecks(); renderSide(); status(); send(); return; }
             var fw = t.closest('.pf-f'); if (!fw) return;
             var path = fw.dataset.path, ty = fw.dataset.t, r;
             if (ty === 'seg' || ty === 'tone' || ty === 'icon') {
@@ -652,7 +652,7 @@ window.NEProfile = function (ctx) {
         Promise.resolve(ctx.savePublished(data)).then(function (r) {
             done();
             if (!r) { ctx.toast('Couldn’t save: this device is out of space. Try smaller photos or image links.', 6000); return; }
-            pub = clone(data); hist = [JSON.stringify(data)]; hi = 0;
+            pub = clone(data); decksDirty = false; hist = [JSON.stringify(data)]; hi = 0;
             try { localStorage.removeItem(DRAFT); } catch (e) { }
             renderSide(); status(); send();
             ctx.toast(typeof r === 'string' ? r : 'Published · saved on this device', 4200);

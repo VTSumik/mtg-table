@@ -762,7 +762,10 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .dk2 .dtop b{font-family:var(--disp);font-size:20px;font-weight:700;line-height:1.2;text-shadow:0 2px 12px rgba(0,0,0,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dk2 .pbadge{position:static;background:#7c4dff}
 .dk2 .bot{position:absolute;left:18px;right:16px;bottom:14px;display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--soft);white-space:nowrap}
-.dk2 .pips .ms{font-size:16px}.dk2 .when{margin-left:auto;color:var(--faint)}
+.dk2 .pips{display:inline-flex;align-items:center;gap:4px;height:22px}.dk2 .pips .ms{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:15px;line-height:1}.dk2 .when{margin-left:auto;color:var(--faint)}
+.brk{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:22px;padding:0 8px 0 6px;border-radius:999px;background:rgba(6,4,13,.62);border:1px solid rgba(237,232,220,.14);backdrop-filter:blur(6px);font:700 12px/1 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#ede8dc}
+.brk-ico{display:block;width:13px;height:13px;flex:none;color:var(--lav)}
+.fbr .brk-ico{width:14px;height:14px}
 .vtag{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfc6e8;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:2px 7px}
 .vtag.pr{color:#fff;background:#7c4dff;border-color:transparent}
 .dk2 .fv,.dk2 .dots{position:absolute;top:12px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(14,12,23,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);color:#f3effb;cursor:pointer;opacity:0;transition:opacity .15s,background .15s}
@@ -937,6 +940,7 @@ const VIS={public:{n:'Public',d:'Shown on your profile for everyone.',ic:'<svg w
  private:{n:'Private',d:'Only you can see this deck.',ic:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'}};
 const visOf=d=>VIS[d.vis]?d.vis:d.pub===false?'private':'public';
 function setVis(d,k){d.vis=k;d.pub=k==='public'}
+const BRKICO='<svg class="brk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/><path d="M9 12.2 12 9.5l3 2.7" stroke-linecap="round"/></svg>';
 const FOLDIC='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.5h7A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>';
 const STAR=on=>`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>`;
 const DOTS='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg>';
@@ -974,7 +978,7 @@ const SORTN={name:'name',colour:'colour',bracket:'bracket',recent:'last update',
 function deckTile(d){const v=visOf(d),cm=dCmdr(d);
  return `<div class="dk2${d.fav?' fav':''}"><a class="dk2a" href="#d=${encodeURIComponent(d.id)}" aria-label="${esc(d.name)}"><div class="art" style="background-image:url('${esc(dArt(d))}')"></div>
   <div class="dtop">${d.primer?'<span class="pbadge">Primer</span>':''}<b>${esc(d.name)}</b></div>
-  <div class="bot"><span class="pips">${pipsOf(dCI(d))}</span>${d.bracket?`<span class="brk">Bracket ${d.bracket}</span>`:''}${v!=='public'?`<span class="vtag">${VIS[v].ic}${VIS[v].n}</span>`:''}<span class="when">${esc(ago(d.at))}</span></div></a>
+  <div class="bot"><span class="pips">${pipsOf(dCI(d))}</span>${d.bracket?`<span class="brk" title="Bracket ${d.bracket}">${BRKICO}${d.bracket}</span>`:''}${v!=='public'?`<span class="vtag">${VIS[v].ic}${VIS[v].n}</span>`:''}<span class="when">${esc(ago(d.at))}</span></div></a>
   <button class="fv" data-lfav="${esc(d.id)}" aria-label="${d.fav?'Remove from favourites':'Add to favourites'}" title="${d.fav?'Favourite':'Add to favourites'}">${STAR(d.fav)}</button>
   <button class="dots" data-lmenu="${esc(d.id)}" aria-label="Options for ${esc(d.name)}">${DOTS}</button></div>`}
 function folderTile(f,ds){const arts=ds.slice(0,3).map(dArt);
@@ -982,7 +986,7 @@ function folderTile(f,ds){const arts=ds.slice(0,3).map(dArt);
 function deckRow(d){const v=visOf(d);
  return `<div class="lr"><button class="fv${d.fav?' on':''}" data-lfav="${esc(d.id)}" aria-label="${d.fav?'Remove from favourites':'Add to favourites'}">${STAR(d.fav)}</button>
   <a class="nm" href="#d=${encodeURIComponent(d.id)}">${esc(d.name)}${v!=='public'?`<span class="vtag">${VIS[v].n}</span>`:''}${d.primer?'<span class="vtag pr">Primer</span>':''}</a>
-  <span class="pips">${pipsOf(dCI(d))}</span><span class="c-br">${d.bracket?'Bracket '+d.bracket:'—'}</span><span class="c-n mono">${dCount(d)}</span><span class="c-t">${esc(ago(d.at))}</span>
+  <span class="pips">${pipsOf(dCI(d))}</span><span class="c-br">${d.bracket?`<span class="brk" title="Bracket ${d.bracket}">${BRKICO}${d.bracket}</span>`:'—'}</span><span class="c-n mono">${dCount(d)}</span><span class="c-t">${esc(ago(d.at))}</span>
   <button class="dots" data-lmenu="${esc(d.id)}" aria-label="Options for ${esc(d.name)}">${DOTS}</button></div>`}
 function folderRow(f,ds){const t=Math.max(0,...ds.map(d=>d.at||0));
  return `<div class="lr fr"><span class="fic">${FOLDIC}</span><button class="nm" data-lfolder="${esc(f)}">${esc(f)} <small>(${ds.length})</small></button><span></span><span></span><span></span><span class="c-t">${t?esc(ago(t)):''}</span><button class="dots" data-lfmenu="${esc(f)}" aria-label="Options for folder ${esc(f)}">${DOTS}</button></div>`}
@@ -1748,7 +1752,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
   <input class="dname" id="dname" value="${esc(deck.name)}" aria-label="Deck name">
   <div class="chips"><span>${esc(cm.map(e=>e.card.name).join(' & ')||'Choose a commander')}</span><span class="pips">${[...'WUBRG'].filter(c=>S.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost"></i>`).join('')}</span>
    <span class="chip${S.total!==100?' warn':''}"><b class="mono">${S.total}</b> cards</span><span class="chip"><b class="mono">${S.avg.toFixed(2)}</b> avg mana value</span>
-   <label class="chip">Bracket <select class="sel" id="brk" style="padding:1px 4px;border:0;background:none">${[1,2,3,4,5].map(b=>`<option value="${b}"${b===S.bracket?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label>
+   <label class="chip">${BRKICO}Bracket <select class="sel" id="brk" style="padding:1px 4px;border:0;background:none">${[1,2,3,4,5].map(b=>`<option value="${b}"${b===S.bracket?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label>
    ${(()=>{const v=visOf(deck);return `<details class="more vis"><summary class="chip" title="Who can see this deck">${VIS[v].ic}${VIS[v].n}<i class="car">▾</i></summary><div class="menu">${Object.entries(VIS).map(([k,o])=>`<button data-vis="${k}" class="${k===v?'on':''}"><span class="vi">${o.ic}</span><span><b>${o.n}</b><small>${o.d}</small></span></button>`).join('')}</div></details>`})()}
    ${deck.folder?`<button class="chip fchip" data-more="folder" title="Move to another folder">${FOLDIC}${esc(deck.folder)}</button>`:''}</div>
   <div class="baus sm">${(deck.themes||[]).slice(0,4).map(pill).join('')}${(deck.themes||[]).length>4?`<button class="bau" data-themes title="${esc(deck.themes.slice(4).join(', '))}">+${deck.themes.length-4}</button>`:''}<button class="bau add" data-themes title="Click to add themes" aria-label="Add themes">${deck.themes?.length?'+':'+ Add themes'}</button></div></div>
@@ -1764,7 +1768,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
   ${UI.filter?`<button class="chip" data-clear style="cursor:pointer">${esc(ROLES.find(r=>r.k===UI.filter)?.n||'Lands')} only · show all</button>`:''}</div>
  <section class="dls"><div class="dlh${SHUT.has('decklist')?' shut':''}"><h2 data-shut="decklist" role="button" tabindex="0" aria-expanded="${!SHUT.has('decklist')}">Deck list <span>${S.total} cards${SHUT.has('decklist')?` · ${money(S.main.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0))} · ${S.gc.length} Game Changers`:''}</span></h2></div>
  <div class="body${UI.sres?' split':''}${SHUT.has('decklist')?' gone':''}" id="body"><aside class="side" id="side">${sideHTML()}</aside><div class="sres" id="sres"></div><div class="main" id="list">${listHTML()}</div></div>
- ${SHUT.has('decklist')?'':`<div class="bar"><div class="in"><span class="fcnt"><b>${S.total}</b> main deck</span><span class="ft fbr" tabindex="0">${GCMARK}<span>Commander <b>(Bracket ${S.bracket})</b></span><i class="car">▾</i>${bracketTip(S)}</span><span class="fprice" title="TCGplayer market prices via Scryfall">${money(S.main.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0))}</span><span class="ftypes">${footHTML(S)}</span></div></div>`}</section>
+ ${SHUT.has('decklist')?'':`<div class="bar"><div class="in"><span class="fcnt"><b>${S.total}</b> main deck</span><span class="ft fbr" tabindex="0">${BRKICO}<span>Commander <b>(Bracket ${S.bracket})</b></span><i class="car">▾</i>${bracketTip(S)}</span><span class="fprice" title="TCGplayer market prices via Scryfall">${money(S.main.reduce((a,e)=>a+(e.card?.usd||0)*e.qty,0))}</span><span class="ftypes">${footHTML(S)}</span></div></div>`}</section>
  <div class="ana" id="ana">${analysisHTML(S)}
  ${pricesHTML()}<section class="sec"><h2>Tokens</h2><p class="sub">Every token the cards in this deck can make.</p><div id="toks"></div></section></div>`}<div id="cardPop" class="cpop" aria-hidden="true"></div>`;
  wire();paintTokens();paintSearch();applyShut();paintBracket();paintTrainer();paintSim();paintPower();warmImages();hydrateSetIcons();fitSide();upgradeSelects(document);if(UI.tab!=='deck')hydrateImages()}
