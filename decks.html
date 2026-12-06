@@ -1534,7 +1534,7 @@ function playOut(D,hand,lib,onPlay,turns=4){hand=hand.slice();lib=lib.slice();co
   bf.forEach(p=>p.used=false);
   const need=new Set(cmdrOut?[]:D.cmdr.pips);
   // play a land: prefer one that brings a colour the commander still needs
-  const lands=hand.filter(h=>h.land);if(lands.length){let best=null,bs=-1;for(const l of lands){let cols=l.cols;if(l.fetch){const t=fetchTarget(l,lib,need);cols=t?t.cols:[]}
+  const lands=hand.filter(h=>h.land);if(lands.length){let best=lands[0],bs=-Infinity;for(const l of lands){let cols=l.cols;if(l.fetch){const t=fetchTarget(l,lib,need);cols=t?t.cols:[]}
     const sc=cols.filter(x=>need.has(x)).length*3+cols.length+(l.cradle?(bf.filter(p=>p.cre).length>1?2:-2):0);if(sc>bs){bs=sc;best=l}}
    hand.splice(hand.indexOf(best),1);let L=best;if(best.fetch){const t=fetchTarget(best,lib,need);if(t){lib.splice(lib.indexOf(t),1);L=t}else L=null}
    if(L)bf.push({...L,sick:false,used:false});landDrop=true}
@@ -1559,7 +1559,7 @@ function playOut(D,hand,lib,onPlay,turns=4){hand=hand.slice();lib=lib.slice();co
   out._tapped=0}
  return out}
 function fetchTarget(f,lib,need){const o=f.c.oracle||'',basic=/basic land/i.test(o),types=['Plains','Island','Swamp','Mountain','Forest'].filter(t=>o.includes(t));
- let best=null,bs=-1;for(const l of lib)if(l.land&&(basic?/basic/i.test(l.c.type):types.some(t=>l.c.type.includes(t)))){const sc=l.cols.filter(x=>need.has(x)).length*3+l.cols.length;if(sc>bs){bs=sc;best=l}}return best}
+ let best=null,bs=-Infinity;for(const l of lib)if(l.land&&(basic?/basic/i.test(l.c.type):types.some(t=>l.c.type.includes(t)))){const sc=l.cols.filter(x=>need.has(x)).length*3+l.cols.length;if(sc>bs){bs=sc;best=l}}return best}
 // pick sources: each coloured pip needs its own source of that colour, then enough units for the rest
 function payFor(srcs,pips,generic,forCmdr){const pool=srcs.filter(s=>forCmdr||!s.p.cmdOnly);const used=new Set(),take=[];
  const lotus=forCmdr?pool.filter(s=>s.p.cmdOnly):[];
@@ -1570,7 +1570,8 @@ function payFor(srcs,pips,generic,forCmdr){const pool=srcs.filter(s=>forCmdr||!s
  return need<=0?take:null}
 function spend(take,bf,hand){for(const s of take){if(s.hand){const k=hand.indexOf(s.p);if(k>=0)hand.splice(k,1);continue}
   if(s.aura)continue;s.p.used=true;if(s.p.petal||s.p.cmdOnly){const k=bf.indexOf(s.p);if(k>=0)bf.splice(k,1)}}}
-async function runSim(N=3000){const D=simDeck();if(!D){SIM.res={err:'Set a commander first.'};paintSim();return}
+async function runSim(N=3000){try{await runSimInner(N)}catch(e){console.error(e);SIM.running=false;SIM.res={err:'The test hit a problem: '+(e.message||e)+'. Send me a screenshot of this.'};paintSim()}}
+async function runSimInner(N){const D=simDeck();if(!D){SIM.res={err:'Set a commander first.'};paintSim();return}
  SIM.running=true;paintSim();const R=simRule(),onPlay=SIM.on==='play',acc={n:0,mull:[0,0,0,0],cmdr:[0,0,0,0,0],follow:[0,0,0,0,0],mana:[0,0,0,0,0],m4t2:0,m8t4:0};
  for(let k=0;k<N;k++){const o=openHand(D,R.keep),g=playOut(D,o.hand,o.lib,onPlay);acc.n++;acc.mull[Math.min(3,o.mull)]++;
   if(g.cmdr)for(let t=g.cmdr;t<=4;t++)acc.cmdr[t]++;if(g.follow)for(let t=g.follow;t<=4;t++)acc.follow[t]++;
@@ -1578,7 +1579,8 @@ async function runSim(N=3000){const D=simDeck();if(!D){SIM.res={err:'Set a comma
   if(k%500===499)await sleep(0)}
  SIM.res={...acc,rule:R.r,on:SIM.on,name:D.cmdr.c.name.split(',')[0]};SIM.running=false;paintSim()}
 // the chance a given hand gets there, for the trainer
-function handOdds(hand,rest,N=1500){const D=simDeck();if(!D)return null;const H=hand.map(simCard),L=rest.map(simCard);let c2=0,f3=0,c3=0;
+function handOdds(hand,rest,N=1500){try{return handOddsInner(hand,rest,N)}catch(e){console.error(e);return null}}
+function handOddsInner(hand,rest,N){const D=simDeck();if(!D)return null;const H=hand.map(simCard),L=rest.map(simCard);let c2=0,f3=0,c3=0;
  for(let k=0;k<N;k++){const g=playOut(D,H,shuffle(L.slice()),SIM.on==='play',3);if(g.cmdr&&g.cmdr<=2)c2++;if(g.cmdr&&g.cmdr<=3)c3++;if(g.follow&&g.follow<=3)f3++}
  return{c2:c2/N,c3:c3/N,f3:f3/N}}
 function simSection(){return `<section class="sec" data-sec="speed"><h2>Speed test</h2><p class="sub">Thousands of games of the first four turns, mulliganing with your trainer rule (a dork can stand in for a second land; after a mulligan it settles for Helga on turn 2 with 3 sources, and after two for either). No opponents and no tutors yet, so treat these as a floor.</p><div id="simbox"></div></section>`}
