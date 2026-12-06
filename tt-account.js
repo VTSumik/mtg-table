@@ -11,12 +11,6 @@
   // ↓↓ The two settings. Change API to your Worker's address once it's deployed.
   var API = 'https://tabletop-api.noctem.workers.dev';
   var CLIENT_ID = '49206504301-kmhmhrc24dbt4tb22ah6lk3v2vg59bo7.apps.googleusercontent.com';
-  // Shown only to studio members (the Worker decides who that is).
-  var STUDIO_LINKS = [
-    { href: 'https://noctemstudios.com/', icon: 'pen', label: 'Writing room', sub: 'Noctem Studios' },
-    { href: 'https://noctemstudios.com/', icon: 'server', label: 'Server panel', sub: 'Noctem Studios' }
-  ];
-
   var KEY = 'tt.session', sess = null;
   try { sess = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
   function save(s) { sess = s; try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch (e) { } }
@@ -76,17 +70,51 @@
       if (u.handle) links.push({ href: 'profile.html?u=' + encodeURIComponent(u.handle), icon: 'me', label: 'My profile', sub: '@' + u.handle, go: true });
       links.push({ href: 'profile-edit.html', icon: 'brush', label: 'Profile studio' });
       links.push({ href: 'decks.html', icon: 'decks', label: 'My decks' });
-      if (u.studio) links = links.concat(STUDIO_LINKS);
-      NoctemAccount.mount({ user: { name: u.name || u.handle || 'Player', photo: u.picture }, links: links, slot: slotEl,
+      if (u.studio && Array.isArray(u.links)) links = links.concat(u.links);
+      NoctemAccount.mount({ user: { name: u.handle || u.name || 'Player', email: u.handle ? 'Noctem Tabletop player' : '', photo: u.picture }, links: links, slot: slotEl,
         foot: 'Noctem Tabletop · unofficial Magic fan content', onSignOut: signOut });
     } else {
-      var b = document.createElement('div'); b.className = 'tt-gbtn'; b.style.minHeight = '40px';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tt-gbtn btn btn-line';
+      b.style.cssText = 'height:40px;padding:0 18px;font-size:13px;cursor:pointer';
+      b.textContent = 'Sign in'; b.onclick = panel;
       slotEl.appendChild(b);
-      loadGsi().then(function () {
-        google.accounts.id.renderButton(b, { type: 'standard', theme: 'filled_black', shape: 'pill', size: 'large', text: 'signin', logo_alignment: 'left' });
-      }).catch(function () { b.textContent = ''; });
     }
   }
+  /* the sign-in panel: plain Noctem look, Google's button inside it */
+  var PCSS = '.tt-sg{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,3,8,.72);backdrop-filter:blur(8px);animation:ttsgF .2s ease both}' +
+    '.tt-sg-card{position:relative;width:min(400px,100%);padding:34px 30px 22px;border-radius:22px;background:rgba(14,13,20,.98);border:1px solid rgba(237,232,220,.1);color:#ede8dc;font-family:Inter,system-ui,sans-serif;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(112,0,255,.16);animation:ttsgU .3s cubic-bezier(.22,1,.36,1) both}' +
+    '.tt-sg-card .ey{font:700 11px/1 Inter,sans-serif;letter-spacing:.28em;color:#b4a3ff}' +
+    '.tt-sg-card h2{margin:12px 0 8px;font:800 26px/1.15 Montserrat,Inter,sans-serif}' +
+    '.tt-sg-card p{margin:0 0 22px;font-size:13.5px;line-height:1.55;color:#a39cb2}' +
+    '.tt-sg-g{display:flex;justify-content:center;min-height:44px}' +
+    '.tt-sg-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:none;color:#8a8798;font-size:20px;cursor:pointer}.tt-sg-x:hover{color:#ede8dc;background:rgba(255,255,255,.05)}' +
+    '.tt-sg-foot{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(237,232,220,.08);font-size:11.5px;color:#6d6a7c}' +
+    '.tt-sg-foot svg{width:14px;height:14px;flex:none}' +
+    '@keyframes ttsgF{from{opacity:0}}@keyframes ttsgU{from{opacity:0;transform:translateY(10px) scale(.98)}}';
+  function panel() {
+    if (document.querySelector('.tt-sg')) return;
+    if (!document.getElementById('tt-sg-css')) { var st = document.createElement('style'); st.id = 'tt-sg-css'; st.textContent = PCSS; document.head.appendChild(st); }
+    var w = document.createElement('div'); w.className = 'tt-sg';
+    w.innerHTML = '<div class="tt-sg-card" role="dialog" aria-label="Sign in"><button class="tt-sg-x" aria-label="Close">×</button>' +
+      '<div class="ey">NOCTEM TABLETOP</div><h2>Sign in</h2>' +
+      '<p>Save your profile online and share it with a link. Free, and we never see your password.</p>' +
+      '<div class="tt-sg-g">Loading…</div>' +
+      '<div class="tt-sg-foot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>' +
+      '<span>Sign-in by Google · secured by Cloudflare</span></div></div>';
+    document.body.appendChild(w);
+    function close() { w.remove(); document.removeEventListener('keydown', esc); document.removeEventListener('tt-account', close); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    w.querySelector('.tt-sg-x').onclick = close;
+    w.addEventListener('pointerdown', function (e) { if (e.target === w) close(); });
+    document.addEventListener('keydown', esc);
+    document.addEventListener('tt-account', close);
+    var g = w.querySelector('.tt-sg-g');
+    loadGsi().then(function () {
+      g.textContent = '';
+      google.accounts.id.renderButton(g, { type: 'standard', theme: 'filled_black', shape: 'pill', size: 'large', text: 'continue_with', width: 280 });
+    }).catch(function () { g.textContent = 'Couldn’t reach Google. Check your connection and try again.'; });
+  }
+
   function signOut() {
     save(null);
     try { google.accounts.id.disableAutoSelect(); } catch (e) { }
@@ -149,8 +177,8 @@
 
   // Refresh what we know (handle, studio) once per page; a dead session signs you out quietly.
   var ready = sess ? api('GET', '/me').then(function (j) {
-    sess.user.handle = j.handle; sess.user.studio = !!j.studio; save(sess); remount(); return user();
+    sess.user.handle = j.handle; sess.user.studio = !!j.studio; sess.user.links = j.links || []; save(sess); remount(); return user();
   }).catch(function () { return user(); }) : Promise.resolve(null);
 
-  window.TTAccount = { API: API, ready: ready, user: user, api: api, mount: mount, signOut: signOut, publish: publish };
+  window.TTAccount = { API: API, ready: ready, user: user, api: api, mount: mount, signIn: panel, signOut: signOut, publish: publish };
 })();
