@@ -481,7 +481,7 @@ select.fhid{display:none!important}
 .fsel.mini{background:none;border:0;padding:0;color:#b99cff;font-size:12px;gap:5px}
 .fsel.op{padding:0 8px;justify-content:center;gap:6px;font-size:15px}
 .advg .fsel{width:100%;height:38px;border-radius:8px;background:var(--panel2,#14161c)}.advg .fsel.mini{width:auto;height:auto;background:none}
-.chip .fsel{background:none;border:0;padding:0 0 0 4px}
+.chip .fsel{background:none;border:0;padding:0;gap:5px}
 .fsm{position:fixed;z-index:200;display:none;flex-direction:column;max-height:min(360px,60vh);overflow:auto;overscroll-behavior:contain;background:#13111c;border:1px solid var(--edge);border-radius:12px;padding:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 .fsm.show{display:flex}.fsm button{background:none;border:0;color:var(--ink);font:inherit;font-size:13.5px;text-align:left;padding:8px 12px 8px 28px;border-radius:8px;cursor:pointer;position:relative;white-space:nowrap}
 .fsm button:hover,.fsm button:focus{background:rgba(255,255,255,.07);outline:none}.fsm button.on{color:#fff;font-weight:600}
@@ -804,7 +804,10 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .pub-hrt.on{border-color:rgba(255,107,139,.55);color:#ff85a1;background:rgba(255,107,139,.12)}
 .pub-hrt svg,.pub-vw svg{width:14px;height:14px;flex:none}
 .pub-vw{display:inline-flex;align-items:center;gap:5px}
-body.pub-ro .dname{pointer-events:none;border-color:transparent!important}
+.ddesc{margin:2px 0 0 -7px;width:min(540px,100%);background:none;border:1px solid transparent;border-radius:8px;padding:3px 7px;color:var(--soft);font:14px/1.45 Manrope,system-ui,sans-serif}
+.ddesc::placeholder{color:var(--faint)}
+.ddesc:hover{border-color:var(--line)}.ddesc:focus{border-color:var(--line2);outline:none;background:rgba(12,9,23,.6);color:var(--ink)}
+body.pub-ro .dname,body.pub-ro .ddesc{pointer-events:none;border-color:transparent!important}
 body.pub-ro .tools .search,body.pub-ro .tools .smenu,body.pub-ro .baus .bau.add{display:none}
 </style>
 </head>
@@ -1186,7 +1189,7 @@ function cardIssue(e){if(!inPlay(e))return null;if(!e.card)return{k:'bad',m:'Not
  if(c.legal==='not_legal')return{k:'bad',m:'Not legal in Commander.'};
  return null}
 // our own Game Changer mark (a small cut gem), not Moxfield's artwork
-const GCMARK='<svg class="gcm" width="12" height="12" viewBox="0 0 24 24" aria-label="Game Changer" role="img"><path d="M6 3h12l4 6-10 12L2 9z" fill="#f0b35a"/><path d="M2 9h20M8 3l4 18M16 3l-4 18" stroke="#7a4f12" stroke-width="1.2" fill="none"/></svg>';
+const GCMARK='<svg class="gcm" width="14" height="14" viewBox="0 0 24 24" aria-label="Game Changer" role="img"><path d="M12 1.5 14.9 9.1 22.5 12 14.9 14.9 12 22.5 9.1 14.9 1.5 12 9.1 9.1Z" fill="#f0b35a" stroke="#ffd58a" stroke-width="1.1" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.4" fill="#1a1205"/></svg>';
 function chipsHTML(e){if(deck.showTags===false)return'';const t=tagsOf(e);const h=[...t.deck.map(x=>`<span class="tg d">${esc(x)}</span>`),...t.global.map(x=>`<span class="tg g">${esc(x)}</span>`)].join('');return h?`<span class="tgs">${h}</span>`:''}
 function rowHTML(x){const e=x.e,is=cardIssue(e);return `<button class="rw${UI.sel===x.i?' sel':''}${is?' iss-'+is.k:''}" data-i="${x.i}"${is?` title="${esc(is.m)}"`:''}>${is?`<i class="isd" aria-label="${esc(is.m)}"></i>`:''}<span class="q">${e.qty}</span><span class="n">${esc(cardName(e))}</span>${e.foil?FOILIC:''}${e.card?.gc?GCMARK:''}${deck.showPrice?`<span class="pz">${e.card?.usd?money(e.card.usd*e.qty):'—'}</span>`:''}<span class="mc">${e.card?manaHTML(e.card.mc):''}</span>${chipsHTML(e)}</button>`}
 function tileHTML(x){const e=x.e,fl=e.card?.back&&UI.flip.has(x.i),is=cardIssue(e);return `<button class="tl${UI.sel===x.i?' sel':''}${is?' iss-'+is.k:''}${e.foil?' foil':''}" data-i="${x.i}" aria-label="${esc(cardName(e))}${is?'. '+esc(is.m):''}"${is?` title="${esc(is.m)}"`:''}>${e.card?`<img loading="lazy" alt="" src="${esc(fl?e.card.back:e.card.img)}">`:`<span class="miss">${esc(e.asked)}<br>not found</span>`}${`<span class="qb">${e.foil?FOILIC:''}x${e.qty}</span>`}${e.card?.gc?`<span class="gcb">${GCMARK}</span>`:''}${e.card?.back?`<span class="flip" data-flip="${x.i}" role="button" aria-label="Flip ${esc(cardName(e))}" title="Flip card">${FLIPSVG}</span>`:''}<span class="dots" data-dctx="${x.i}" role="button" aria-label="More options for ${esc(cardName(e))}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></span></button>`}
@@ -1750,11 +1753,11 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
   <div class="meta"><div class="lbl">${UI.pub?`Deck by <a class="pub-own" href="profile.html?u=${encodeURIComponent(UI.pub.handle)}">@${esc(UI.pub.handle)}</a> · `:'Deck · '}Bracket ${S.bracket} ${BRK[S.bracket]}${S.cm.length?'':' · no commander yet'}</div>
   <input class="dname" id="dname" value="${esc(deck.name)}" aria-label="Deck name">
-  <div class="chips"><span>${esc(cm.map(e=>e.card.name).join(' & ')||'Choose a commander')}</span><span class="pips">${[...'WUBRG'].filter(c=>S.ci.has(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost"></i>`).join('')}</span>
-   <span class="chip${S.total!==100?' warn':''}"><b class="mono">${S.total}</b> cards</span><span class="chip"><b class="mono">${S.avg.toFixed(2)}</b> avg mana value</span>
+  <div class="chips"><span class="chip${S.total!==100?' warn':''}"><b class="mono">${S.total}</b> cards</span><span class="chip"><b class="mono">${S.avg.toFixed(2)}</b> avg mana value</span>
    <label class="chip">${BRKICO}Bracket <select class="sel" id="brk" style="padding:1px 4px;border:0;background:none">${[1,2,3,4,5].map(b=>`<option value="${b}"${b===S.bracket?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label>
    ${(()=>{const v=visOf(deck);return `<details class="more vis"><summary class="chip" title="Who can see this deck">${VIS[v].ic}${VIS[v].n}<i class="car">▾</i></summary><div class="menu">${Object.entries(VIS).map(([k,o])=>`<button data-vis="${k}" class="${k===v?'on':''}"><span class="vi">${o.ic}</span><span><b>${o.n}</b><small>${o.d}</small></span></button>`).join('')}</div></details>`})()}
    ${deck.folder?`<button class="chip fchip" data-more="folder" title="Move to another folder">${FOLDIC}${esc(deck.folder)}</button>`:''}</div>
+  ${!UI.pub||deck.desc?`<input class="ddesc" id="ddesc" value="${esc(deck.desc||'')}" placeholder="Add a short description…" maxlength="160" aria-label="Deck description">`:''}
   <div class="baus sm">${(deck.themes||[]).slice(0,4).map(pill).join('')}${(deck.themes||[]).length>4?`<button class="bau" data-themes title="${esc(deck.themes.slice(4).join(', '))}">+${deck.themes.length-4}</button>`:''}<button class="bau add" data-themes title="Click to add themes" aria-label="Add themes">${deck.themes?.length?'+':'+ Add themes'}</button></div></div>
   <div class="acts">${UI.pub?`<button class="btn pub-hrt${UI.pub.hearted?' on':''}" id="pubHeart" title="${UI.pub.hearted?'Remove heart':'Heart this deck'}"><svg viewBox="0 0 24 24" fill="${UI.pub.hearted?'currentColor':'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>${UI.pub.hearts}</span></button><span class="chip pub-vw" title="Views"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>${UI.pub.views}</span><button class="btn" id="pubCopy">Copy to my decks</button>`:''}<button class="btn go" id="play">Play this deck</button><button class="btn pbtn${UI.tab==='primer'?' on':''}" data-tab="primer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Primer</button><button class="btn" id="share">Share</button>
    <details class="more"><summary class="btn">More</summary><div class="menu"><button data-tab="recs">Recommendations <small>EDHREC</small></button><button data-tab="combos">Combos <small>Commander Spellbook</small></button><hr><button data-more="fav">${deck.fav?'Remove from favourites':'Add to favourites'}</button><button data-more="folder">${deck.folder?'Move to another folder…':'Move to folder…'}</button><hr><button data-more="export">Export…</button><button data-more="dup">Duplicate deck</button><a href="decks.html">All decks</a><button data-more="keys">Keyboard shortcuts <small>?</small></button><button data-more="del" style="color:var(--red)">Delete deck</button></div></details></div></div></section>
@@ -1776,6 +1779,7 @@ function rerenderList(){const st=$('side')?.scrollTop||0;$('list').innerHTML=lis
 function change(){const keep=[...document.querySelectorAll('details.more[open]')].map(d=>d.querySelector('summary')?.textContent);saveSoon();const y=scrollY,st=$('side')?.scrollTop||0,ls=$('list')?.scrollTop||0,rs=$('sres')?.scrollTop||0;render();scrollTo(0,y);if($('side'))$('side').scrollTop=st;if($('list'))$('list').scrollTop=ls;if($('sres'))$('sres').scrollTop=rs;document.querySelectorAll('details.more').forEach(d=>{if(keep.includes(d.querySelector('summary')?.textContent))d.setAttribute('open','')})}
 function wire(){
  $('dname').oninput=e=>{deck.name=e.target.value;saveSoon()};
+ if($('ddesc'))$('ddesc').oninput=e=>{deck.desc=e.target.value;saveSoon()};
  $('brk').onchange=e=>{deck.bracket=+e.target.value;UI.rec=null;change()};
  $('play').onclick=()=>{saveNow();try{localStorage.setItem('tt.pick',deck.id)}catch(e){}location.href='play.html'};
  $('share').onclick=()=>shareOpen();
