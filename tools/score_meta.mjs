@@ -30,7 +30,10 @@ async function getJSON(src) {
     if (!r.ok) throw new Error(`${src}: ${r.status}`);
     let buf = Buffer.from(await r.arrayBuffer());
     if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);   // Scryfall's bulk files can arrive still gzipped
-    return JSON.parse(buf.toString('utf8'));
+    const text = buf.toString('utf8').trim();
+    if (text[0] === '[' || text[0] === '{') { try { return JSON.parse(text); } catch (e) { if (text[0] === '[') throw e; } }
+    // JSON Lines (one card per line), which is how Scryfall now ships its bulk files
+    return text.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l));
   }
   return JSON.parse(fs.readFileSync(src, 'utf8'));
 }
@@ -61,12 +64,12 @@ async function loadCards() {
     if (!meta) throw new Error('Scryfall bulk list had no oracle_cards entry: ' + JSON.stringify(list).slice(0, 300));
     // where the file lives: download_uri, or any link in the entry that points at a .json file,
     // or the entry's own page, or its ?format=file shortcut (which may arrive gzipped; getJSON unzips it)
-    const fileLink = o => o && (o.download_uri || Object.values(o).find(v => typeof v === 'string' && /^https?:.*\.json(\.gz)?(\?|$)/.test(v)));
+    const fileLink = o => o && (o.download_uri || o.jsonl_download_uri || Object.values(o).find(v => typeof v === 'string' && /^https?:.*\.jsonl?(\.gz)?(\?|$)/.test(v)));
     let url = fileLink(meta);
     if (!url && meta.uri) { try { url = fileLink(await getJSON(meta.uri)); } catch (e) { console.log('bulk entry lookup failed:', e.message); } }
     if (!url) url = (meta.uri || 'https://api.scryfall.com/bulk-data/oracle-cards') + '?format=file';
     console.log(`oracle_cards entry fields: ${Object.keys(meta).join(', ')}`);
-    console.log(`downloading Scryfall oracle cards (${Math.round((meta.size || 0) / 1e6)} MB) from ${url}…`);
+    console.log(`downloading Scryfall oracle cards (${Math.round((meta.size || meta.compressed_size || 0) / 1e6)} MB) from ${url}…`);
     const cards = await getJSON(url);
     if (!Array.isArray(cards)) throw new Error('Unexpected Scryfall bulk payload: ' + JSON.stringify(cards).slice(0, 300));
     console.log(`${cards.length} cards loaded`);
