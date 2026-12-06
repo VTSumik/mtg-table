@@ -727,6 +727,18 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .pwd{padding:6px 10px 14px;border-left:2px solid var(--line);margin:2px 0 8px 6px}.pwp{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:3px 0}.pwp em{font:500 12.5px var(--mono);font-style:normal;color:var(--mute);white-space:nowrap}
 .pwc{margin-top:8px}.pwc p,.pwc ul{margin:4px 0 0;font-size:13px;line-height:1.7}.pwc ul{padding-left:18px}
 @media (max-width:760px){.pwhead{grid-template-columns:1fr}}
+
+/* --- v34: finalized layout --- */
+.pbx{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}.pbx>summary{cursor:pointer;font-weight:700;font-size:14.5px;list-style:none}.pbx>summary::-webkit-details-marker{display:none}
+.pbx>summary::before{content:'»';display:inline-block;margin-right:8px;color:var(--faint);transition:transform .15s}.pbx[open]>summary::before{transform:rotate(90deg)}
+.pbx>summary small{font-weight:400;color:var(--faint);margin-left:8px;font-size:12px}.pbx #pbk{padding-top:12px}
+.manag{display:grid;grid-template-columns:1fr 1fr;gap:28px}.manag .lbl{margin-bottom:10px}
+.lbo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.lbo>div{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.lbo b{font:700 22px var(--mono)}.lbo b.warn{color:var(--amber)}.lbo span{font-size:13px;font-weight:600}.lbo small{color:var(--faint);font-size:11.5px;line-height:1.35}
+.lbc{display:flex;flex-wrap:wrap;gap:8px}.lcol{flex:1;min-width:110px;border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;border:1px solid var(--line)}
+.lcol .ms{grid-row:1/4;font-size:22px}.lcol b{font:700 18px var(--mono)}.lcol b small{font-size:12px;color:var(--faint)}.lcol span{font-size:11.5px;color:var(--mute)}.lcol em{font-style:normal;font-size:12px;font-weight:600}
+.lcol.ok{background:rgba(110,214,140,.07);border-color:rgba(110,214,140,.3)}.lcol.ok em{color:#8fe3a6}.lcol.low{background:rgba(240,179,90,.07);border-color:rgba(240,179,90,.35)}.lcol.low em{color:var(--amber)}
+@media (max-width:900px){.manag{grid-template-columns:1fr}.lbo{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -817,7 +829,7 @@ const canLead=c=>/legendary/i.test(c.type)&&/creature/i.test(c.type)||/can be yo
 const front=c=>c.type.split('//')[0];
 const isLand=c=>/land/i.test(front(c));
 const GROUPS=[['Creatures',/creature/i],['Planeswalkers',/planeswalker/i],['Battles',/battle/i],['Instants',/instant/i],['Sorceries',/sorcery/i],['Artifacts',/artifact/i],['Enchantments',/enchantment/i],['Lands',/land/i]];
-const typeOf=e=>{if(!e.card)return'Not found';const t=front(e.card);if(/creature/i.test(t))return'Creatures';if(/land/i.test(t))return'Lands';for(const[g,r]of GROUPS)if(r.test(t))return g;return'Other'};
+const typeOf=e=>{if(!e.card)return'Not found';const t=front(e.card);if(/land/i.test(t))return'Lands';if(/creature/i.test(t))return'Creatures';for(const[g,r]of GROUPS)if(r.test(t))return g;return'Other'};
 function manaHTML(mc){if(!mc)return'';return mc.split(' // ')[0].replace(/\{([^}]+)\}/g,(m,s)=>{let k=s.toLowerCase().replace('/','');k={t:'tap',q:'untap',e:'e',chaos:'chaos',pw:'planeswalker'}[k]||k;
   // numbers and X/Y/Z are drawn here so the character sits exactly in the middle of the circle
   if(/^(\d{1,2}|x|y|z)$/.test(k))return `<i class="ms ms-c ms-cost mnum${s.length>1&&/\d\d/.test(s)?' mn2':''}" data-n="${esc(s.toUpperCase())}" title="{${esc(s)}}" aria-label="{${esc(s)}}"></i>`;
@@ -847,6 +859,7 @@ const BRK={1:'Exhibition',2:'Core',3:'Upgraded',4:'Optimized',5:'cEDH'};
 const GC_LIMIT={1:0,2:0,3:3,4:Infinity,5:Infinity};
 const BAND={lands:[35,37],ramp:[10,14],draw:[8,10],removal:[4,7],wipe:[1,3]};
 /* odds of at least one of K hits among the first n cards of an N-card library */
+function comb(n,k){if(k<0||k>n)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r}
 function atLeastOne(N,K,n){if(K<=0)return 0;if(n>=N)return 1;let p=1;for(let i=0;i<n;i++)p*=(N-K-i)/(N-i);return 1-Math.max(0,p)}
 const pct=x=>Math.round(x*100)+'%';
 /* ---------- refresh older saved decks with the fields this page reads ---------- */
@@ -1457,7 +1470,7 @@ async function phaseBracket(){const inDeck=deck.cards.filter(e=>(e.section==='ma
  if(two.length)up(3,{k:'Two-card combos',n:two.length,combos:two,line:'Brackets 1 and 2 allow no intentional two-card infinite combos.'});
  if(et.length)why.push({t:2,r:{k:'Extra-turn cards',n:et.length,cards:et,line:'Bracket 1 allows none; Brackets 2–3 allow a few, not chained. No number is published, so this only notes them.'}});
  return{tier,why,comboErr}}
-function bracketSection(){return `<section class="sec" data-sec="bracketcheck"><h2>Bracket check</h2><p class="sub">The minimum bracket from the official rules, worked out the same way phase.rs does it. It never goes below 2 or above 4: Bracket 1 is about theme and Bracket 5 about competing, which only you can call.</p><div id="pbk"><p class="sub">Checking…</p></div></section>`}
+function bracketSection(){return `<details class="pbx"><summary>Bracket rules <small>the minimum from WotC's rules, the way phase.rs checks it</small></summary><div id="pbk"><p class="sub">Checking…</p></div></details>`}
 async function paintBracket(){const box=$('pbk');if(!box)return;const R=await phaseBracket();if(!$('pbk'))return;const S=stats(),dec=deck.bracket||S.bracket;
  const verdict=dec<R.tier?`<div class="w bad"><b>Declared Bracket ${dec}, but the rules put this deck at Bracket ${R.tier} or higher.</b></div>`:`<div class="w info"><b>Declared Bracket ${dec} fits.</b> The rules put this deck at Bracket ${R.tier} or higher.</div>`;
  const combo=m=>`<li><a class="cref" data-card="${esc(m.names[0])}" href="https://commanderspellbook.com/combo/${esc(m.id)}/" target="_blank" rel="noopener">${esc(m.names.join(' + '))}</a> <small>${esc(m.what)}${m.need?` · ${m.need} mana to start`:''}</small></li>`;
@@ -1553,7 +1566,7 @@ function simCombos(){const d=CB;if(!d)return[];const names=new Set(deck.cards.fi
 const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 function simRule(){const M=deck.mull||[],byName=new Map(libCards().map(c=>[c.name,c]));
  const samples=M.map(s=>{const h=s.h.map(n=>byName.get(n)).filter(Boolean);return h.length===7?{f:handFacts(h,libCards()),keep:s.v!=='mull'}:null}).filter(Boolean);
- const r=samples.length>=6?fitRule(samples):{t:3,accel:false,cmdr:true,go:false,follow:false,lands:1};
+ const cn=cmdrNeeds(),br=deck.bracket||stats().bracket,r=samples.length>=6?fitRule(samples):br>=4?{t:3,accel:false,cmdr:!!cn&&cn.mv<=3,go:false,follow:false,lands:1}:{t:3,accel:false,cmdr:false,go:false,follow:false,lands:2};
  return{r,keep:f=>(!r.follow||f.follow)&&f.src>=r.t&&(!r.accel||f.accel)&&(!r.cmdr||f.cmdrT2)&&(!r.go||f.go)&&(!r.lands||f.lands>=r.lands||(f.lands>=1&&f.accel))}}
 function bottomScore(x,hand){const lands=hand.filter(h=>h.land).length;if(x.land)return lands>3?10:-5;if(x.cols.length&&x.cmc<=2)return-8;if(x.cre&&x.cmc>=4)return x.cmc>6?4:-3;return x.cmc}
 function openHand(D,keep){let lib=shuffle(D.lib.slice()),mull=0;
@@ -1703,14 +1716,14 @@ async function powerCalc(){const key=deck.id+':'+deck.at;if(PWR.run||PWR.key===k
  const band=power>=8.6?[5,'Low']:power>=8.0?[4,'Fringe']:power>=7.2?[4,'High']:power>=6.2?[4,'Mid']:power>=5.2?[floor>=4?4:3,floor>=4?'Low':'High']:power>=4?[3,'Mid']:[2,''];
  const rec=band[0]<floor?[floor,'Low']:band;
  PWR.res={P,power,rec,floor};PWR.key=key;PWR.run=false;paintPower()}
-function powerSection(){return `<section class="sec" data-sec="power"><h2>Power</h2><p class="sub">A rating from what the deck can be measured doing. Click a score to see what went into it.</p><div id="pwr"><p class="sub">Measuring…</p></div></section>`}
+function powerSection(){return `<section class="sec" data-sec="power"><h2>Power</h2><p class="sub">Click a score to see what went into it.</p><div id="pwr"><p class="sub">Measuring…</p></div></section>`}
 function paintPower(){const box=$('pwr');if(!box)return;if(!PWR.res){if(!PWR.run)powerCalc();return}const{P,power,rec,floor}=PWR.res;
  const lab={speed:['Speed','How fast the deck sets up and starts chaining.'],lethality:['Lethality','How decisively it closes: combos, engine, Game Changers, fuel.'],consistency:['Consistency','How reliably it finds what it needs: tutors, draw, ramp, keepable hands.'],interaction:['Interaction','How much it can stop others: counters, removal, protection, stax.']};
  const cards=o=>o?Object.entries(o).filter(([,v])=>v.length).map(([k,v])=>`<div class="pwc"><div class="lbl">${esc(k)} (${v.length})</div><p>${v.map(e=>`<a class="cref" data-card="${esc(e.card.name)}">${esc(e.card.name)}</a>`).join(' · ')}</p></div>`).join(''):'';
  box.innerHTML=`<div class="pwhead"><div><div class="lbl">Recommended bracket</div><b class="pwband">B${rec[0]}${rec[1]?' — '+rec[1]:''}</b><small>${rec[0]===5&&power>=9.45?'Scores like a top deck on everything measured; Mid/High need the tournament comparison. ':''}${rec[0]===floor&&rec[1]==='Low'&&floor>=4&&power<5.2?'Set by the rules: the deck plays lower than its cards.':`Power ${power.toFixed(1)} / 10 · minimum by the rules: B${floor}`}</small></div>
   <div class="pwrows">${Object.keys(lab).map(k=>`<details class="pwr"><summary><span>${lab[k][0]}</span><i><b style="width:${P[k].v*10}%"></b></i><em>${P[k].v.toFixed(1)}</em></summary><div class="pwd"><p class="sub">${lab[k][1]}</p>${P[k].parts.map(([t,v,target])=>`<div class="pwp"><span>${esc(t)}</span><em>${target!==1?Math.round(v*100)+'% · target '+Math.round(target*100)+'%':Math.round(cl(v)*100)+'% of full'}</em></div>`).join('')}${P[k].note2?`<p class="sub" style="margin:6px 0 0">${esc(P[k].note2)}</p>`:''}${P[k].note?`<p class="sub">${esc(P[k].note)}</p>`:''}
    ${k==='lethality'&&P[k].combos.length?`<div class="pwc"><div class="lbl">Combos (${P[k].combos.length})</div><ul>${P[k].combos.slice(0,20).map(c=>`<li>${c.map(n=>`<a class="cref" data-card="${esc(n)}">${esc(n)}</a>`).join(' + ')}</li>`).join('')}</ul></div>`:''}${cards(P[k].cards)}</div></details>`).join('')}</div></div>
-  <p class="sub" style="margin:12px 0 0">Speed counts 35%, lethality 25%, consistency and interaction 20% each. Bands: B5 from 8.6. B5 Mid and High need a comparison with tournament lists, which isn't built yet, so the top band is B5 Low for now; Fringe 8.0–8.6; B4 High from 7.2, Mid from 6.2. What can't be measured — piloting, politics, the pod — is up to you.</p>`}
+  ${bracketSection()}<p class="sub" style="margin:12px 0 0">Speed 35%, lethality 25%, consistency and interaction 20% each. B5 starts at 8.6, Fringe at 8.0, B4 High at 7.2. Piloting, politics and the pod are up to you.</p>`;paintBracket()}
 /* ---------- page ---------- */
 function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.card.art||'';
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
@@ -1721,7 +1734,7 @@ function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.c
    <label class="chip">Bracket <select class="sel" id="brk" style="padding:1px 4px;border:0;background:none">${[1,2,3,4,5].map(b=>`<option value="${b}"${b===S.bracket?' selected':''}>${b} · ${BRK[b]}</option>`).join('')}</select></label></div>
   <div class="baus sm">${(deck.themes||[]).slice(0,4).map(pill).join('')}${(deck.themes||[]).length>4?`<button class="bau" data-themes title="${esc(deck.themes.slice(4).join(', '))}">+${deck.themes.length-4}</button>`:''}<button class="bau add" data-themes title="Click to add themes" aria-label="Add themes">${deck.themes?.length?'+':'+ Add themes'}</button></div></div>
   <div class="acts"><button class="btn go" id="play">Play this deck</button><button class="btn pbtn${UI.tab==='primer'?' on':''}" data-tab="primer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Primer</button><button class="btn" id="share">Share</button>
-   <details class="more"><summary class="btn">More</summary><div class="menu"><button data-tab="recs">Recommendations <small>EDHREC</small></button><button data-tab="combos">Combos <small>Commander Spellbook</small></button><button data-tab="tools">Mulligan trainer &amp; speed test</button><hr><button data-more="export">Export…</button><button data-more="dup">Duplicate deck</button><a href="decks.html">All decks</a><button data-more="keys">Keyboard shortcuts <small>?</small></button><button data-more="del" style="color:var(--red)">Delete deck</button></div></details></div></div></section>
+   <details class="more"><summary class="btn">More</summary><div class="menu"><button data-tab="recs">Recommendations <small>EDHREC</small></button><button data-tab="combos">Combos <small>Commander Spellbook</small></button><hr><button data-more="export">Export…</button><button data-more="dup">Duplicate deck</button><a href="decks.html">All decks</a><button data-more="keys">Keyboard shortcuts <small>?</small></button><button data-more="del" style="color:var(--red)">Delete deck</button></div></details></div></div></section>
   ${UI.tab==='primer'?`<div class="ana pv${UI.primerEdit&&UI.pfull?' full':''}">${primerHTML()}</div>`:UI.tab==='recs'?`<div class="ana pv">${recsHTML()}</div>`:UI.tab==='combos'?`<div class="ana pv">${combosHTML()}</div>`:UI.tab==='tools'?`<div class="ana pv"><div class="phead"><button class="btn sm ghost" data-tab="deck">${'Back to the deck list'}</button></div>${trainerSection()}${simSection()}</div>`:`
  <div class="tools"><div class="search"><label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Find and add cards to ${({main:'your deck',side:'the sideboard',maybe:'Considering'})[UI.addTo]}" autocomplete="off" aria-label="Find and add cards, or search Scryfall"><span id="shint" class="shint"></span><button class="ib" data-scan title="Scan a card with your camera" aria-label="Scan a card with your camera"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg></button></label><div class="sugg" id="sugg" role="listbox"></div></div>
   <details class="more smenu"><summary class="btn sm ghost" aria-label="Search options" title="Search options">⋯</summary><div class="menu"><div class="mh">Add to</div>${[['main','Main deck'],['side','Sideboard'],['maybe','Considering']].map(([k,n])=>`<label><input type="radio" name="addTo" value="${k}"${UI.addTo===k?' checked':''}> ${n}</label>`).join('')}<hr><div class="mh">Options</div><label><input type="checkbox" id="sLegal"${deck.sLegal===false?'':' checked'}> Only Commander-legal cards</label><hr><button data-adv>Advanced search</button><button data-tips>Search tips</button><a href="https://scryfall.com/docs/syntax" target="_blank" rel="noopener">Scryfall syntax help ↗</a></div></details>
@@ -1968,13 +1981,19 @@ function analysisHTML(S){
  // sample hand
  const hand=UI.hand.length?`<div class="hand">${UI.hand.map(n=>{const e=deck.cards.find(x=>cardName(x)===n);return e&&e.card?`<img alt="${esc(n)}" src="${esc(e.card.img)}" loading="lazy">`:`<div class="tl"><span class="miss">${esc(n)}</span></div>`}).join('')}</div>`:'';
  const w=warnings(S);
- return `${powerSection()}${bracketSection()}${w.length?`<section class="sec"><h2>Deck check</h2><p class="sub">Things worth a look before you play.</p><div class="warns">${w.map(([k,t])=>`<div class="w ${k}">${t}</div>`).join('')}</div></section>`:''}
- <section class="sec"><h2>What the deck does</h2><p class="sub">Odds are for seeing at least one: in your opening hand, by turn 3 on the play, and with one free mulligan. Counts are read from each card's rules text; click a card in the list to fix its roles. Click a box to see just those cards. ${cedh?'cEDH lists vary too much for one typical range, so bracket 5 shows the counts on their own.':'Typical ranges come from public Commander decklists in brackets 1–4.'}</p>${roles}</section>
- <div class="two"><section class="sec"><h2>Mana curve</h2><p class="sub">Spells by mana value, not counting lands.</p>${curve}</section>
- <section class="sec"><h2>Game Changers</h2><p class="sub">Cards on the official Game Changers list.</p>${gc}</section></div>
- <section class="sec"><h2>Colours</h2><p class="sub">How much each colour is asked for, against how many of your mana sources make it.</p>${colour}</section>
- <section class="sec"><h2>Sample hand</h2><p class="sub">Seven random cards from the 99. On average this deck opens with <b class="mono">${(7*S.lands/N).toFixed(1)}</b> lands.</p>
- <div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn sm" data-hand="new">${UI.hand.length?'New hand':'Deal a hand'}</button>${UI.hand.length?'<button class="btn sm" data-hand="draw">Draw a card</button>':''}</div>${hand}</section>`}
+ // landbase: mana sources include dorks and fast mana, and fetches count for what they can find
+ const mlands=S.lib.filter(e=>e.card&&isLand(e.card)),accel=S.lib.filter(e=>e.card&&!isLand(e.card)&&(e.card.prod||[]).length&&(e.card.cmc<=1||/exile .{0,40}from your hand: add/i.test(e.card.oracle||'')));
+ const nL=mlands.reduce((a,e)=>a+e.qty,0),nA=accel.reduce((a,e)=>a+e.qty,0),hyp=(K,n,k)=>{let p=0;for(let x=k;x<=Math.min(K,n);x++)p+=comb(K,x)*comb(N-K,n-x)/comb(N,n);return p};
+ const screw=1-hyp(nL+nA,9,3),flood=hyp(nL,10,6);
+ const colsOf=e=>{const c=e.card;if(isFetch(c)){const o=c.oracle||'',basic=/basic land/i.test(o),types=['Plains','Island','Swamp','Mountain','Forest'].filter(t=>o.includes(t)),out=new Set();for(const l of mlands)if(basic?/basic/i.test(l.card.type):types.some(t=>l.card.type.includes(t)))(l.card.prod||[]).forEach(x=>out.add(x));return out}return new Set(c.prod||[])};
+ const srcBy={};for(const e of [...mlands,...accel])for(const c of colsOf(e))srcBy[c]=(srcBy[c]||0)+e.qty;
+ const need=c=>Math.round(8+14*((pip[c]||0)/Math.max(1,pips)));
+ const lb=`<div class="lbx"><div class="lbo"><div><b class="${screw>0.25?'warn':''}">${pct(screw)}</b><span>Mana screw</span><small>fewer than 3 mana sources by turn 3</small></div><div><b class="${flood>0.15?'warn':''}">${pct(flood)}</b><span>Mana flood</span><small>6+ lands by turn 4</small></div><div><b>${nL} + ${nA}</b><span>Lands + fast mana</span><small>dorks and 0–1 mana rocks count as sources</small></div></div>
+  <div class="lbc">${cols.map(c=>{const have=srcBy[c]||0,want=need(c),ok=have>=want;return `<div class="lcol ${ok?'ok':'low'}"><i class="ms ms-${c.toLowerCase()} ms-cost"></i><b>${have}<small>/${want}</small></b><span>${pips?pct((pip[c]||0)/pips):'0%'} of symbols</span><em>${ok?(have-want?`${have-want} extra`:'enough'):`add ${want-have}`}</em></div>`}).join('')}</div></div>`;
+ return `${powerSection()}${w.length?`<section class="sec"><h2>Deck check</h2><div class="warns">${w.map(([k,t])=>`<div class="w ${k}">${t}</div>`).join('')}</div></section>`:''}
+ <section class="sec"><h2>What the deck does</h2><p class="sub">Chance to see at least one in your opening hand, by turn 3, and with a free mulligan. Click a box to show those cards.</p>${roles}</section>
+ <section class="sec" data-sec="mana"><h2>Mana</h2><div class="manag"><div><div class="lbl">Curve</div>${curve}</div><div><div class="lbl">Landbase</div>${lb}</div></div></section>
+ <section class="sec"><h2>Sample hand</h2><div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn sm" data-hand="new">${UI.hand.length?'New hand':'Deal a hand'}</button>${UI.hand.length?'<button class="btn sm" data-hand="draw">Draw a card</button>':''}<span class="sub" style="margin:0 0 0 auto">${(7*S.lands/N).toFixed(1)} lands in an average opening hand</span></div>${hand}</section>`}
 /* ---------- printings ---------- */
 /* ---------- printings: every printing with prices, regular or foil, filter, cheapest ---------- */
 async function useCheapest(e){try{const r=await sf('/cards/search?unique=prints&q='+enc((e.card.oracle_id?'oracleid:'+e.card.oracle_id:'!"'+e.card.name.split(' // ')[0]+'"')+' game:paper'));let best=null;
