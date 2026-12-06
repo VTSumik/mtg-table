@@ -68,10 +68,11 @@ def main():
                 entries.append([ev, place, row.get("wins", 0), row.get("draws", 0), row.get("losses", 0),
                                 row.get("leader") or "", ids])
         time.sleep(13)  # this endpoint allows 5 calls a minute
-    os.makedirs("data", exist_ok=True)
+    path = os.environ.get("META_RAW", "data/meta.json")
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     out = {"v": 1, "source": "TopDeck.gg", "built": now, "days": DAYS, "minPlayers": MIN_PLAYERS,
            "cards": cards, "events": events, "entries": entries}
-    with open("data/meta.json", "w") as f:
+    with open(path, "w") as f:
         json.dump(out, f, separators=(",", ":"))
     print(f"saved {len(events)} events, {len(entries)} decklists, {len(cards)} distinct cards")
 
