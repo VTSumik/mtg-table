@@ -1670,7 +1670,9 @@ document.addEventListener('click',e=>{if(!deck)return;const o=e.target.closest('
 var PWR={res:null,run:false,key:''};
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const freeSpell=c=>{const o=c.oracle||'';return c.cmc===0||/rather than pay this spell's mana cost|without paying its mana cost/i.test(o)||/or you lose the game/i.test(o)};
-const staxCard=c=>/(can't cast more than one|each player can't|your opponents can't|spells? (your opponents cast )?costs? \{?\d\}? more|can't be cast|don't untap)/i.test(c.oracle||'');
+const staxCard=c=>{const o=c.oracle||'';return !/untap all/i.test(o)&&/(can't cast more than one|each player can't|your opponents can't|spells? (your opponents cast )?costs? \{?\d\}? more|don't untap)/i.test(o)};
+// cards that only protect your own spells, tutors, and lands without a channel answer aren't interaction
+const notInteraction=e=>{const c=e.card,o=c.oracle||'',r=rolesOf(e);if(isLand(c))return !/channel/i.test(o);if(r.includes('tutor'))return true;if(/(this spell|that spell|it) can't be countered/i.test(o)&&!/counter target/i.test(o)&&!r.includes('removal'))return true;return false};
 async function powerCalc(){const key=deck.id+':'+deck.at;if(PWR.run||PWR.key===key&&PWR.res)return;PWR.run=true;
  try{await loadCombosDeck()}catch(e){}
  const D=simDeck(),inD=deck.cards.filter(e=>(e.section==='main'||e.section==='cmdr')&&e.card),lib=inD.filter(e=>e.section==='main');
@@ -1685,17 +1687,17 @@ async function powerCalc(){const key=deck.id+':'+deck.at;if(PWR.run||PWR.key===k
  if(D&&D.cmdr.helga){const L=D.lib,unt=L.filter(x=>x.alarm||x.chakEvery),bnc=L.filter(x=>x.bouncer&&x.cre&&x.cmc>=4);
   for(const u of unt)for(const b of bnc)combos.push([D.cmdr.c.name,u.name,b.name+` (power ${b.cmc}+)`])}
  const S=stats(),gc=S.gc.length;
- const tut=role('tutor'),draw=role('draw'),ramp=role('ramp'),cmd=inD.find(e=>e.section==='cmdr'),cmdDraws=cmd&&/(you )?draws? (a|two|three|x) cards?/i.test(cmd.card.oracle||'')?4:0;
- const inter=lib.filter(e=>{const r=rolesOf(e);return r.includes('counter')||r.includes('removal')||r.includes('protect')||r.includes('wipe')||staxCard(e.card)});
+ const tut=lib.filter(e=>rolesOf(e).includes('tutor')||(!isLand(e.card)&&/search your library (and\/or graveyard )?for an? (?!basic)/i.test(e.card.oracle||'')&&!/basic land/i.test(e.card.oracle||''))),draw=role('draw'),ramp=role('ramp'),cmd=inD.find(e=>e.section==='cmdr'),cmdDraws=cmd&&/(you )?draws? (a|two|three|x) cards?/i.test(cmd.card.oracle||'')?4:0;
+ const inter=lib.filter(e=>{if(notInteraction(e))return false;const r=rolesOf(e);return r.includes('counter')||r.includes('removal')||r.includes('protect')||r.includes('wipe')||staxCard(e.card)});
  const iw=e=>freeSpell(e.card)?1.5:e.card.cmc<=1?1.2:e.card.cmc<=2?1:0.6,iSum=inter.reduce((x,e)=>x+iw(e),0);
  const P={};
  P.speed=sim?{v:10*cl(0.4*cl(sim.cmdrOn/0.85)+0.3*cl(sim.follow3/0.65)+0.3*cl(sim.eng5/0.4)),parts:[[`${sim.name} cast by turn ${sim.curve}`,sim.cmdrOn,0.85],['A 4+ mana follow-up by turn 3',sim.follow3,0.65],['Engine online by turn 5',sim.eng5,0.4]],note:'From 1,500 simulated games on the play. Each part is measured against what a fast cEDH list does (the target on the right).'}:{v:0,parts:[],note:'Set a commander to measure speed.'};
  P.lethality={v:10*cl(0.4*cl(combos.length/6)+0.25*(sim?cl(sim.eng5/0.4):0)+0.15*cl(gc/6)+0.2*(sim?cl(sim.hand6/4):0)),combos,gc:S.gc.map(e=>e.card.name),parts:[[`${combos.length} combo${combos.length===1?'':'s'} (Commander Spellbook, plus commander untap loops)`,combos.length/6,1],['Engine online by turn 5',sim?sim.eng5/0.4:0,1],[`${gc} Game Changer${gc===1?'':'s'}`,gc/6,1],[`${sim?sim.hand6.toFixed(1):0} cards in hand on turn 6`,sim?sim.hand6/4:0,1]]};
  P.consistency={v:10*cl(0.3*cl(tut.length/9)+0.25*cl((draw.length+cmdDraws)/10)+0.2*cl(ramp.length/14)+0.25*(sim?cl(sim.keep/0.8):0.5)),cards:{Tutors:tut,'Card draw':draw,Ramp:ramp},parts:[[`${tut.length} tutors`,tut.length/9,1],[`${draw.length} card draw${cmdDraws?` + ${cmd.card.name.split(',')[0]} as an engine (counts as ${cmdDraws})`:''}`,(draw.length+cmdDraws)/10,1],[`${ramp.length} ramp`,ramp.length/14,1],[`Keeps 7 or the free mulligan ${sim?Math.round(sim.keep*100):'—'}% of the time`,sim?sim.keep/0.8:0.5,1]]};
- P.interaction={v:10*cl(iSum/16),cards:{'Free':inter.filter(e=>freeSpell(e.card)),'1 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc<=1),'2 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc===2),'3+ mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc>=3)},parts:[[`${inter.length} pieces, weighted (free ×1.5, 1 mana ×1.2, 2 mana ×1, 3+ ×0.6): ${iSum.toFixed(1)}`,iSum/16,1]]};
+ P.interaction={v:10*cl(iSum/22),cards:{'Free':inter.filter(e=>freeSpell(e.card)),'1 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc<=1),'2 mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc===2),'3+ mana':inter.filter(e=>!freeSpell(e.card)&&e.card.cmc>=3)},parts:[[`${inter.length} pieces, weighted (free ×1.5, 1 mana ×1.2, 2 mana ×1, 3+ ×0.6): ${iSum.toFixed(1)} of 22`,iSum/22,1]]};
  const power=0.35*P.speed.v+0.25*P.lethality.v+0.2*P.consistency.v+0.2*P.interaction.v;
  let floor=2;try{floor=(await phaseBracket()).tier}catch(e){}
- const band=power>=9.6?[5,'High']:power>=9.2?[5,'Mid']:power>=8.6?[5,'Low']:power>=8.0?[4,'Fringe']:power>=7.2?[4,'High']:power>=6.2?[4,'Mid']:power>=5.2?[floor>=4?4:3,floor>=4?'Low':'High']:power>=4?[3,'Mid']:[2,''];
+ const band=power>=9.75?[5,'High']:power>=9.45?[5,'Mid']:power>=8.6?[5,'Low']:power>=8.0?[4,'Fringe']:power>=7.2?[4,'High']:power>=6.2?[4,'Mid']:power>=5.2?[floor>=4?4:3,floor>=4?'Low':'High']:power>=4?[3,'Mid']:[2,''];
  const rec=band[0]<floor?[floor,'Low']:band;
  PWR.res={P,power,rec,floor};PWR.key=key;PWR.run=false;paintPower()}
 function powerSection(){return `<section class="sec" data-sec="power"><h2>Power</h2><p class="sub">A rating from what the deck can be measured doing. Click a score to see what went into it.</p><div id="pwr"><p class="sub">Measuring…</p></div></section>`}
@@ -1705,7 +1707,7 @@ function paintPower(){const box=$('pwr');if(!box)return;if(!PWR.res){if(!PWR.run
  box.innerHTML=`<div class="pwhead"><div><div class="lbl">Recommended bracket</div><b class="pwband">B${rec[0]}${rec[1]?' — '+rec[1]:''}</b><small>${rec[0]===floor&&rec[1]==='Low'&&floor>=4&&power<5.2?'Set by the rules: the deck plays lower than its cards.':`Power ${power.toFixed(1)} / 10 · minimum by the rules: B${floor}`}</small></div>
   <div class="pwrows">${Object.keys(lab).map(k=>`<details class="pwr"><summary><span>${lab[k][0]}</span><i><b style="width:${P[k].v*10}%"></b></i><em>${P[k].v.toFixed(1)}</em></summary><div class="pwd"><p class="sub">${lab[k][1]}</p>${P[k].parts.map(([t,v,target])=>`<div class="pwp"><span>${esc(t)}</span><em>${target!==1?Math.round(v*100)+'% · target '+Math.round(target*100)+'%':Math.round(cl(v)*100)+'% of full'}</em></div>`).join('')}${P[k].note?`<p class="sub">${esc(P[k].note)}</p>`:''}
    ${k==='lethality'&&P[k].combos.length?`<div class="pwc"><div class="lbl">Combos (${P[k].combos.length})</div><ul>${P[k].combos.slice(0,20).map(c=>`<li>${c.map(n=>`<a class="cref" data-card="${esc(n)}">${esc(n)}</a>`).join(' + ')}</li>`).join('')}</ul></div>`:''}${cards(P[k].cards)}</div></details>`).join('')}</div></div>
-  <p class="sub" style="margin:12px 0 0">Speed counts 35%, lethality 25%, consistency and interaction 20% each. Bands: B5 from 8.6 (Low), 9.2 (Mid), 9.6 (High); Fringe 8.0–8.6; B4 High from 7.2, Mid from 6.2. What can't be measured — piloting, politics, the pod — is up to you.</p>`}
+  <p class="sub" style="margin:12px 0 0">Speed counts 35%, lethality 25%, consistency and interaction 20% each. Bands: B5 from 8.6 (Low), 9.45 (Mid), 9.75 (High), with Mid and High kept for lists that look like tournament meta decks; Fringe 8.0–8.6; B4 High from 7.2, Mid from 6.2. What can't be measured — piloting, politics, the pod — is up to you.</p>`}
 /* ---------- page ---------- */
 function render(){if(!deck)return;const S=stats(),cm=S.cm,art=deck.art||cm[0]?.card.art||'';
  $('app').innerHTML=`<section class="banner"><div class="bg" style="background-image:url('${esc(art)}')"></div><div class="in">
