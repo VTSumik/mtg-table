@@ -1,0 +1,25 @@
+name: cEDH meta data
+on:
+  schedule:
+    - cron: "17 7 * * 1"   # Mondays, early morning UTC
+  workflow_dispatch:        # plus a "Run workflow" button on the Actions tab
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Pull results from TopDeck.gg
+        env:
+          TOPDECK_KEY: ${{ secrets.TOPDECK_KEY }}
+        run: python tools/fetch_meta.py
+      - name: Save if anything changed
+        run: |
+          git config user.name "meta-bot"
+          git config user.email "meta-bot@users.noreply.github.com"
+          git add data/meta.json
+          git diff --cached --quiet || git commit -m "Update cEDH meta data from TopDeck.gg"
+          git push
