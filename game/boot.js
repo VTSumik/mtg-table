@@ -1,0 +1,178 @@
+'use strict';
+const stepsEl=$('steps');
+function step(t,cls='run'){const d=document.createElement('div');d.className=cls;d.textContent=t;stepsEl.append(d);return{ok:x=>{d.className='ok';if(x)d.textContent=x},bad:x=>{d.className='bad';d.textContent=x}}}
+const saved=(()=>{try{return JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch{return[]}})();
+$('myDeck').innerHTML=[...saved.map((d,i)=>`<option value="s${i}">${esc(d.name)}</option>`),`<option value="helga">${esc(EMBED.helga.name)}</option>`,...(EMBED.mine||[]).map((d,i)=>`<option value="m${i}">${esc(d.name)}</option>`)].join('');
+$('oppDeck').innerHTML='<option value="auto">Tournament deck · matches your format</option><option value="solo">No opponent · solo practice</option>'+(EMBED.mine||[]).map((o,i)=>`<option value="m${i}">${esc(o.name)}</option>`).join('')+EMBED.opp.map((o,i)=>`<option value="o${i}">${esc(o.name)}</option>`).join('')+saved.map((d,i)=>`<option value="s${i}">${esc(d.name)} (your deck)</option>`).join('');
+{let pick=null;try{pick=localStorage.getItem('tt.pick');localStorage.removeItem('tt.pick')}catch{}const i=pick?saved.findIndex(d=>d.id===pick):-1;if(i>=0)$('myDeck').value='s'+i}
+
+const QS=new URLSearchParams(location.search);
+const ROOM_PARAM=(QS.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+window.MP_ROOM=/^[A-Z0-9]{4,12}$/.test(ROOM_PARAM)?ROOM_PARAM:null;
+window.MP_CONN=null;
+window.MP_STATE=null;
+
+const AUTO=/[?&]auto=1\b/.test(location.search)&&!window.MP_ROOM;
+{let M=null;try{M=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}
+ if(AUTO&&M&&M.mode==='ai'){
+  const val=k=>{if(!k)return'';if(k.startsWith('s:')){const i=saved.findIndex(d=>d.id===k.slice(2));return i>=0?'s'+i:''}return k};
+  const setIf=(id,v)=>{const el=$(id);if(el&&v&&[...el.options].some(o=>o.value===v))el.value=v};
+  setIf('myDeck',val(M.my));setIf('oppDeck',val(M.opp));setIf('aiLvl',M.ai);setIf('first',M.first);
+ }else if(AUTO){location.replace('/play')}}
+
+function initMultiplayerRoom(){
+ if(!window.MP_ROOM||!window.TTMultiplayer)return;
+ const badge=$('mpBadge');
+ if(badge){badge.style.display='';badge.textContent='Room '+window.MP_ROOM+' · Connecting…'}
+ window.MP_CONN=TTMultiplayer.connect(window.MP_ROOM,{
+  onOpen:()=>{
+   if(badge)badge.textContent='Room '+window.MP_ROOM+' · Live';
+   const idx=+$('myDeck').value.slice(1);
+   if($('myDeck').value.startsWith('s')&&saved[idx])window.MP_CONN.loadDeck(saved[idx]);
+  },
+  onState:st=>{
+   window.MP_STATE=st;
+   const seatsEl=$('seats');
+   if(seatsEl&&Array.isArray(st.seats)){
+    seatsEl.innerHTML=st.seats.map(p=>`<div class="seat${p.seat===st.you?' me':''}${p.seat===st.activeSeat?' act':''}"><b>${esc(p.name)}</b><span>${p.life} life · ${p.handCount} hand</span></div>`).join('');
+   }
+   const opp=st.seats?.find(p=>p.seat!==st.you);
+   if(opp&&P?.o1)P.o1.name=opp.name;
+  },
+  onClose:()=>{if(badge)badge.textContent='Room '+window.MP_ROOM+' · Reconnecting…'}
+ });
+}
+
+function deckFrom(key){
+ if(key==='helga')return{name:'Helga',commander:EMBED.helga.commander,main:EMBED.helga.main};
+ if(key[0]==='o'){const o=EMBED.opp[+key.slice(1)];return{name:o.name,commander:o.commander,main:o.main}}
+ if(key[0]==='m'){const o=EMBED.mine[+key.slice(1)];return{name:o.name,commander:o.commander,main:o.main}}
+ const d=saved[+key.slice(1)],cm=[],mn=[];
+ for(const e of d.cards){if(!e.card||e.section==='side'||e.section==='maybe')continue;const n=e.card.name;if(e.card.img){IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
+  for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
+ return{name:d.name,commander:cm,main:mn}}
+async function canonAll(lists){const m=await eng('canon',{lists});if(m.error)throw new Error(m.error);return m.res}
+async function boot(){
+ initMultiplayerRoom();
+ const bar=$('barI');let s=step('Engine build');bar.style.width='5%';let sw=null,sc=null;
+ const info=await engBoot(p=>{
+  if(p.stage==='version'){s.ok(`phase ${p.ver.phase_ref} · ${String(p.ver.phase_sha).slice(0,8)}`);sw=step('Rules engine');bar.style.width='15%'}
+  else if(p.stage==='wasm'){sw&&sw.ok(ENG.mode==='background'?'running in the background':'running on this page');sc=step('Card database');bar.style.width='30%'}
+  else if(p.stage==='download'){bar.style.width='60%'}
+  else if(p.stage==='cards'){sc&&sc.ok(`${Number(p.n).toLocaleString()} cards${p.fromCache?' (cached)':''}`);bar.style.width='90%'}});
+ if(info.error){(sc||sw||s).bad(info.error);return}
+ if(info.view==='lean')step('Fast view').ok('fast view on (table patch)');
+ s=step('Combo data');const nc=await loadCombos();nc?s.ok(`${nc.toLocaleString()} combos from Commander Spellbook`):s.ok('Combo data not built yet. It arrives with the next weekly build');
+ bar.style.width='100%';const b=$('startB');b.disabled=false;b.textContent=window.MP_ROOM?'Enter room '+window.MP_ROOM:($('labSel')?.value?'Start test board':'Start game');b.onclick=start;if(AUTO||window.MP_ROOM)start()}
+function resetTable(){for(const k in EL){EL[k].remove();delete EL[k]}for(const k in STK){STK[k].remove();delete STK[k]}for(const k in SKE){SKE[k].remove();delete SKE[k]}for(const k in GROUP)delete GROUP[k];for(const k in BORD)delete BORD[k];HS.custom=null;
+ PREV=new Map();PREVLIFE={};lastTurnKey='';LOOP=null;LOOPK=0;HIST.length=0;PASS=null;ANN.clear();
+ document.querySelectorAll('.cs').forEach(e=>e.innerHTML='');document.querySelectorAll('[data-o]').forEach(e=>{delete e.dataset.o});}
+const LAB={
+ 'Sprout Swarm + Witherbloom':`battlefield: Witherbloom, the Balancer, Llanowar Elves, Elvish Mystic, Fyndhorn Elves, 3x Forest
+hand: Sprout Swarm`,
+ 'Priest of Gix + Chthonian Nightmare':`battlefield: Chthonian Nightmare, Shambling Ghast, Swamp
+graveyard: Priest of Gix
+energy: 3`,
+ 'Karmic Guide + Junji (Blood Artist)':`battlefield: Karmic Guide, Junji, the Midnight Sky, Viscera Seer, Blood Artist, 2x Plains`,
+ 'Warren Soultrader + Forsaken Miner':`battlefield: Warren Soultrader, Forsaken Miner, Blood Artist, Swamp`,
+ 'Kenrith + Smothering Tithe + Nyxbloom + Biomancer\'s Familiar':`battlefield: Kenrith, the Returned King, Smothering Tithe, Nyxbloom Ancient, Biomancer's Familiar, Island, Plains
+opponent life: 40`,
+ 'Super-Skrull + Smothering Tithe + Zirda':`battlefield: Super-Skrull, Smothering Tithe, Zirda, the Dawnwaker, Island, 3x Plains
+opponent life: 40`,
+ "Sensei's Top + Foundry Inspector (decking)":`battlefield: Sensei's Divining Top, Foundry Inspector, Island`,
+ 'Seasons Past + Rude Awakening (rough, edit to your list)':`battlefield: Witherbloom, the Balancer, Llanowar Elves, Elvish Mystic, Fyndhorn Elves, Birds of Paradise, Wall of Roots, 3x Forest, 2x Swamp, Bayou
+hand: Seasons Past
+graveyard: Demonic Tutor, Rude Awakening`,
+ 'Possibility Storm + Void Mirror (trigger order)':`battlefield: Possibility Storm, Void Mirror, 4x Mountain
+hand: Ornithopter, Memnite, Lightning Bolt
+library: Ornithopter, Memnite, Mishra's Bauble`,
+ 'Possibility Storm + Vexing Bauble (trigger order)':`battlefield: Possibility Storm, Vexing Bauble, 4x Mountain
+hand: Ornithopter, Memnite, Lightning Bolt
+library: Ornithopter, Memnite, Mishra's Bauble`,
+ 'Empty: write your own':`battlefield: 
+hand: 
+graveyard: 
+energy: 0
+opponent battlefield: 
+opponent life: 40`};
+function labSetup(){const sel=$('labSel');if(!sel||sel.options.length>1)return;
+ for(const k of Object.keys(LAB)){const o=document.createElement('option');o.value=k;o.textContent=k;sel.append(o)}
+ const last=localStorage.getItem('tt.lab');if(last){const o=document.createElement('option');o.value='__last';o.textContent='My last test board';sel.append(o)}
+ sel.onchange=()=>{const v=sel.value;$('labBox').style.display=v?'':'none';if(v)$('labTxt').value=v==='__last'?localStorage.getItem('tt.lab')||'':LAB[v];
+  $('startB').textContent=v?'Start test board':'Start game'}}
+labSetup();
+async function startLab(){
+ const text=$('labTxt').value;try{localStorage.setItem('tt.lab',text)}catch{}
+ const p=await eng('labParse',{text});if(p.error){step('Could not read that board: '+p.error,'bad');return}
+ if(p.miss?.length)step(`Not cards the engine knows: ${p.miss.slice(0,6).join(', ')}${p.miss.length>6?'…':''}`,'bad');
+ p.me.life??=40;p.opp.life??=40;
+ const m=await eng('scenario',{me:p.me,opp:p.opp,level:AI,seed:Math.floor(Math.random()*1e9)});
+ if(m.error){step('Could not set up the board: '+m.error,'bad');return}
+ resetTable();
+ const mine=[...(p.me.battlefield||[]),...(p.me.hand||[]),...(p.me.graveyard||[]),...(p.me.library||[])];
+ DC[ME]=deckCombos(mine,[]);DC[OP]=deckCombos([],[]);
+ P.o1.name='Opponent';P.me.name='You';
+ $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();
+ toast('Test board ready. It is your main phase')}
+async function startSolo(){
+ if(myFormat()!=='commander'){step('Solo practice works with Commander decks for now. Pick a Tournament deck or one of your decks as the opponent','bad');return}
+ const me=deckFrom($('myDeck').value);
+ const [a,ac]=await canonAll([me.main,me.commander]),miss=[...a.miss,...ac.miss];
+ if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');
+ if(!ac.out.length){step('Your deck has no commander set. Pick one on the deck page first','bad');return}
+ const m=await eng('solo',{deck:{main_deck:a.out,commander:ac.out},seed:Math.floor(Math.random()*1e9)});
+ if(m.error){step('Could not start: '+m.error,'bad');return}
+ resetTable();window.MP_SOLO=true;document.body.classList.add('solo');
+ DC[ME]=deckCombos(a.out,ac.out);DC[OP]=[];
+ P.o1.name='Goldfish';P.me.name='You';
+ $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();
+ toast('Solo practice: every turn is yours. Attack or burn the goldfish to time your kill.')}
+
+const fmtOfKey=k=>k&&k[0]==='s'&&saved[+k.slice(1)]?TTF.of(saved[+k.slice(1)]):'commander';
+const myFormat=()=>fmtOfKey($('myDeck').value);
+async function tournamentDeck(fmt){
+ let all=(await TTF.aiDecks())[fmt]||[];
+ if(fmt==='commander'){const want=AI==='CEDH'?'cedh':'casual',same=all.filter(d=>d.tier===want);if(same.length)all=same}
+ const pool=all.slice().sort(()=>Math.random()-.5);
+ for(const d of pool.slice(0,12)){
+  const [m,c]=await canonAll([d.main,d.commander]);if(m.miss.length+c.miss.length)continue;
+  if(fmt!=='commander'){const chk=await eng('deckcheck',{main:m.out,commander:[],format:TTF.ENGINE[fmt]});if(chk.error||!chk.ok)continue}
+  step(`Opponent: ${d.name}${d.event?' at '+d.event:''} · Data provided by TopDeck.gg`).ok();
+  return{name:d.name,commander:d.commander,main:d.main}}
+ step(all.length?`None of the recent ${TTF.name(fmt)} tournament decks are legal right now. Pick one of your own decks as the opponent`:`No ${TTF.name(fmt)} tournament decks yet. Pick one of your own ${TTF.name(fmt)} decks as the opponent`,'bad');
+ return null}
+
+let STARTING=false;
+async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.disabled=true;
+ try{
+  AI=$('aiLvl').value;
+  if($('labSel')?.value){await startLab();return}
+  if($('oppDeck').value==='solo'){await startSolo();return}
+  if(AUTO){let sv=null,M0=null;try{sv=JSON.parse(localStorage.getItem('tt.resume')||'null');M0=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}
+   if(sv&&sv.json&&M0&&sv.match===M0.at&&Date.now()-sv.at<6*3600e3){const m=await eng('load',{json:sv.json});
+    if(m&&!m.error){resetTable();const d=sv.decks||[[],[],[],[]];DC[ME]=deckCombos(d[0],d[1]);DC[OP]=deckCombos(d[2],d[3]);P.o1.name=sv.opp||'Opponent';P.me.name='You';AI=sv.ai||AI;window.RESUME_META={match:sv.match,decks:d,opp:sv.opp,ai:AI};
+     $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();toast('Picked up your game where you left it');return}}}
+  const fmt=myFormat(),cmdr=fmt==='commander';
+  if(!fmt){step('Your deck has no format yet. Pick one with the Format chip in Your Decks','bad');return}
+  const ok=$('oppDeck').value,me=deckFrom($('myDeck').value);AI=$('aiLvl').value;
+  let op;
+  if(ok==='auto'){op=await tournamentDeck(fmt);if(!op)return}
+  else{if(fmtOfKey(ok)!==fmt){step(`Both decks need the same format: yours is ${TTF.name(fmt)}, the opponent's is ${TTF.name(fmtOfKey(ok))}`,'bad');return}op=deckFrom(ok)}
+  const [a,ac,o,oc]=await canonAll([me.main,cmdr?me.commander:[],op.main,cmdr?op.commander:[]]),miss=[...a.miss,...ac.miss];
+  if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');
+  if(cmdr&&!ac.out.length){step('Your deck has no commander set. Pick one on the deck page first','bad');return}
+  if(!cmdr){const chk=await eng('deckcheck',{main:a.out,commander:[],format:TTF.ENGINE[fmt]});if(chk.error||!chk.ok){step(`Your deck isn't ${TTF.name(fmt)}-legal: `+((chk.reasons||[]).slice(0,3).join(' · ')||chk.error),'bad');return}}
+  const f=$('first').value,first=f==='r'?(Math.random()<.5?0:1):+f;
+  const br=AI==='CEDH'?{bracket_tier:'cedh'}:{};
+  const m=await eng('start',{decks:{player:{main_deck:a.out,commander:ac.out,sideboard:[],...br},opponent:{main_deck:o.out,commander:oc.out,sideboard:[],...br},ai_decks:[],ai_difficulties:[AI]},seed:Math.floor(Math.random()*1e9),first,format:TTF.ENGINE[fmt]});
+  if(m.error){step('Could not start: '+m.error,'bad');return}
+  resetTable();
+  DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
+  P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:(op.name||'Opponent').split(' · ')[0];P.me.name='You';
+  {let M0=null;try{M0=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}window.RESUME_META=AUTO&&M0?{match:M0.at,decks:[a.out,ac.out,o.out,oc.out],opp:P.o1.name,ai:AI}:null;try{localStorage.removeItem('tt.resume')}catch{}}
+  $('intro').classList.remove('show');if(!window.MP_ROOM)$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh()}
+ finally{STARTING=false;b.disabled=false}}
+apbSync();size();if(PERF.on)perfStart();
+const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
+window.__tt={run:async code=>{const m=await eng('run',{code});if(m.error)throw new Error(m.error);return m.value},reload:async()=>{const m=await eng('view');takeView(m);refresh()},call:eng,get ENG(){return{mode:ENG.mode,ready:ENG.ready,failed:ENG.failed,st:ENG.st,busy:BUSY}},get G(){return G},get VI(){return VI},get S(){return S},engineFor,choose,submit,get LOOPK(){return LOOPK},get HIST(){return HIST},get LOOP(){return LOOP},get ORD(){return ORD}};
+boot();

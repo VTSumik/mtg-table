@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Play Online · Noctem Tabletop</title>
+<meta name="description" content="Host a private Commander table or join a pod with a room code on Noctem Tabletop.">
+<meta name="theme-color" content="#020203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<script src="/account/tt-sync.js"></script>
+<script src="/account/tt-mp.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
+ --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;
+ --ui:Inter,system-ui,sans-serif;--disp:Montserrat,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:#020203;color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:#7000ff;color:#fff}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #d1bcff;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:15%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+main,.foot{position:relative;z-index:1}
+
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 24px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:40px 0 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:#a855f7}
+.eyebrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.h-display{margin:12px 0 10px;font:900 clamp(34px,5vw,56px)/1.02 var(--disp);letter-spacing:-.035em;color:var(--ink)}
+.lead{font-size:16px;line-height:1.65;color:var(--dim);max-width:58ch}
+.muted{color:var(--dim);font-size:14px;line-height:1.65}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 14px/1 var(--ui);white-space:nowrap;transition:transform .2s,filter .2s,border-color .2s,color .2s,box-shadow .2s}
+.btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.97)}
+.btn.sm{height:36px;padding:0 16px;font-size:13px}
+.btn-main{background:linear-gradient(180deg,#8a2bff,#7000ff);color:#fff;box-shadow:0 12px 30px -12px rgba(112,0,255,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-main:hover{filter:brightness(1.1);color:#fff}
+.btn-line{border:1px solid rgba(45,45,68,.95);color:var(--sub);background:rgba(8,8,14,.5)}
+.btn-line:hover{border-color:#d1bcff;color:#d1bcff}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;border-radius:16px;background:rgba(255,183,131,.07);border:1px solid rgba(255,183,131,.28);color:var(--sub);font-size:13.5px;margin-bottom:20px}
+.notice b{color:var(--amber)}
+.notice svg{width:18px;height:18px;flex:none;margin-top:2px;stroke:var(--amber);fill:none;stroke-width:2;stroke-linecap:round}
+
+.card{position:relative;overflow:visible;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:28px;display:flex;flex-direction:column;gap:18px;transition:border-color .25s,box-shadow .25s}
+.card:hover{border-color:rgba(209,188,255,.28)}
+.card h2{font:800 22px/1.15 var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.card .sub{margin:6px 0 0;color:var(--dim);font-size:13.5px}
+
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:20px}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+.fld{display:flex;flex-direction:column;gap:8px}
+.fld>span,.lbl{font:700 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.inp,select.inp{height:42px;padding:0 14px;border-radius:12px;background:rgba(8,8,16,.78);border:1px solid rgba(45,45,68,.95);color:var(--ink);font:500 13.5px var(--ui);width:100%;outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--violet)}
+select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a39cb2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;cursor:pointer}
+select.inp option{background:#0e0d18;color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.row2{grid-template-columns:1fr}}
+
+.seg{display:inline-flex;border:1px solid rgba(45,45,68,.95);border-radius:999px;padding:3px;gap:3px;background:rgba(8,8,16,.75);align-self:flex-start}
+.seg button{background:none;border:0;border-radius:999px;padding:7px 16px;color:var(--dim);font:600 13px/1 var(--ui);transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:rgba(168,85,247,.22);color:#fff}
+
+.deckpick{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:rgba(8,8,16,.72);border:1px solid rgba(45,45,68,.85);min-height:68px}
+.deckpick .art{width:64px;height:46px;border-radius:9px;background:#131222 center 22%/cover;border:1px solid rgba(255,255,255,.08);flex:none}
+.deckpick .meta{min-width:0;flex:1}
+.deckpick b{font:700 14px/1.25 var(--disp);color:var(--ink);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deckpick small{color:var(--dim);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
+.pf-pips{display:inline-flex;align-items:center;gap:4px;height:22px;flex:none}
+.pf-pips .ms-cost{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:15px;line-height:1;margin:0;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+.code .inp{font:700 22px var(--mono);letter-spacing:.35em;text-transform:uppercase;text-align:center;height:50px}
+.or{display:flex;align-items:center;gap:12px;color:var(--faint);font:600 11px var(--mono);letter-spacing:.2em}
+.or::before,.or::after{content:'';flex:1;height:1px;background:rgba(45,45,68,.75)}
+.err{color:var(--rose);font-size:13px;min-height:16px}
+
+.lobby{display:none;margin-bottom:20px}.lobby.show{display:flex}
+.chip-amber{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,183,131,.12);border:1px solid rgba(255,183,131,.35);color:var(--amber);font:700 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.roomcode{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 20px;border-radius:16px;background:linear-gradient(135deg,rgba(168,85,247,.16),rgba(112,0,255,.05));border:1px solid rgba(209,188,255,.3)}
+.roomcode .c{font:700 32px/1 var(--mono);letter-spacing:.3em;color:#fff;margin-top:4px}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.seat{border:1px solid rgba(45,45,68,.85);border-radius:16px;padding:14px;background:rgba(8,8,16,.68);display:flex;gap:12px;align-items:center;min-height:74px}
+.seat.open{border-style:dashed;color:var(--faint);justify-content:center;text-align:center;flex-direction:column;gap:2px}
+.avatar{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#2c1e5c,#140e29);border:1px solid rgba(209,188,255,.32);display:grid;place-items:center;font:700 15px/1 var(--disp);color:#fff;flex:none;overflow:hidden}
+.seat .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.seat .who b{font:700 14px var(--disp);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .who small{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag2{font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,183,131,.4);color:var(--amber);margin-left:auto}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+
+.sec-head{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.sec-head svg{width:24px;height:24px;stroke:#d1bcff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sec-head h2{font:800 22px/1.1 var(--disp);letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.sec-head .rule{flex:1;height:1px;background:linear-gradient(90deg,rgba(45,45,68,.9),transparent)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.g4 .n{font:700 11px/1 var(--mono);color:var(--amber);letter-spacing:.12em}
+.g4 h3{font:700 16px/1.3 var(--disp);color:var(--ink);margin:6px 0}
+
+.foot{margin-top:64px;border-top:1px solid rgba(45,45,68,.7);padding:32px 0 40px}
+.foot-in{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot b{font:900 18px/1 var(--disp);letter-spacing:-.04em;color:var(--ink)}
+.foot p{margin-top:6px;font-size:13px;color:#958da3}
+.foot nav{display:flex;gap:22px;font-size:14px}
+.foot nav a{color:var(--sub)}.foot nav a:hover{color:var(--lilac)}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(14px);background:#151226;border:1px solid rgba(209,188,255,.28);padding:10px 18px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;z-index:160;font:600 13px/1 var(--ui);color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+@media(max-width:960px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.wrap{padding:0 18px}.hero{padding:24px 0 22px}.card{padding:22px}.g4{grid-template-columns:1fr}}
+
+/* Custom Noctem dropdown */
+.nsel{position:relative;width:100%}
+.nsel-btn{width:100%;height:42px;padding:0 36px 0 14px;border-radius:12px;background:rgba(8,8,16,.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a39cb2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid rgba(45,45,68,.95);color:var(--ink);font:500 13.5px var(--ui);text-align:left;display:flex;align-items:center;cursor:pointer;transition:border-color .15s,background-color .15s}
+.nsel-btn:hover{border-color:rgba(209,188,255,.45)}
+.nsel.open .nsel-btn{border-color:var(--violet)}
+.nsel-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.nsel-menu{position:absolute;z-index:60;left:0;right:0;top:calc(100% + 6px);background:#100e1b;border:1px solid rgba(209,188,255,.22);border-radius:14px;padding:6px;max-height:260px;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.82);display:none;flex-direction:column;gap:2px}
+.nsel.open .nsel-menu{display:flex}
+.nsel-opt{width:100%;background:none;border:0;border-radius:9px;padding:9px 11px;text-align:left;color:var(--text);font:500 13.5px/1.3 var(--ui);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:background .12s,color .12s}
+.nsel-opt:hover{background:rgba(168,85,247,.16);color:#fff}
+.nsel-opt.on{background:rgba(168,85,247,.24);color:#fff;font-weight:600}
+.nsel-opt.on::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--lilac);flex:none}
+
+/* friends list */
+.fr-add{display:flex;gap:10px}.fr-add .inp{flex:1}
+.fr-group{display:flex;flex-direction:column;gap:8px}
+.fr-group>.lbl{font:700 11px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.fr-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(8,8,16,.5)}
+.fr-row .av{position:relative;width:38px;height:38px;border-radius:50%;flex:none;background:#2a2340 center/cover;display:grid;place-items:center;font:700 12px var(--disp);color:var(--ink)}
+.fr-row .av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #0b0a14;background:#4a4560}
+.fr-row .av i.on{background:#3ddc84}
+.fr-row .who{flex:1;min-width:0}.fr-row .who b{display:block;font:700 14px/1.2 var(--disp);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr-row .who small{color:var(--dim);font-size:12.5px}.fr-row .who a{color:inherit}
+.fr-row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.fr-empty{color:var(--dim);font-size:13.5px;margin:0}
+#friendsCard{margin-bottom:20px}
+@media(max-width:560px){.fr-add{flex-wrap:wrap}.fr-row{flex-wrap:wrap}.fr-row .acts{width:100%;justify-content:flex-start}.roomcode .c{font-size:26px;letter-spacing:.22em}.actions .btn{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<script src="/shared/tt-header.js" data-active="friends"></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+
+<main>
+ <div class="wrap">
+  <section class="hero">
+   <div>
+    <span class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 19a4.2 4.2 0 0 1 5-3.9"/></svg>Online · Multiplayer</span>
+    <h1 class="h-display">Play Online</h1>
+    <p class="lead">Host a private table, share a six-character room code, and sit down with a pod of up to four.</p>
+   </div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn sm btn-line" href="/decks">Your Decks</a>
+    <a class="btn sm btn-line" href="/playtest">Playtest Solo</a>
+   </div>
+  </section>
+
+  <div class="notice" id="notice" role="status">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+   <div><b>Online rooms aren't live yet.</b> Make sure <code>shared/tt-mp.js</code> is uploaded to enable live multiplayer rooms.</div>
+  </div>
+
+
+  <section class="card" id="friendsCard">
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div><h2>Friends</h2><p class="sub" id="frSub">See who's online and invite them straight into your room.</p></div>
+   </div>
+   <div id="frBody"><p class="fr-empty">Loading…</p></div>
+  </section>
+
+  <div class="split">
+   <section class="card" id="hostPanel">
+    <div>
+     <h2>Host a Table</h2>
+     <p class="sub">Choose your deck and house rules to generate an invite code.</p>
+    </div>
+    <div class="fld"><span>Your deck</span><div id="deckBox"></div></div>
+    <div class="row2">
+     <div class="fld"><span>Format</span>
+      <select class="inp" id="fmt"><option>Commander</option><option>cEDH</option><option>Noctem Commander</option><option>Noctem Anything Goes</option></select></div>
+     <div class="fld"><span>Seats</span>
+      <div class="seg" id="seats"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" class="on" data-n="4">4</button></div></div>
+    </div>
+    <div class="row2">
+     <div class="fld"><span>Starting life</span><select class="inp" id="life"><option>40</option><option>30</option><option>20</option></select></div>
+     <div class="fld"><span>Turn timer</span><select class="inp" id="timer"><option value="0">No timer</option><option value="60">60 seconds</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
+    </div>
+    <div class="fld"><span>Table name</span><input class="inp" id="tname" maxlength="32" placeholder="Midnight Commander Pod"></div>
+    <div class="actions"><button class="btn btn-main" id="createBtn" type="button">Create Room <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+   </section>
+
+   <section class="card" id="joinPanel">
+    <div>
+     <h2>Join a Table</h2>
+     <p class="sub">Enter a room code from a friend and pick your deck on the left.</p>
+    </div>
+    <div class="fld"><span>Room code</span>
+     <div class="code"><input class="inp" id="codeIn" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false" aria-label="Room code"></div></div>
+    <div class="err" id="joinErr" role="alert"></div>
+    <button class="btn btn-main" id="joinBtn" type="button">Join Room</button>
+    <div class="or">OR</div>
+    <div class="fld"><span>Invite link</span><input class="inp" id="linkIn" placeholder="Paste an invite link..." autocomplete="off"></div>
+   </section>
+  </div>
+
+  <section class="card lobby" id="lobby">
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div><h2 id="lobbyName">Your table</h2><p class="sub" id="lobbyMeta" style="margin:6px 0 0"></p></div>
+    <span class="chip-amber" id="lobbyState">Connecting…</span>
+   </div>
+   <div class="roomcode">
+    <div><div class="lbl">Room code</div><div class="c" id="roomCode">------</div></div>
+    <div class="actions"><button class="btn sm btn-line" id="copyCode" type="button">Copy code</button><button class="btn sm btn-line" id="copyLink" type="button">Copy invite link</button></div>
+   </div>
+   <div class="seats" id="seatGrid"></div>
+   <div class="actions"><button class="btn btn-main" id="startBtn" type="button" disabled>Launch Table</button><button class="btn btn-line" id="leaveBtn" type="button">Leave Room</button></div>
+   <p class="muted" id="startNote" style="font-size:13px">Share the 6-character code or invite link above. Friends appear in real time as they join.</p>
+  </section>
+
+  <section class="card">
+   <div class="sec-head">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5.5c0 4.6-3.3 8.1-8 9.5-4.7-1.4-8-4.9-8-9.5V7l8-4z"/></svg>
+    <h2>How It Works</h2><div class="rule"></div>
+   </div>
+   <div class="g4">
+    <div><span class="n">01</span><h3>Pick a Deck</h3><p class="muted">Select any list from Your Decks. Other players see your commander and colors, not your full list.</p></div>
+    <div><span class="n">02</span><h3>Host or Join</h3><p class="muted">Create a private room with your preferred rules, or join a friend's pod using their code.</p></div>
+    <div><span class="n">03</span><h3>Fill the Pod</h3><p class="muted">Friends claim open seats and ready up before the table launches.</p></div>
+    <div><span class="n">04</span><h3>Shuffle Up</h3><p class="muted">Once everyone is ready, the host starts the match and everyone enters the same table.</p></div>
+   </div>
+  </section>
+ </div>
+</main>
+
+<footer class="foot"><div class="wrap foot-in">
+ <div><b>NOCTEM</b><p id="copy">© 2026 Noctem Studios. Built in the Dark.</p></div>
+ <nav aria-label="Footer"><a href="/help">Help</a><a href="https://discord.gg/ctVwuaVkUE" target="_blank" rel="noopener noreferrer">Contact</a></nav>
+</div></footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+document.getElementById('copy').textContent='© '+new Date().getFullYear()+' Noctem Studios. Built in the Dark.';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400)}
+
+function mountSelect(sel){
+  if(!sel)return;
+  if(sel._nsel){sel._nsel.sync();return}
+  const wrap=document.createElement('div');
+  wrap.className='nsel';
+  if(sel.style.marginTop){wrap.style.marginTop=sel.style.marginTop;sel.style.marginTop=''}
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='nsel-btn';
+  btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+  btn.innerHTML='<span></span>';
+  const menu=document.createElement('div');
+  menu.className='nsel-menu';menu.setAttribute('role','listbox');
+  sel.parentNode.insertBefore(wrap,sel);
+  sel.style.display='none';
+  wrap.append(sel,btn,menu);
+  const close=()=>{wrap.classList.remove('open');btn.setAttribute('aria-expanded','false')};
+  const sync=()=>{
+    const cur=sel.options[sel.selectedIndex];
+    btn.firstChild.textContent=cur?cur.textContent:'Select...';
+    menu.innerHTML=[...sel.options].map((o,i)=>`<button type="button" class="nsel-opt${i===sel.selectedIndex?' on':''}" role="option" data-i="${i}">${esc(o.textContent)}</button>`).join('');
+  };
+  btn.onclick=e=>{
+    e.stopPropagation();
+    const was=wrap.classList.contains('open');
+    document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')});
+    if(!was){sync();wrap.classList.add('open');btn.setAttribute('aria-expanded','true')}
+  };
+  menu.onclick=e=>{
+    const b=e.target.closest('.nsel-opt');if(!b)return;
+    e.stopPropagation();
+    sel.selectedIndex=+b.dataset.i;
+    sync();close();
+    sel.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  sel._nsel={sync,close};
+  sync();
+}
+document.addEventListener('click',()=>document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')})});
+['fmt','life','timer'].forEach(id=>mountSelect($(id)));
+
+const decks=(()=>{try{return JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch{return[]}})();
+let seatsN=4,room=null,conn=null,liveState=null,pick=decks[0]?.id||null;
+
+const cmdr=d=>(d.cards||[]).filter(e=>e.section==='cmdr'&&e.card);
+const ci=d=>[...new Set(cmdr(d).flatMap(e=>e.card.ci||[]))];
+const art=d=>d.art||cmdr(d)[0]?.card.art||'';
+const pips=cs=>[...'WUBRG'].filter(c=>cs.includes(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost" aria-hidden="true"></i>`).join('');
+const curDeck=()=>decks.find(d=>d.id===pick);
+const inviteLink=c=>location.origin&&location.origin!=='null'?`${location.origin}${location.pathname}?room=${c}`:`/online?room=${c}`;
+
+const MP_AVAILABLE=!!window.TTMultiplayer;
+if(MP_AVAILABLE)$('notice').style.display='none';
+
+function paintDeck(){
+  const d=curDeck();
+  if(!decks.length){
+    $('deckBox').innerHTML='<div class="deckpick"><div class="meta"><b>No decks yet</b><small>Build one first, then come back.</small></div><a class="btn sm btn-main" href="/decks">Build a Deck</a></div>';
+    return;
+  }
+  $('deckBox').innerHTML=`<div class="deckpick"><div class="art" style="background-image:url('${esc(art(d))}')"></div><div class="meta"><b>${esc(d.name)}</b><small>${esc(cmdr(d).map(e=>e.card.name).join(' & ')||'No commander')}</small></div><span class="pf-pips">${pips(ci(d))}</span></div><select class="inp" id="deckSel" aria-label="Choose a deck" style="margin-top:8px">${decks.map(x=>`<option value="${esc(x.id)}"${x.id===pick?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
+  $('deckSel').onchange=e=>{
+    pick=e.target.value;
+    paintDeck();
+    if(conn&&curDeck()){conn.loadDeck(curDeck());toast('Updated deck in room')}
+  };
+  mountSelect($('deckSel'));
+}
+
+function paintLobby(){
+  window.TT_ACTIVITY=room&&room.code?{at:'room'}:null;
+  if(typeof paintFriends==='function'&&document.getElementById('frBody'))try{paintFriends()}catch(e){}
+  if(!room){$('lobby').classList.remove('show');return}
+  $('lobby').classList.add('show');
+  $('lobbyName').textContent=room.name;
+  $('lobbyMeta').textContent=`${room.format} · ${room.seats} seats · ${room.life} life · ${room.timer?room.timer+'s turns':'no timer'}`;
+  $('roomCode').textContent=room.code;
+  $('lobbyState').textContent=liveState?'Live':'Connecting…';
+
+  const players=(liveState&&Array.isArray(liveState.seats))?liveState.seats:[];
+  const youSeat=liveState?liveState.you:-1;
+  const maxSeats=Math.max(room.seats||4,players.length);
+
+  $('seatGrid').innerHTML=Array.from({length:maxSeats},(_,i)=>{
+    const p=players[i];
+    if(!p)return `<div class="seat open"><b style="font:700 13px var(--disp)">Open seat</b><small>Share code ${esc(room.code)}</small></div>`;
+    const av=p.avatar?`<img src="${esc(p.avatar)}" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover">`:esc((p.name||'P').slice(0,2).toUpperCase());
+    const tag=i===0?'Host':(i===youSeat?'You':(p.ready?'Ready':'Joined'));
+    return `<div class="seat"${p.handle?` data-ph="${esc(p.handle)}" data-pn="${esc(p.name||'')}" data-pa="${esc(p.avatar||'')}"`:''}><div class="avatar">${av}</div><div class="who"><b>${esc(p.name)}</b><small>${esc(p.deckName||'Choosing deck…')}</small></div><span class="tag2">${tag}</span></div>`;
+  }).join('');
+
+  const canStart=players.length>=1&&!!liveState;
+  $('startBtn').disabled=!canStart;
+  $('startBtn').textContent=players.length>=2?'Launch Table':'Open Table Solo / Wait';
+  $('startNote').textContent=players.length>=2
+    ?`${players.length} players connected. Launch the table when everyone is ready.`
+    :'Share the 6-character code or invite link above. Friends appear in real time as they join.';
+}
+
+// Joining someone else's room goes straight to the table page, which has the full lobby
+// (ready up, deck check, and the reason when a room turns you away).
+function goTable(code){
+  const d=curDeck();
+  if(d){try{localStorage.setItem('tt.pick',d.id)}catch(e){}}
+  location.href='/table?room='+encodeURIComponent(code);
+}
+
+function connectToRoom(code,opts){
+  if(conn)conn.close();
+  room={code,name:opts.name||'Commander Pod',format:opts.format||'Commander',seats:opts.seats||4,life:opts.life||40,timer:opts.timer||0};
+  liveState=null;
+  paintLobby();
+  $('lobby').scrollIntoView({behavior:'smooth',block:'start'});
+
+  conn=TTMultiplayer.connect(code,{
+    onOpen:()=>{
+      toast('Connected to room '+code);
+      if(curDeck())conn.loadDeck(curDeck());
+    },
+    onState:(st)=>{
+      liveState=st;
+      paintLobby();
+    },
+    onClose:()=>{
+      $('lobbyState').textContent='Reconnecting…';
+    },
+    onDenied:(why)=>{
+      $('lobbyState').textContent='Not connected';
+      $('startNote').innerHTML=esc(why||'This room turned you away.')+(/handle/i.test(why||'')?' <a href="/profile-edit">Pick your handle</a>, then try again.':'');
+      $('startBtn').disabled=true;
+    }
+  });
+}
+
+$('seats').onclick=e=>{
+  const b=e.target.closest('[data-n]');if(!b)return;
+  seatsN=+b.dataset.n;
+  $('seats').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+};
+
+$('createBtn').onclick=async()=>{
+  if(!decks.length){toast('Build a deck first');return}
+  if(!MP_AVAILABLE){toast('Multiplayer client not loaded');return}
+  const btn=$('createBtn');btn.disabled=true;
+  try{
+    const c=await TTMultiplayer.createRoom();
+    connectToRoom(c,{
+      name:$('tname').value.trim()||'Midnight Commander Pod',
+      format:$('fmt').value,
+      seats:seatsN,
+      life:+$('life').value,
+      timer:+$('timer').value
+    });
+  }catch(e){
+    toast('Could not create room: '+(e.message||'network error'));
+  }finally{
+    btn.disabled=false;
+  }
+};
+
+$('joinBtn').onclick=async()=>{
+  const c=$('codeIn').value.trim().toUpperCase(),er=$('joinErr');er.textContent='';
+  if(!/^[A-Z0-9]{4,12}$/.test(c)){er.textContent='Room codes are six letters and numbers.';return}
+  if(!decks.length){er.textContent='Pick a deck first. Build one in Your Decks.';return}
+  if(!MP_AVAILABLE){er.textContent='Multiplayer client not loaded.';return}
+  goTable(c);
+};
+
+$('codeIn').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('joinErr').textContent=''};
+$('codeIn').onkeydown=e=>{if(e.key==='Enter')$('joinBtn').click()};
+$('linkIn').oninput=e=>{const m=e.target.value.match(/[?&]room=([A-Za-z0-9]{4,12})/);if(m){$('codeIn').value=m[1].toUpperCase();e.target.value='';$('joinErr').textContent=''}};
+
+const copy=(t,msg)=>navigator.clipboard.writeText(t).then(()=>toast(msg),()=>toast('Copy blocked by the browser'));
+$('copyCode').onclick=()=>room&&copy(room.code,'Code copied');
+$('copyLink').onclick=()=>room&&copy(inviteLink(room.code),'Invite link copied');
+$('leaveBtn').onclick=()=>{
+  if(conn){conn.close();conn=null}
+  room=null;liveState=null;
+  $('lobby').classList.remove('show');
+  toast('Left room');
+};
+$('startBtn').onclick=()=>{
+  if(!room)return;
+  const d=curDeck();
+  if(d){try{localStorage.setItem('tt.pick',d.id)}catch(e){}}
+  location.href='/table?room='+encodeURIComponent(room.code);
+};
+
+paintDeck();
+const rq=new URLSearchParams(location.search).get('room');
+if(rq&&/^[A-Za-z0-9]{4,12}$/.test(rq)){
+  $('codeIn').value=rq.toUpperCase();
+  $('joinPanel').scrollIntoView({block:'center'});
+}
+
+/* ---------- friends ---------- */
+const FMT_NAME={commander:'Commander',cedh:'cEDH',standard:'Standard',pioneer:'Pioneer',modern:'Modern',legacy:'Legacy',vintage:'Vintage',pauper:'Pauper'};
+const ACT_TEXT={home:'Online',decks:'Building decks',explore:'Exploring',ranked:'Looking for a ranked game',rankings:'Checking the rankings',friends:'On the friends page',room:'In a room',play:'Setting up a game',playtest:'Playtesting','game-ai':'Playing against the AI','game-online':'In a game','game-ranked':'In a ranked game',community:'In the community',profile:'Looking at profiles',help:'Reading the help'};
+const actText=a=>{if(!a)return'Online';const[k,f]=String(a).split(':');const t=ACT_TEXT[k]||'Online';return f&&FMT_NAME[f]?`${t} · ${FMT_NAME[f]}`:t};
+const agoText=s=>s==null?'Offline':s<3600?`Seen ${Math.max(1,Math.round(s/60))}m ago`:s<86400?`Seen ${Math.round(s/3600)}h ago`:`Seen ${Math.round(s/86400)}d ago`;
+const frAv=f=>`<span class="av"${f.avatar?` style="background-image:url('${esc(f.avatar)}')"`:''}>${f.avatar?'':esc((f.name||f.handle).slice(0,2).toUpperCase())}${'online' in f?`<i class="${f.online?'on':''}"></i>`:''}</span>`;
+const frWho=(f,line)=>`<div class="who"><b><a href="/u/${encodeURIComponent(f.handle)}">${esc(f.name)}</a></b><small>@${esc(f.handle)}${line?' · '+line:''}</small></div>`;
+var FR=window.TTFriends&&TTFriends.data||null;
+function paintFriends(){
+  const box=$('frBody');
+  const u=window.TTAccount&&TTAccount.user&&TTAccount.user();
+  if(!u){box.innerHTML='<p class="fr-empty">Sign in to add friends and see who’s online.</p>';return}
+  if(!u.handle){box.innerHTML='<p class="fr-empty">Pick a handle on <a href="/profile-edit">your profile</a> so friends can find you.</p>';return}
+  if(!FR){box.innerHTML='<p class="fr-empty">Loading…</p>';return}
+  const inRoom=!!(room&&room.code);
+  const row=(f,line,acts)=>`<div class="fr-row" data-ph="${esc(f.handle)}" data-pn="${esc(f.name||'')}" data-pa="${esc(f.avatar||'')}">${frAv(f)}${frWho(f,line)}<div class="acts">${acts}</div></div>`;
+  const btn=(cls,act,h,label,dis)=>`<button class="btn sm ${cls}" type="button" data-fr="${act}" data-h="${esc(h)}"${dis?' disabled':''}>${label}</button>`;
+  let h=`<div class="fr-add"><input class="inp" id="frIn" maxlength="21" placeholder="Add a friend by handle (e.g. sumiku)" autocomplete="off" spellcheck="false"><button class="btn sm btn-main" id="frAdd" type="button">Add</button></div><div class="err" id="frErr" role="alert"></div>`;
+  if(FR.incoming.length)h+=`<div class="fr-group"><div class="lbl">Requests (${FR.incoming.length})</div>${FR.incoming.map(f=>row(f,'wants to be friends',btn('btn-main','accept',f.handle,'Accept')+btn('btn-line','remove',f.handle,'Decline'))).join('')}</div>`;
+  const on=FR.friends.filter(f=>f.online).length;
+  h+=`<div class="fr-group"><div class="lbl">Friends · ${on} online</div>${FR.friends.length?FR.friends.map(f=>row(f,f.online?actText(f.activity):agoText(f.ago),btn(inRoom?'btn-main':'btn-line','invite',f.handle,'Invite',!inRoom)+btn('btn-line','unfriend',f.handle,'Remove'))).join(''):'<p class="fr-empty">No friends yet. Add someone by their handle above.</p>'}</div>`;
+  if(FR.outgoing.length)h+=`<div class="fr-group"><div class="lbl">Sent</div>${FR.outgoing.map(f=>row(f,'request sent',btn('btn-line','remove',f.handle,'Cancel'))).join('')}</div>`;
+  if(FR.friends.length&&!inRoom)h+='<p class="fr-empty" style="font-size:12.5px">Create or join a room to invite friends into it.</p>';
+  box.innerHTML=h;
+  $('frAdd').onclick=addFriend;
+  $('frIn').onkeydown=e=>{if(e.key==='Enter')addFriend()};
+}
+async function frCall(act,handle,extra){
+  try{const j=await TTAccount.api('POST','/friends/'+act,{handle,...extra});return j}
+  catch(e){toast(e&&e.message||'Something went wrong');return null}
+}
+async function addFriend(){
+  const v=$('frIn').value.trim().replace(/^@/,'');if(!v)return;
+  $('frErr').textContent='';
+  try{const j=await TTAccount.api('POST','/friends/request',{handle:v});toast(j.status==='friends'?'You’re now friends':'Friend request sent');$('frIn').value='';TTFriends.refresh()}
+  catch(e){$('frErr').textContent=e&&e.message||'Could not send that request'}
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-fr]');if(!b)return;
+  const act=b.dataset.fr,h=b.dataset.h;b.disabled=true;
+  if(act==='accept'){if(await frCall('accept',h))toast('Friend added')}
+  else if(act==='remove'){await frCall('remove',h)}
+  else if(act==='unfriend'){if(!confirm(`Remove @${h} from your friends?`)){b.disabled=false;return}await frCall('remove',h)}
+  else if(act==='invite'){if(room&&await frCall('invite',h,{code:room.code}))toast(`Invite sent to @${h}`);b.disabled=false;return}
+  TTFriends.refresh();
+});
+addEventListener('tt-friends',e=>{FR=e.detail;paintFriends()});
+paintFriends();
+if(window.TTAccount&&TTAccount.ready)TTAccount.ready.then(paintFriends);
+</script>
+</body>
+</html>

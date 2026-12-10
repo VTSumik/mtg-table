@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Play Ranked · Noctem Tabletop</title>
+<meta name="description" content="Queue rated matches across cEDH, Commander, Standard, Modern, Pioneer, Legacy, and Pauper on Noctem Tabletop.">
+<meta name="theme-color" content="#020203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<script src="/account/tt-sync.js"></script>
+<script src="/account/tt-mp.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
+ --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;--green:#6ee7b7;
+ --ui:Inter,system-ui,sans-serif;--disp:Montserrat,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:#020203;color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:#7000ff;color:#fff}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #d1bcff;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+.mono{font-family:var(--mono)}
+
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:15%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+main,.foot{position:relative;z-index:1}
+
+.wrap{width:100%;max-width:1240px;margin:0 auto;padding:0 24px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:#a855f7}
+.eyebrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.h-display{margin:12px 0 10px;font:900 clamp(34px,5vw,56px)/1.02 var(--disp);letter-spacing:-.035em;color:var(--ink)}
+.lead{font-size:15.5px;line-height:1.65;color:var(--dim);max-width:60ch}
+.muted{color:var(--dim);font-size:14px;line-height:1.65}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 14px/1 var(--ui);white-space:nowrap;transition:transform .2s,filter .2s,border-color .2s,color .2s,box-shadow .2s}
+.btn svg{width:16px;height:16px;margin-right:-4px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.97)}
+.btn.sm{height:36px;padding:0 16px;font-size:13px}
+.btn-main{background:linear-gradient(180deg,#8a2bff,#7000ff);color:#fff;box-shadow:0 12px 30px -12px rgba(112,0,255,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-main:hover{filter:brightness(1.1);color:#fff}
+.btn-line{border:1px solid rgba(45,45,68,.95);color:var(--sub);background:rgba(8,8,14,.5)}
+.btn-line:hover{border-color:#d1bcff;color:#d1bcff}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+
+.hero-card{position:relative;overflow:hidden;border-radius:24px;padding:32px;margin:28px 0 20px;border:1px solid var(--line);
+ background:radial-gradient(100% 140% at 0% 0%,rgba(168,85,247,.2),transparent 55%),radial-gradient(70% 120% at 100% 0%,rgba(255,183,131,.09),transparent 55%),linear-gradient(180deg,rgba(26,26,46,.52),rgba(2,2,3,.5))}
+.hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.hstats{display:flex;gap:10px;flex-wrap:wrap}
+.hstat{min-width:112px;padding:12px 16px;border-radius:16px;background:rgba(8,8,16,.65);border:1px solid rgba(45,45,68,.85)}
+.hstat b{display:block;font:700 22px/1.1 var(--mono);color:var(--ink)}
+.hstat small{display:block;margin-top:4px;font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+.fmt-carousel{display:flex;align-items:center;gap:10px;margin-top:24px}
+.fmt-arrow{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;border:1px solid rgba(45,45,68,.95);background:rgba(8,8,16,.75);color:var(--sub);transition:border-color .15s,color .15s,background .15s}
+.fmt-arrow:hover{border-color:var(--lilac);color:#fff;background:rgba(168,85,247,.16)}
+.fmt-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fmt-track{flex:1;display:flex;gap:10px;overflow-x:auto;scroll-behavior:smooth;scroll-snap-type:x mandatory;padding:2px 0 4px;scrollbar-width:none}
+.fmt-track::-webkit-scrollbar{display:none}
+.fmt{flex:0 0 248px;scroll-snap-align:start;text-align:left;padding:13px 15px;border-radius:16px;border:1px solid rgba(45,45,68,.85);background:rgba(8,8,16,.65);display:flex;align-items:center;gap:12px;transition:border-color .16s,background .16s,transform .16s}
+.fmt:hover{border-color:rgba(209,188,255,.45);transform:translateY(-1px)}
+.fmt.on{border-color:var(--violet);background:linear-gradient(180deg,rgba(168,85,247,.2),rgba(8,8,16,.72));box-shadow:0 0 0 1px rgba(168,85,247,.3)}
+.fmt-ico{width:42px;height:42px;border-radius:12px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:2px;background:rgba(168,85,247,.14);border:1px solid rgba(209,188,255,.25);color:var(--lilac);font:800 13px/1 var(--disp)}
+.fmt-ico.gold{background:rgba(255,183,131,.14);border-color:rgba(255,183,131,.35);color:var(--amber)}
+.fmt-ico.mint{background:rgba(110,231,183,.12);border-color:rgba(110,231,183,.32);color:var(--green)}
+.fmt-ico svg{width:16px;height:16px;display:block;flex:none}
+.fmt-txt{min-width:0;flex:1}
+.fmt-txt b{display:flex;align-items:center;gap:6px;font:700 14px/1.2 var(--disp);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmt-txt small{display:block;margin-top:3px;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soon-tag{padding:2px 6px;border-radius:999px;background:rgba(168,85,247,.18);color:var(--lilac);font:700 9px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;flex:none}
+
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;border-radius:16px;background:rgba(255,183,131,.07);border:1px solid rgba(255,183,131,.28);color:var(--sub);font-size:13.5px;margin-bottom:20px}
+.notice b{color:var(--amber)}
+.notice svg{width:18px;height:18px;flex:none;margin-top:2px;stroke:var(--amber);fill:none;stroke-width:2;stroke-linecap:round}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start;margin-bottom:20px}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}}
+
+.card{position:relative;overflow:visible;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:26px;display:flex;flex-direction:column;gap:16px}
+.card h2{font:800 21px/1.15 var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.card .sub{margin:6px 0 0;color:var(--dim);font-size:13.5px}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.chip-amber{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,183,131,.12);border:1px solid rgba(255,183,131,.35);color:var(--amber);font:700 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+
+.fld{display:flex;flex-direction:column;gap:8px}
+.fld>span,.lbl{font:700 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.deckpick{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:rgba(8,8,16,.72);border:1px solid rgba(45,45,68,.85);min-height:68px}
+.deckpick .art{width:64px;height:46px;border-radius:9px;background:#131222 center 22%/cover;border:1px solid rgba(255,255,255,.08);flex:none}
+.deckpick .meta{min-width:0;flex:1}
+.deckpick b{font:700 14px/1.25 var(--disp);color:var(--ink);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deckpick small{color:var(--dim);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
+.pf-pips{display:inline-flex;align-items:center;gap:4px;height:22px;flex:none}
+.pf-pips .ms-cost{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:15px;line-height:1;margin:0;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+.nsel{position:relative;width:100%}
+.nsel-btn{width:100%;height:42px;padding:0 36px 0 14px;border-radius:12px;background:rgba(8,8,16,.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a39cb2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid rgba(45,45,68,.95);color:var(--ink);font:500 13.5px var(--ui);text-align:left;display:flex;align-items:center;cursor:pointer;transition:border-color .15s}
+.nsel-btn:hover{border-color:rgba(209,188,255,.45)}
+.nsel.open .nsel-btn{border-color:var(--violet)}
+.nsel-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.nsel-menu{position:absolute;z-index:60;left:0;right:0;top:calc(100% + 6px);background:#100e1b;border:1px solid rgba(209,188,255,.22);border-radius:14px;padding:6px;max-height:260px;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.82);display:none;flex-direction:column;gap:2px}
+.nsel.open .nsel-menu{display:flex}
+.nsel-opt{width:100%;background:none;border:0;border-radius:9px;padding:9px 11px;text-align:left;color:var(--text);font:500 13.5px/1.3 var(--ui);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:background .12s,color .12s}
+.nsel-opt:hover{background:rgba(168,85,247,.16);color:#fff}
+.nsel-opt.on{background:rgba(168,85,247,.24);color:#fff;font-weight:600}
+.nsel-opt.on::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--lilac);flex:none}
+
+.qsum{padding:4px 16px;border-radius:14px;background:rgba(8,8,16,.65);border:1px solid rgba(45,45,68,.85)}
+.sumrow{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:10px 0;border-bottom:1px solid rgba(45,45,68,.55)}
+.sumrow:last-child{border-bottom:0}
+.sumrow span{color:var(--dim)}.sumrow b{color:var(--ink);text-align:right;font-weight:600}
+
+.chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.chk li{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--sub);line-height:1.45}
+.chk li::before{content:'';flex:none;width:8px;height:8px;border-radius:3px;margin-top:6px;background:var(--green)}
+.chk li.warn::before{background:var(--amber)}.chk li.bad::before{background:var(--rose)}
+.chk li.bad{color:#ffd2cc}
+.err{color:var(--rose);font-size:13px;min-height:16px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+
+.lobby{display:none}.lobby.show{display:flex}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.seat{border:1px solid rgba(45,45,68,.85);border-radius:16px;padding:14px;background:rgba(8,8,16,.68);display:flex;gap:12px;align-items:center;min-height:74px}
+.seat.open{border-style:dashed;color:var(--faint);justify-content:center;text-align:center;flex-direction:column;gap:2px}
+.av{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#2c1e5c,#140e29);border:1px solid rgba(209,188,255,.32);display:grid;place-items:center;font:700 15px/1 var(--disp);color:#fff;flex:none;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.seat .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.seat .who b{font:700 14px var(--disp);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .who small{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag2{font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,183,131,.4);color:var(--amber);margin-left:auto}
+
+.rtable{width:100%;border-collapse:collapse;font-size:13.5px}
+.rtable th{padding:11px 14px;text-align:left;font:700 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);border-bottom:1px solid rgba(45,45,68,.75)}
+.rtable td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+.rtable tr:last-child td{border-bottom:0}
+.rpos{font:700 13px/1 var(--mono);color:var(--faint);width:44px}
+.rpos.top1{color:var(--amber)}.rpos.top2{color:#e2e8f0}.rpos.top3{color:#fdba74}
+.elo{font:700 14px/1 var(--mono);color:var(--lilac)}
+.rankbadge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 7px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(45,45,68,.9);font:700 12px/1 var(--ui);color:var(--ink);white-space:nowrap}
+.rankbadge svg{width:18px;height:18px;display:block;flex:none}
+.empty{padding:34px 20px;text-align:center;color:var(--dim);background:rgba(8,8,16,.55);border:1px dashed rgba(45,45,68,.9);border-radius:16px}
+.empty b{display:block;font:700 16px var(--disp);color:var(--ink);margin-bottom:6px}
+
+.side{position:sticky;top:calc(var(--tt-nav-h,72px) + 14px);border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(26,26,46,.52),rgba(2,2,3,.45));overflow:hidden}
+.sp-top{padding:22px;border-bottom:1px solid rgba(45,45,68,.7);background:radial-gradient(100% 120% at 0% 0%,rgba(168,85,247,.18),transparent 65%)}
+.sp-id{display:flex;gap:14px;align-items:center}
+.sp-id .av{width:58px;height:58px;border-radius:16px;font-size:20px}
+.sp-id h2{font:800 19px/1.15 var(--disp);color:#fff}
+.sp-id small{display:block;color:var(--dim);font-size:12.5px;margin-top:3px}
+.blk{padding:18px 22px;border-bottom:1px solid rgba(45,45,68,.65);display:flex;flex-direction:column;gap:12px}
+.blk:last-child{border-bottom:0}
+.blk h3{display:flex;align-items:center;justify-content:space-between;font:700 11px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--faint)}
+.blk h3 em{font-style:normal;color:var(--sub);letter-spacing:.03em;text-transform:none;font:600 11.5px var(--ui)}
+.tpath{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tpath div{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border-radius:12px;background:rgba(8,8,16,.65);border:1px solid rgba(45,45,68,.8)}
+.tpath svg{width:24px;height:24px}
+.tpath b{font:700 11px/1 var(--disp);color:var(--ink)}
+.tpath small{font:600 10px/1 var(--mono);color:var(--faint)}
+
+.sec-head{display:flex;align-items:center;gap:16px;margin-bottom:4px}
+.sec-head svg{width:24px;height:24px;stroke:#d1bcff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sec-head h2{font:800 22px/1.1 var(--disp);letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.sec-head .rule{flex:1;height:1px;background:linear-gradient(90deg,rgba(45,45,68,.9),transparent)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.g4 .n{font:700 11px/1 var(--mono);color:var(--amber);letter-spacing:.12em}
+.g4 h3{font:700 16px/1.3 var(--disp);color:var(--ink);margin:6px 0}
+.tiers{display:flex;flex-wrap:wrap;gap:8px}
+
+.foot{margin-top:64px;border-top:1px solid rgba(45,45,68,.7);padding:32px 0 40px}
+.foot-in{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot b{font:900 18px/1 var(--disp);letter-spacing:-.04em;color:var(--ink)}
+.foot p{margin-top:6px;font-size:13px;color:#958da3}
+.foot nav{display:flex;gap:22px;font-size:14px}
+.foot nav a{color:var(--sub)}.foot nav a:hover{color:var(--lilac)}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(14px);background:#151226;border:1px solid rgba(209,188,255,.28);padding:10px 18px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;z-index:160;font:600 13px/1 var(--ui);color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+@media(max-width:960px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#toast{bottom:calc(24px + var(--tt-tabs-h,0px));max-width:calc(100vw - 32px)}
+button,a,label{touch-action:manipulation}
+.nsel-opt.on::after{width:8px;height:8px}
+@media (any-hover:none){.fmt:hover{transform:none}}
+@media(max-width:1020px){.side{position:static}}
+@media(max-width:767px){
+ .wrap{padding:0 16px}
+ .hero-card{padding:22px;margin:16px 0}
+ .h-display{font-size:34px;line-height:36px}
+ .hrow{align-items:stretch}
+ .hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+ .hstat{min-width:0;padding:12px}
+ .hstat b{font-size:20px}
+ .hstat small{font-size:9.5px;letter-spacing:.08em;line-height:1.3}
+ .hero-cta .btn{flex:1 1 auto;height:48px}
+ .fmt-carousel{margin:20px -22px 0;gap:0}
+ .fmt-arrow{display:none}
+ .fmt-track{padding:2px 22px 4px;scroll-padding:0 22px;gap:8px}
+ .fmt{flex-basis:min(248px,78vw);min-height:68px}
+ .grid{gap:16px;margin-bottom:16px}
+ .grid>div{gap:16px!important}
+ .card{padding:20px;border-radius:18px}
+ .side{border-radius:18px}
+ .g4{grid-template-columns:1fr}
+ .actions .btn{flex:1 1 auto;height:48px}
+ .actions .btn.sm,.btn.sm{height:40px}
+ .deckpick{flex-wrap:wrap}
+ .deckpick .btn{flex:1 1 100%}
+ .nsel-btn{height:46px;font-size:16px}
+ .nsel-opt{padding:12px 11px;font-size:15px}
+ .nsel-menu{max-height:46dvh}
+ .seats{grid-template-columns:1fr}
+ .sec-head h2{white-space:normal;font-size:20px}
+ .rtable th,.rtable td{padding:10px 8px}
+ .foot{margin-top:40px}
+}
+</style>
+</head>
+<body>
+<script src="/shared/tt-header.js" data-active="ranked"></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+
+<main>
+ <div class="wrap">
+  <section class="hero-card">
+   <div class="hrow">
+    <div>
+     <span class="eyebrow"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/></svg>Noctem Ladder · Season 1</span>
+     <h1 class="h-display">Play Ranked</h1>
+     <p class="lead">Queue rated cEDH pods, Bracket 4 Commander tables, or competitive 1v1 ladders. Every format tracks its own rating from Bronze to Eclipse.</p>
+     <div class="hero-cta">
+      <a class="btn btn-main" href="#qPanel">Find a Match <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+      <a class="btn btn-line" href="/rankings" id="fullBoard">Full Rankings</a>
+     </div>
+    </div>
+    <div class="hstats" id="hstats"></div>
+   </div>
+
+   <div class="fmt-carousel" aria-label="Ranked formats">
+    <button type="button" class="fmt-arrow" id="fmtPrev" aria-label="Previous ranked format"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="fmt-track" id="fmts" role="tablist"></div>
+    <button type="button" class="fmt-arrow" id="fmtNext" aria-label="Next ranked format"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+   </div>
+  </section>
+
+  <div id="notice"></div>
+
+  <div class="grid">
+   <div style="display:flex;flex-direction:column;gap:20px">
+    <section class="card" id="qPanel">
+     <div class="phead">
+      <div>
+       <h2>Queue for Ranked</h2>
+       <p class="sub">Choose your deck, verify format eligibility, and enter the queue.</p>
+      </div>
+      <span class="chip-amber" id="qBadge">Live</span>
+     </div>
+     <div class="fld"><span>Your deck</span><div id="deckBox"></div></div>
+     <div class="fld"><span>Queue details</span><div class="qsum" id="qSum"></div></div>
+     <ul class="chk" id="chk"></ul>
+     <div class="err" id="qErr" role="alert"></div>
+     <div class="actions">
+      <button class="btn btn-main" id="findBtn" type="button">Find Match</button>
+      <a class="btn btn-line" href="/play">Practice vs AI</a>
+      <a class="btn btn-line" href="/online">Play with Friends</a>
+     </div>
+    </section>
+
+    <section class="card lobby" id="lobby">
+     <div class="phead">
+      <div><h2 id="lobbyName">In Queue</h2><p class="sub" id="lobbyMeta"></p></div>
+      <span class="chip-amber" id="lobbyState">Connecting…</span>
+     </div>
+     <div class="seats" id="seatGrid"></div>
+     <div class="actions">
+      <button class="btn btn-main" id="launchBtn" type="button" style="display:none">Enter Table</button>
+      <button class="btn btn-line" id="leaveBtn" type="button">Leave Queue</button>
+     </div>
+     <p class="muted" id="lobbyNote" style="font-size:13px"></p>
+    </section>
+
+    <section class="card" id="board">
+     <div class="phead">
+      <div><h2 id="boardT">Top of cEDH</h2><p class="sub">Live standings update automatically as rated games finish.</p></div>
+      <a class="btn sm btn-line" id="boardLink" href="/rankings">Open Rankings</a>
+     </div>
+     <div id="boardBody"></div>
+    </section>
+
+    <section class="card">
+     <div class="sec-head">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5.5c0 4.6-3.3 8.1-8 9.5-4.7-1.4-8-4.9-8-9.5V7l8-4z"/></svg>
+      <h2>How Ranked Works</h2><div class="rule"></div>
+     </div>
+     <div class="g4">
+      <div><span class="n">01</span><h3>Pick a Format</h3><p class="muted">Use the arrows above to switch between cEDH, Commander B4, Noctem ladders, or 1v1 competitive formats.</p></div>
+      <div><span class="n">02</span><h3>Queue a Deck</h3><p class="muted">Select any eligible list from Your Decks. Opponents see your commander or format, not your decklist.</p></div>
+      <div><span class="n">03</span><h3>Play Rated</h3><p class="muted">Four-player pods for Commander formats and best-of-three 1v1 matches for 60-card ladders.</p></div>
+      <div><span class="n">04</span><h3>Climb Tiers</h3><p class="muted">Earn rating from Bronze through Diamond to reach Eclipse. The top 25 in Eclipse hold the Noctem title. Each tier has three divisions.</p></div>
+     </div>
+    </section>
+
+    <section class="card">
+     <div class="sec-head">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15 9 22 9.5 16.5 14 18.2 21 12 17.3 5.8 21 7.5 14 2 9.5 9 9 12 2"/></svg>
+      <h2>Rank Tiers</h2><div class="rule"></div>
+     </div>
+     <div class="tiers" id="tiers"></div>
+    </section>
+   </div>
+
+   <aside class="side" id="side" aria-label="Your ranked profile"></aside>
+  </div>
+ </div>
+</main>
+
+<footer class="foot"><div class="wrap foot-in">
+ <div><b>NOCTEM</b><p id="copy">© 2026 Noctem Studios. Built in the Dark.</p></div>
+ <nav aria-label="Footer"><a href="/help">Help</a><a href="https://discord.gg/ctVwuaVkUE" target="_blank" rel="noopener noreferrer">Contact</a></nav>
+</div></footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+document.getElementById('copy').textContent='© '+new Date().getFullYear()+' Noctem Studios. Built in the Dark.';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cl=x=>Math.max(0,Math.min(1,x));
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400)};
+let UID=0;
+
+const BRKICO='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/><path d="M9 12.2 12 9.5l3 2.7" stroke-linecap="round"/></svg>';
+
+const TIERS=[
+  {n:'Bronze',min:0,c:'#fdba74'},
+  {n:'Silver',min:900,c:'#e2e8f0'},
+  {n:'Gold',min:1000,c:'#fde047'},
+  {n:'Platinum',min:1100,c:'#6ee7b7'},
+  {n:'Diamond',min:1200,c:'#e0f2fe'},
+  {n:'Eclipse',min:1300,c:'#c084fc'}
+];
+function tierOf(elo){
+  elo=Math.round(+elo||0);
+  let i=0;TIERS.forEach((t,k)=>{if(elo>=t.min)i=k});
+  const t=TIERS[i],next=TIERS[i+1]||null,lo=i===0&&next?next.min-100:t.min;
+  let div='';if(next){div=['III','II','I'][Math.max(0,Math.min(2,Math.floor((elo-lo)/((next.min-lo)/3))))]}
+  return{...t,i,next,div,label:t.n+(div?' '+div:''),pct:next?cl((elo-lo)/(next.min-lo)):1};
+}
+function badge(name){
+  const k=String(name||'').toLowerCase(),u='b'+(++UID);
+  if(k.includes('eclipse'))return`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="${u}" cx="50%" cy="50%" r="50%"><stop offset="28%" stop-color="#05030b"/><stop offset="56%" stop-color="#a855f7"/><stop offset="80%" stop-color="#38bdf8" stop-opacity=".75"/><stop offset="100%" stop-color="#090614" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#${u})"/><circle cx="12" cy="12" r="4.4" fill="#05030b" stroke="#e9d5ff" stroke-width="1"/></svg>`;
+  const pal={diamond:['#e0f2fe','#7dd3fc'],platinum:['#6ee7b7','#2dd4bf'],gold:['#fde047','#f59e0b'],silver:['#e2e8f0','#94a3b8'],bronze:['#fdba74','#b45309']};
+  const[c1,c2]=pal[Object.keys(pal).find(x=>k.includes(x))||'bronze'];
+  return`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 21,9.5 17.5,21 6.5,21 3,9.5" fill="rgba(18,12,36,.9)" stroke="${c1}" stroke-width="1.7" stroke-linejoin="round"/><polygon points="12,6.5 17,11 12,18 7,11" fill="${c2}" fill-opacity=".85"/></svg>`;
+}
+const rb=t=>`<span class="rankbadge">${badge(t.n||t)}<span>${esc(t.label||t.n||t)}</span></span>`;
+const ini=n=>String(n||'?').replace(/[^A-Za-z0-9 ]/g,'').trim().slice(0,2).toUpperCase()||'?';
+
+const FORMATS=[
+  {key:'cEDH',slug:'cedh',br:5,seats:4,life:40,cmdr:true,tone:'gold',sub:'Main ranked ladder · 4-player pod',rules:'Bracket 5 · 4 players · 40 life'},
+  {key:'Commander',slug:'commander',br:4,seats:4,life:40,cmdr:true,tone:'',sub:'Traditional Bracket 4 · 4-player pod',rules:'Bracket 4 · 4 players · 40 life'},
+  {key:'Noctem Commander',slug:'noctem-commander',br:4,seats:4,life:40,cmdr:true,tone:'',soon:true,sub:'Noctem B4 ruleset · 4-player pod',rules:'Noctem Bracket 4 · 4 players · 40 life'},
+  {key:'Noctem cEDH',slug:'noctem-cedh',br:5,seats:4,life:40,cmdr:true,tone:'gold',soon:true,sub:'Noctem competitive ruleset · 4-player',rules:'Noctem Bracket 5 · 4 players · 40 life'},
+  {key:'Noctem Anything Goes',slug:'noctem-anything',br:0,seats:4,life:40,cmdr:true,tone:'mint',soon:true,sub:'No restraints · 4-player pod',rules:'No bracket limit · 4 players · 40 life'},
+  {key:'Standard',slug:'standard',br:null,tag:'STD',seats:2,life:20,cmdr:false,tone:'',sub:'Competitive 1v1 · 60-card',rules:'60-card · 1v1 · 20 life'},
+  {key:'Modern',slug:'modern',br:null,tag:'MOD',seats:2,life:20,cmdr:false,tone:'',sub:'Competitive 1v1 · 60-card',rules:'60-card · 1v1 · 20 life'},
+  {key:'Pioneer',slug:'pioneer',br:null,tag:'PIO',seats:2,life:20,cmdr:false,tone:'',sub:'Competitive 1v1 · 60-card',rules:'60-card · 1v1 · 20 life'},
+  {key:'Legacy',slug:'legacy',br:null,tag:'LEG',seats:2,life:20,cmdr:false,tone:'gold',sub:'Competitive 1v1 · 60-card',rules:'60-card · 1v1 · 20 life'},
+  {key:'Pauper',slug:'pauper',br:null,tag:'PAU',seats:2,life:20,cmdr:false,tone:'mint',sub:'Competitive 1v1 · Commons only',rules:'60-card · 1v1 · 20 life'}
+];
+const LADDERS={};FORMATS.forEach(f=>LADDERS[f.key]=[]);
+
+FORMATS.forEach(f=>{f.live=f.seats===2});
+let qHandle=null,qInfo=null;
+const RankedService={
+  available:!!(window.TTMultiplayer&&TTMultiplayer.queue),
+  queue(opts){
+    if(!this.available)return Promise.reject(new Error('offline'));
+    this.leave();qInfo={waiting:0,since:Date.now()};
+    return new Promise((resolve,reject)=>{
+      let started=false;
+      qHandle=TTMultiplayer.queue(opts.slug,{
+        onQueued:m=>{qInfo.waiting=m.waiting;if(!started){started=true;resolve()}paintLobby()},
+        onStatus:m=>{qInfo.waiting=m.waiting;qInfo.window=m.window;paintLobby()},
+        onMatched:room=>{
+          const d=curDeck();if(d){try{localStorage.setItem('tt.pick',d.id)}catch(e){}}
+          $('lobbyState').textContent='Match found!';
+          location.href='/table?room='+encodeURIComponent(room);
+        },
+        onError:msg=>{qHandle=null;if(!started){started=true;reject(new Error(msg))}else{ST.queued=false;paintLobby();$('qErr').textContent=msg}}
+      });
+    });
+  },
+  leave(){if(qHandle){qHandle.leave();qHandle=null}qInfo=null}
+};
+
+const getJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
+const decks=getJ('tt.decks',[]);
+const cmdr=d=>(d.cards||[]).filter(e=>e.section==='cmdr'&&e.card);
+const ci=d=>[...new Set(cmdr(d).flatMap(e=>e.card.ci||[]))];
+const art=d=>d.art||(cmdr(d)[0]&&cmdr(d)[0].card.art)||'';
+const pips=cs=>[...'WUBRG'].filter(c=>cs.includes(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost" aria-hidden="true"></i>`).join('');
+const cmdrNames=d=>cmdr(d).map(e=>e.card.name).join(' & ');
+const summary=d=>d&&{name:d.name,commander:cmdrNames(d),colors:ci(d),art:art(d)};
+const DECKFMT={commander:'Commander',standard:'Standard',pioneer:'Pioneer',modern:'Modern',legacy:'Legacy',vintage:'Vintage',pauper:'Pauper'};
+const fmtOf=d=>DECKFMT[d&&d.format]?d.format:(d&&(cmdr(d).length||(d.cards||[]).filter(e=>e.section==='main'||e.section==='cmdr').reduce((a,e)=>a+(e.qty||1),0)>=90)?'commander':'');
+const wantFmt=f=>f.cmdr?'commander':f.slug;
+const fits=(d,f)=>d&&fmtOf(d)===wantFmt(f);
+
+const qs=new URLSearchParams(location.search),sv=getJ('tt.ranked',{});
+const ST={
+  fmt:FORMATS.some(f=>f.key===qs.get('format'))?qs.get('format'):FORMATS.some(f=>f.key===sv.fmt)?sv.fmt:FORMATS[0].key,
+  deckBy:sv.deckBy||{},
+  me:null,name:'',avatar:'',queued:false
+};
+const curFmt=()=>FORMATS.find(f=>f.key===ST.fmt)||FORMATS[0];
+function pickDeck(){const f=curFmt(),had=ST.deckBy[f.slug];
+  ST.deck=decks.some(d=>d.id===had)?had:((decks.find(d=>fits(d,f))||{}).id||null)}
+pickDeck();
+const curDeck=()=>decks.find(d=>d.id===ST.deck);
+const save=()=>{if(ST.deck)ST.deckBy[curFmt().slug]=ST.deck;try{localStorage.setItem('tt.ranked',JSON.stringify({fmt:ST.fmt,deckBy:ST.deckBy}))}catch(e){}};
+const syncUrl=()=>{const p=new URLSearchParams();p.set('format',ST.fmt);history.replaceState(null,'','?'+p)};
+
+function standings(){
+  const list=LADDERS[ST.fmt]||[];
+  const all=list.slice().sort((a,b)=>b.elo-a.elo).map((r,i)=>({...r,pos:i+1,t:tierOf(r.elo)}));
+  const me=ST.me?all.find(r=>String(r.handle||'').toLowerCase()===ST.me):null;
+  return{all,me};
+}
+
+function mountSelect(sel){
+  if(!sel)return;
+  if(sel._nsel){sel._nsel.sync();return}
+  const wrap=document.createElement('div');
+  wrap.className='nsel';
+  if(sel.style.marginTop){wrap.style.marginTop=sel.style.marginTop;sel.style.marginTop=''}
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='nsel-btn';
+  btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+  btn.innerHTML='<span></span>';
+  const menu=document.createElement('div');
+  menu.className='nsel-menu';menu.setAttribute('role','listbox');
+  sel.parentNode.insertBefore(wrap,sel);
+  sel.style.display='none';
+  wrap.append(sel,btn,menu);
+  const close=()=>{wrap.classList.remove('open');btn.setAttribute('aria-expanded','false')};
+  const sync=()=>{
+    const cur=sel.options[sel.selectedIndex];
+    btn.firstChild.textContent=cur?cur.textContent:'Select...';
+    menu.innerHTML=[...sel.options].map((o,i)=>`<button type="button" class="nsel-opt${i===sel.selectedIndex?' on':''}" role="option" data-i="${i}">${esc(o.textContent)}</button>`).join('');
+  };
+  btn.onclick=e=>{
+    e.stopPropagation();
+    const was=wrap.classList.contains('open');
+    document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')});
+    if(!was){sync();wrap.classList.add('open');btn.setAttribute('aria-expanded','true')}
+  };
+  menu.onclick=e=>{
+    const b=e.target.closest('.nsel-opt');if(!b)return;
+    e.stopPropagation();
+    sel.selectedIndex=+b.dataset.i;
+    sync();close();
+    sel.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  sel._nsel={sync,close};
+  sync();
+}
+document.addEventListener('click',()=>document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')}));
+
+function fmtIconHTML(f){
+  if(f.br===5||f.br===4)return `${BRKICO}<span>${f.br}</span>`;
+  if(f.br===0)return '<span>∞</span>';
+  return `<span>${esc(f.tag||f.key.slice(0,3).toUpperCase())}</span>`;
+}
+
+function selectFormat(key){
+  if(ST.queued){RankedService.leave();ST.queued=false}
+  ST.fmt=key;pickDeck();save();syncUrl();paint();
+  const active=$('fmts').querySelector('.fmt.on');
+  if(active)active.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+}
+
+function stepFormat(delta){
+  const idx=FORMATS.findIndex(f=>f.key===ST.fmt);
+  const next=(idx+delta+FORMATS.length)%FORMATS.length;
+  selectFormat(FORMATS[next].key);
+}
+$('fmtPrev').onclick=()=>stepFormat(-1);
+$('fmtNext').onclick=()=>stepFormat(1);
+
+function paintHero(){
+  const{all}=standings(),g=all.reduce((a,r)=>a+(r.games||0),0);
+  $('hstats').innerHTML=[
+    [all.length||'0','Ranked players'],
+    [g?g.toLocaleString():'0','Games logged'],
+    [all[0]?all[0].elo:'—','Top rating']
+  ].map(([v,l])=>`<div class="hstat"><b>${v}</b><small>${l}</small></div>`).join('');
+
+  $('fmts').innerHTML=FORMATS.map(f=>`<button type="button" class="fmt${f.key===ST.fmt?' on':''}" data-f="${esc(f.key)}" role="tab" aria-selected="${f.key===ST.fmt}">
+    <span class="fmt-ico ${f.tone}">${fmtIconHTML(f)}</span>
+    <span class="fmt-txt"><b>${esc(f.key)}${f.soon||!f.live?'<span class="soon-tag">Soon</span>':''}</b><small>${esc(f.sub)}</small></span>
+  </button>`).join('');
+  $('fmts').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>selectFormat(b.dataset.f));
+  $('fullBoard').href='/rankings?tab=ladder&format='+encodeURIComponent(ST.fmt);
+}
+
+function paintNotice(){
+  if(!RankedService.available){
+    $('notice').innerHTML=`<div class="notice" role="status"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><div><b>Ranked queues are offline right now.</b> Refresh in a minute. Practice and friend games still work.</div></div>`;
+  }else{
+    $('notice').innerHTML='';
+  }
+}
+
+function paintDeck(){
+  const d=curDeck();
+  if(!decks.length){
+    $('deckBox').innerHTML='<div class="deckpick"><div class="meta"><b>No decks yet</b><small>Build one in Your Decks to queue.</small></div><a class="btn sm btn-main" href="/decks">Build a Deck</a></div>';
+    return;
+  }
+  const f=curFmt(),fname=DECKFMT[wantFmt(f)];
+  $('deckBox').innerHTML=(d?`<div class="deckpick"><div class="art" style="background-image:${art(d)?`url('${esc(art(d))}')`:'linear-gradient(135deg,#2c1e5c,#140e29)'}"></div><div class="meta"><b>${esc(d.name||'Untitled deck')}</b><small>${esc(f.cmdr?(cmdrNames(d)||'No commander set'):(DECKFMT[fmtOf(d)]||'No format set')+' · '+(d.cards||[]).filter(e=>e.section==='main').reduce((a,e)=>a+(e.qty||1),0)+' cards')}</small></div><span class="pf-pips">${pips(ci(d))}</span></div>`
+   :`<div class="deckpick"><div class="meta"><b>No ${esc(fname)} deck yet</b><small>Pick one below, or build one in Your Decks and set its format to ${esc(fname)}.</small></div><a class="btn sm btn-main" href="/decks">Your Decks</a></div>`)+`<select class="inp" id="deckSel" aria-label="Choose a deck" style="margin-top:8px">${!d?'<option value="" selected>Choose a deck…</option>':''}${[...decks.filter(x=>fits(x,curFmt())),...decks.filter(x=>!fits(x,curFmt()))].map(x=>`<option value="${esc(x.id)}"${x.id===ST.deck?' selected':''}>${esc(x.name||'Untitled deck')}${fits(x,curFmt())?'':' · '+(DECKFMT[fmtOf(x)]||'no format set')}</option>`).join('')}</select>`;
+  $('deckSel').onchange=e=>{ST.deck=e.target.value;if(ST.queued){RankedService.leave();ST.queued=false}save();paintDeck();paintQueue();paintLobby()};
+  mountSelect($('deckSel'));
+}
+
+function paintQueue(){
+  const d=curDeck(),{me}=standings(),f=curFmt();
+  $('qSum').innerHTML=[
+    ['Format',f.key],
+    ['Rules',f.rules],
+    ['Your rating',me?`${me.elo} · ${me.t.label}`:(ST.mine&&ST.mine[f.slug]&&ST.mine[f.slug].games?(ST.mine[f.slug].placement?`Placement ${ST.mine[f.slug].games}/10`:`${ST.mine[f.slug].elo} · ${tierOf(ST.mine[f.slug].elo).label}`):'Unranked')]
+  ].map(([a,b])=>`<div class="sumrow"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+
+  const c=[];
+  if(!f.live)c.push(['warn',`${f.key} opens when 4-player tables are ready. The 1v1 ladders are live now.`]);
+  if(!d)c.push(['bad',`Choose a ${DECKFMT[wantFmt(f)]} deck to queue with.`]);
+  else if(!fits(d,f)){
+    const df=fmtOf(d);
+    c.push(['bad',df?`This is a ${DECKFMT[df]} deck. Pick a ${DECKFMT[wantFmt(f)]} deck for this ladder.`:`This deck has no format set. Open it in Your Decks and choose ${DECKFMT[wantFmt(f)]} from the Format chip.`]);
+  }
+  else{
+    if(f.cmdr){
+      if(cmdr(d).length)c.push(['ok',`Commander set: ${cmdrNames(d)}.`]);
+      else c.push(['bad','No commander set. Open this deck in Your Decks and set one.']);
+      if(f.br&&d.bracket)c.push(d.bracket===f.br?['ok',`Bracket ${d.bracket} matches this ladder.`]:['warn',`This deck is Bracket ${d.bracket} and the ladder is Bracket ${f.br}.`]);
+    }else{
+      const cnt=(d.cards||[]).filter(e=>e.section==='main').reduce((a,e)=>a+(e.qty||1),0);
+      c.push(cnt>=60?['ok',`${cnt} mainboard cards ready for 1v1.`]:['warn',`This deck has ${cnt} mainboard cards (${f.key} requires at least 60).`]);
+      const LGK={standard:'s',pioneer:'pi',modern:'m',legacy:'l',vintage:'v',pauper:'pa'}[f.slug];
+      const bad=(d.cards||[]).filter(e=>(e.section==='main'||e.section==='side')&&e.card&&e.card.lg&&LGK&&/banned|not_legal/.test(e.card.lg[LGK]||''));
+      if(bad.length)c.push(['bad',`Not legal in ${f.key}: ${[...new Set(bad.map(e=>e.card.name))].slice(0,5).join(', ')}${bad.length>5?'…':''}`]);
+      c.push(['ok',`The rules engine checks every card is ${f.key}-legal when you ready up at the table.`]);
+    }
+  }
+  $('chk').innerHTML=c.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('');
+  $('qBadge').textContent=!RankedService.available?'Offline':f.live?'Live':'Soon';
+  if(ST.mine&&ST.mine[f.slug]&&!ST.mine[f.slug].unlocked&&!ST.studio)c.push(['warn',`Ranked opens after ${ST.mine[f.slug].need} finished online games with other players. You have ${ST.mine[f.slug].played}.`]),$('chk').innerHTML=c.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('');
+  $('qErr').textContent='';
+}
+
+function paintLobby(){
+  const box=$('lobby'),f=curFmt();
+  if(!ST.queued){box.classList.remove('show');return}
+  const d=curDeck(),nm=ST.name||'You';
+  box.classList.add('show');
+  $('lobbyName').textContent='Finding a match';
+  $('lobbyMeta').textContent=`${f.key} · ${f.rules}`;
+  const secs=qInfo?Math.round((Date.now()-qInfo.since)/1000):0;
+  $('lobbyState').textContent=`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
+  const avHtml=ST.avatar?`<img src="${esc(ST.avatar)}" alt="${esc(nm)}">`:esc(ini(nm));
+  const seats=[`<div class="seat"><div class="av">${avHtml}</div><div class="who"><b>${esc(nm)}</b><small>${esc(d?d.name:'No deck chosen')}</small></div><span class="tag2">You</span></div>`];
+  for(let i=1;i<f.seats;i++)seats.push(`<div class="seat open"><b style="font:700 13px var(--disp)">Open seat</b><small>Finding a player…</small></div>`);
+  $('seatGrid').innerHTML=seats.join('');
+  $('launchBtn').style.display='none';
+  const w=qInfo&&qInfo.window?` Looking within ${qInfo.window} rating of you; that widens the longer you wait.`:'';
+  $('lobbyNote').textContent=`${qInfo&&qInfo.waiting>1?qInfo.waiting+' players':'You are'} in the ${f.key} queue.${w} You go to the table as soon as a match is found. Keep this page open.`;
+}
+setInterval(()=>{if(ST.queued)paintLobby()},1000);
+
+$('findBtn').onclick=async()=>{
+  const d=curDeck(),f=curFmt(),er=$('qErr');er.textContent='';
+  if(!f.live){er.textContent=`${f.key} needs 4-player tables, which aren't ready yet. The 1v1 ladders are open now.`;return}
+  if(!d){er.textContent='Choose a deck first. Build one in Your Decks.';return}
+  if(!fits(d,f)){er.textContent=fmtOf(d)?`That's a ${DECKFMT[fmtOf(d)]} deck. Pick a ${DECKFMT[wantFmt(f)]} deck for ${f.key}.`:`Set this deck's format to ${DECKFMT[wantFmt(f)]} in Your Decks first.`;return}
+  if(f.cmdr&&!cmdr(d).length){er.textContent='This deck has no commander set. Open it in Your Decks and set one.';return}
+  if(!ST.me){er.textContent='Sign in from the top right to play ranked.';return}
+  save();
+  ST.queued=true;paintLobby();
+  try{
+    await RankedService.queue({slug:f.slug});
+    toast('Joined the '+f.key+' queue');
+  }catch(e){
+    ST.queued=false;paintLobby();
+    er.textContent=e.message||'Could not join the queue.';
+    return;
+  }
+  $('lobby').scrollIntoView({behavior:'smooth',block:'center'});
+};
+$('leaveBtn').onclick=()=>{RankedService.leave();ST.queued=false;paintLobby();toast('Left queue')};
+addEventListener('pagehide',()=>RankedService.leave());
+
+function paintBoard(){
+  const{all}=standings();
+  $('boardT').textContent=`Top of ${ST.fmt}`;
+  $('boardLink').href='/rankings?tab=ladder&format='+encodeURIComponent(ST.fmt);
+  if(!all.length){
+    $('boardBody').innerHTML=`<div class="empty"><b>No ranked games recorded yet</b>Standings for ${esc(ST.fmt)} will appear here automatically once Season 1 matches are played.</div>`;
+    return;
+  }
+  const body=all.slice(0,5).map(r=>`<tr>
+    <td class="rpos${r.pos===1?' top1':r.pos===2?' top2':r.pos===3?' top3':''}">${r.pos}</td>
+    <td><b style="color:var(--ink)">${esc(r.player)}</b><div style="font-size:12px;color:var(--dim)">${esc(r.t.label)}</div></td>
+    <td><span class="elo">${r.elo}</span></td>
+    <td class="mono" style="color:var(--dim)">${r.games?`${r.w}-${r.l}`:'—'}</td>
+  </tr>`).join('');
+  $('boardBody').innerHTML=`<table class="rtable"><thead><tr><th>#</th><th>Player</th><th>Rating</th><th>W-L</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function paintMe(){
+  const side=$('side'),{me:p}=standings();
+  const nm=ST.name||'You';
+  const avHtml=ST.avatar?`<img src="${esc(ST.avatar)}" alt="${esc(nm)}" onerror="this.replaceWith(document.createTextNode('${esc(ini(nm))}'))">`:esc(ini(nm));
+  const tp=TIERS.map(t=>`<div>${badge(t.n)}<b>${t.n}</b><small>${t.min}+</small></div>`).join('');
+  const mine=ST.mine&&ST.mine[curFmt().slug];
+  if(!p){
+    const sub=mine&&mine.games?(mine.placement?`Placement ${mine.games}/10 in ${esc(ST.fmt)}`:`${mine.elo} · ${esc(tierOf(mine.elo).label)} · not on the board this fortnight`):`Unranked in ${esc(ST.fmt)}`;
+    side.innerHTML=`<div class="sp-top"><div class="sp-id"><div class="av">${avHtml}</div><div><h2>${esc(nm)}</h2><small>${sub}</small></div></div></div>
+      <div class="blk"><h3>Rank Path<em>Bronze to Eclipse</em></h3><div class="tpath">${tp}</div></div>
+      <div class="blk"><h3>Season 1</h3><p class="muted" style="font-size:13px">${ST.me?'Your rating, win rate, and match breakdown appear here after your first rated game in this format.':'Sign in from the top right so rated games are saved to your account.'}</p>
+      <div class="actions"><a class="btn sm btn-main" href="#qPanel">Find Match</a><a class="btn sm btn-line" href="/profile">Your Profile</a></div></div>`;
+    return;
+  }
+  side.innerHTML=`<div class="sp-top"><div class="sp-id"><div class="av">${avHtml}</div><div><h2>${esc(p.player)}</h2><small>#${p.pos} in ${esc(ST.fmt)}</small><div style="margin-top:8px">${rb(p.t)}${p.noctem?' <span class="soon-tag" style="background:rgba(192,132,252,.18);color:#e9d5ff">Noctem</span>':''}</div></div></div></div>
+    <div class="blk"><h3>Season Stats</h3>
+      <div class="qsum">
+        <div class="sumrow"><span>Rating</span><b>${p.elo}</b></div>
+        <div class="sumrow"><span>Win Rate</span><b>${p.games?Math.round(p.w/p.games*100)+'%':'—'}</b></div>
+        <div class="sumrow"><span>Games</span><b>${p.games||'0'}</b></div>
+      </div>
+    </div>
+    <div class="blk"><div class="actions"><a class="btn sm btn-main" href="/profile">Your Profile</a><a class="btn sm btn-line" href="/rankings?tab=ladder&format=${encodeURIComponent(ST.fmt)}">Rankings</a></div></div>`;
+}
+
+function paint(){paintHero();paintNotice();paintDeck();paintQueue();paintLobby();paintBoard();paintMe()}
+$('tiers').innerHTML=TIERS.map(t=>`<span class="rankbadge">${badge(t.n)}<span>${t.n}${t.min?` · ${t.min}+`:''}</span></span>`).join('');
+
+(async()=>{
+  try{
+    if(window.TTAccount&&TTAccount.API){
+      await Promise.all(FORMATS.map(async f=>{
+        try{const r=await fetch(TTAccount.API+'/ladder/'+f.slug);if(r.ok){const j=await r.json();if(Array.isArray(j))LADDERS[f.key]=j}}catch(e){}
+      }));
+    }
+  }catch(e){}
+  try{
+    const u=window.TTAccount&&TTAccount.ready?await TTAccount.ready:(window.TTAccount&&TTAccount.user?TTAccount.user():null);
+    if(u){
+      const uname=u.username||u.handle||u.display||u.name||'You';
+      ST.me=String(uname).toLowerCase();
+      ST.name=u.display||uname;
+      ST.avatar=u.avatar||u.avatarUrl||u.photo||u.picture||'';
+      ST.me=String(u.handle||uname).toLowerCase();ST.studio=!!u.studio;ST.mine={};
+      paint();
+      await Promise.all(FORMATS.map(async f=>{try{ST.mine[f.slug]=await TTAccount.api('GET','/ladder/'+f.slug+'/me')}catch(e){}}));
+      paint();
+    }
+  }catch(e){}
+  paint();
+})();
+paint();
+</script>
+</body>
+</html>

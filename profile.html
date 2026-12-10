@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){var m=/^\/u\/([a-z0-9-]+)\.html$/i.exec(location.pathname);if(m)location.replace(m[1]==='index'?'/':'/'+m[1]+location.search+location.hash)})()</script>
+<base href="/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Profile · Noctem Tabletop</title>
+<meta name="theme-color" content="#020203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<link href="/shared/noctem.css" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<style>
+:root{color-scheme:dark;--bg:#020203;--edge:rgba(45,45,68,.85);--line2:rgba(68,62,98,.9);--ink:#ede8dc;--soft:#ccc3da;--mute:#a39cb2;--faint:#8a8798;--lav:#d1bcff;--disp:Montserrat,system-ui,sans-serif}
+html,body{margin:0;min-height:100%}
+body.noctem{background:#020203;overflow-x:hidden}
+
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:12%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+#pf,.tt-note,.nx-foot{position:relative;z-index:1}
+
+.noctem .pad-top{padding-top:44px}
+.noctem .pf-head{padding-top:28px}
+.noctem .section{padding:52px 0}
+.noctem #pf > .section:first-child{padding-top:36px}
+.noctem .pf-end{height:48px}
+@media(max-width:767px){
+  .noctem .pad-top{padding-top:24px}
+  .noctem .section{padding:38px 0}
+  .noctem #pf > .section:first-child{padding-top:22px}
+}
+
+.tt-note:empty{display:none}
+.tt-note{max-width:1180px;margin:14px auto 0;padding:0 24px;font-size:12.5px;color:#8a8798}
+
+.noctem .pf-badge{position:relative;overflow:hidden;isolation:isolate;
+  height:32px;padding:0 14px 0 9px;gap:8px;
+  color:#fff2cc;
+  background:linear-gradient(135deg,rgba(168,85,247,.26),rgba(245,179,73,.22) 52%,rgba(124,58,237,.28));
+  border:1px solid rgba(255,214,130,.52);
+  box-shadow:0 0 24px rgba(245,179,73,.2),0 0 14px rgba(168,85,247,.2),inset 0 1px 0 rgba(255,255,255,.22)}
+.noctem .pf-badge::after{content:'';position:absolute;inset:-40% -80%;pointer-events:none;z-index:2;
+  background:linear-gradient(110deg,transparent 34%,rgba(255,255,255,.12) 44%,rgba(255,244,196,.62) 50%,rgba(209,188,255,.35) 56%,transparent 66%);
+  transform:translateX(-65%);
+  animation:badgeFoil 4.2s ease-in-out infinite}
+.noctem .pf-badge svg.gcm{width:20px;height:20px;flex:none;position:relative;z-index:1;filter:drop-shadow(0 0 6px rgba(245,179,73,.55))}
+@keyframes badgeFoil{
+  0%,100%{transform:translateX(-70%)}
+  45%,55%{transform:translateX(70%)}
+}
+@media(prefers-reduced-motion:reduce){.noctem .pf-badge::after{animation:none;opacity:.35;transform:none}}
+
+.nx-foot{margin-top:48px;border-top:1px solid rgba(45,45,68,.7);padding:32px 0 40px}
+.nx-foot-in{max-width:1180px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.nx-foot b{font:900 18px/1 Montserrat,sans-serif;letter-spacing:-.04em;color:#ede8dc}
+.nx-foot p{margin:6px 0 0;font-size:13px;color:#958da3}
+.nx-foot nav{display:flex;gap:22px;font-size:14px}
+.nx-foot nav a{color:#ccc3da}.nx-foot nav a:hover{color:#d1bcff}
+html.pf-preview .nx-foot,html.pf-preview .glow{display:none}
+html.pf-preview .tt-tabs,html.pf-preview #tt-sheet{display:none!important}
+html.pf-preview body.tt-on{padding-bottom:0}
+</style>
+</head>
+<body class="noctem">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gc-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c4"/><stop offset=".45" stop-color="#f5b349"/><stop offset="1" stop-color="#b46312"/></linearGradient>
+<radialGradient id="gc-bg" cx="50%" cy="56%" r="56%"><stop offset="0" stop-color="#3b1578"/><stop offset=".65" stop-color="#14082b"/><stop offset="1" stop-color="#070410"/></radialGradient>
+<radialGradient id="gc-lens" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#fffbe6"/><stop offset=".72" stop-color="#f5a638"/><stop offset=".88" stop-color="#9333ea" stop-opacity=".75"/><stop offset="1" stop-color="#6b21a8" stop-opacity="0"/></radialGradient>
+<linearGradient id="gc-disk-p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b21b6"/><stop offset=".22" stop-color="#9333ea"/><stop offset=".5" stop-color="#f59e0b"/><stop offset=".78" stop-color="#9333ea"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
+<linearGradient id="gc-disk-g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c3aed" stop-opacity="0"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".5" stop-color="#fffbeb"/><stop offset=".8" stop-color="#f59e0b"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></linearGradient>
+</defs></svg>
+
+<script src="/shared/tt-header.js"></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+<p class="tt-note" id="note"></p>
+<main id="pf"></main>
+
+<footer class="nx-foot"><div class="nx-foot-in">
+ <div><b>NOCTEM</b><p id="nxCopy">© 2026 Noctem Studios. Built in the Dark.</p></div>
+ <nav aria-label="Footer"><a href="/help">Help</a><a href="/community">Community</a><a href="https://discord.gg/ctVwuaVkUE" target="_blank" rel="noopener noreferrer">Contact</a></nav>
+</div></footer>
+
+<script src="/shared/profile.js"></script>
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<script>
+(function(){
+  var copyEl=document.getElementById('nxCopy');
+  if(copyEl)copyEl.textContent='© '+new Date().getFullYear()+' Noctem Studios. Built in the Dark.';
+
+  var GCMARK='<svg class="gcm" width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 26.2 6.5v7.7c0 6.7-4.4 11.6-10.2 13.9C10.2 25.8 5.8 20.9 5.8 14.2V6.5L16 2Z" fill="url(#gc-bg)" stroke="url(#gc-gold)" stroke-width="2" stroke-linejoin="round"/><path d="M16 3.5 19.6 10.2 16 8.3 12.4 10.2Z" fill="url(#gc-gold)"/><path d="M16 7.4v4.4" stroke="#fff7d6" stroke-width="1.2" stroke-linecap="round"/><g transform="translate(16 16.4) rotate(-17)"><circle cx="0" cy="0" r="6.4" fill="url(#gc-lens)"/><path d="M-15.4 .5C-11.2-2.1-5-2.8 0-2.8s11.2.7 15.4 3.3C11.2 2.9 5.2 3.5 0 3.5S-11.2 2.9-15.4.5Z" fill="url(#gc-disk-p)" stroke="#2e1065" stroke-width=".5"/><path d="M-11.8 .6C-8.2-1-4-1.4 0-1.4s8.2.4 11.8 2C8.2 2 4.2 2.4 0 2.4S-8.2 2-11.8.6Z" fill="url(#gc-disk-g)"/><circle cx="0" cy="-.5" r="3.4" fill="#040208" stroke="#fff4c4" stroke-width=".8"/><path d="M-15 .6C-9.2 3.2 9.2 3.2 15 .6 9.8 2.1-9.8 2.1-15 .6Z" fill="#7c3aed"/><path d="M-11.4 .7C-6.2 2.5 6.2 2.5 11.4 .7 6.6 1.6-6.6 1.6-11.4 .7Z" fill="#fffbeb"/></g></svg>';
+
+  function enhanceBadges(root){
+    root.querySelectorAll('.pf-badge').forEach(function(b){
+      var oldSvg=b.querySelector('svg');
+      if(oldSvg&&!oldSvg.classList.contains('gcm')){
+        var tmp=document.createElement('span');
+        tmp.innerHTML=GCMARK;
+        oldSvg.replaceWith(tmp.firstChild);
+      }
+    });
+  }
+
+  function get(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
+  function deckCards(){return get('tt.decks',[]).filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false&&(!d.vis||d.vis==='public')})
+    .sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).map(function(d){
+    var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card}),ci=[];
+    cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
+    return{name:d.name||'Untitled deck',commander:cm.map(function(c){return c.name}).join(' & '),colors:'WUBRG'.split('').filter(function(x){return ci.indexOf(x)>=0}),
+      bracket:d.bracket||0,art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,primer:!!(d.primer&&String(d.primer).trim()),href:'/decks#d='+encodeURIComponent(d.id)}})}
+  window.TTDeckCards=deckCards;
+  var pf=document.getElementById('pf'),note=document.getElementById('note');
+  function show(data,decks,badges,local){
+    NoctemProfile.render(pf,data,{decks:decks,badges:badges||[],local:!!local});
+    enhanceBadges(pf);
+  }
+  if(/[?&]preview=1/.test(location.search)){
+    document.documentElement.classList.add('pf-preview');
+    note.remove();
+    document.addEventListener('click',function(e){if(e.target.closest('a'))e.preventDefault()},true);
+    addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||e.data.type!=='ne-profile')return;var y=scrollY;show(e.data.data,deckCards(),[],true);
+      pf.querySelectorAll('[data-reveal]').forEach(function(x){x.classList.add('is-visible')});scrollTo(0,y)});
+    if(parent!==window)parent.postMessage({type:'ne-profile-ready'},location.origin);
+    return}
+  TTAccount.mount('#accountSlot');
+  var m=/^\/u\/([A-Za-z0-9_]{3,20})\/?$/.exec(location.pathname)||/[?&]u=([A-Za-z0-9_]{3,20})/.exec(location.search);
+  if(m){
+    var h=m[1].toLowerCase();
+    if(location.pathname!=='/u/'+h)history.replaceState(null,'','/u/'+h+location.hash);
+    note.textContent='Loading @'+h+'…';
+    fetch(TTAccount.API+'/u/'+h).then(function(r){if(!r.ok)throw new Error(r.status===404?'No player called @'+h+' yet.':'Couldn’t load this profile.');return r.json()})
+      .then(function(j){document.title='@'+j.handle+' · Noctem Tabletop';note.textContent='';
+        show(j.data,Array.isArray(j.decks)?j.decks.map(function(d){var c=d.cmdrs||[];return{id:d.id,handle:d.handle,name:d.name,commander:d.commander,colors:d.colors,bracket:d.bracket,art:d.art||(c[0]&&c[0].art)||d.art0||'',fav:d.fav,primer:d.primer,views:d.views,hearts:d.hearts,vis:d.vis}}):Array.isArray(j.data.decks)?j.data.decks:[],j.badges||[],false)})
+      .catch(function(e){note.textContent=/^(No player|Couldn)/.test(e.message)?e.message:'Couldn’t reach the server. Try again in a minute.'});
+    return}
+  TTAccount.ready.then(function(u){if(u&&u.handle)location.replace('/u/'+encodeURIComponent(u.handle))});
+  var data=get('tt.profile',null);
+  if(!data||!Array.isArray(data.blocks))data={accent:'violet',blocks:[
+    {type:'hero',layout:'left',shape:'round',eyebrow:'Noctem Tabletop · Player',name:'Your name',bio:'Set up your profile in the studio: photo, bio, bubbles, buttons and which decks to show.',buttons:[{label:'Open the profile studio',href:'/profile-edit',icon:'tune',style:'main'}]},
+    {type:'heading',title:'Decks',icon:'style',tag:'public'},{type:'decks',show:'all',cols:3},
+    {type:'heading',title:'Ranked',icon:'military_tech',tag:'soon'},{type:'ranked'}]};
+  show(data,deckCards(),[],true);
+  note.textContent='Saved on this device. Sign in (top right) and publish from the studio to make it public.';
+})();
+</script>
+</body>
+</html>

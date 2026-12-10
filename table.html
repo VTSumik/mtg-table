@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07060d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<title>Table · Noctem Tabletop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/game/game.css">
+<style>
+.lseats{display:flex;flex-direction:column;gap:8px}
+.lhead{display:flex;justify-content:space-between;align-items:center;font:700 11px/14px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.lhead span:last-child{letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.lseat{display:flex;align-items:center;gap:12px;min-height:64px;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(21,22,25,.82);border:1px solid #2a2c30;border-left:3px solid var(--tc,#2a2c30);transition:border-color .25s,background .25s}
+.lseat.in{animation:lsIn .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lsIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lseat.me{border-color:#6b4bd6;border-left-color:var(--tc,#6b4bd6)}
+.lseat.ready{border-color:rgba(127,224,138,.5);border-left-color:var(--tc,rgba(127,224,138,.5));background:rgba(18,30,22,.78)}
+.lseat.open{border:1px dashed #34363c;background:none}
+.lav{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#2c1e5c,#140e29);border:1px solid rgba(209,188,255,.32);font:700 15px/1 Inter;color:#fff}
+.lav img{width:100%;height:100%;object-fit:cover;display:block}
+.lseat.open .lav{background:none;border-style:dashed;border-color:#3a3c44;color:var(--mute);animation:lsWait 2.4s ease-in-out infinite}
+@keyframes lsWait{0%,100%{opacity:.45}50%{opacity:1}}
+.lseat.away .lav{opacity:.5}
+.lwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lwho b{display:flex;align-items:center;gap:8px;min-width:0;font:700 15px/20px Inter;color:#ecebe6}
+.lwho b span,.lwho b a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lwho b a{color:inherit;text-decoration:none}
+.lwho b a:hover,.lwho b a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.lrank b.pl{font-size:13px;letter-spacing:.02em;color:#c9c1de}
+.lwho b i{flex:none;font:700 10px/16px Inter;font-style:normal;letter-spacing:.08em;text-transform:uppercase;padding:0 7px;border-radius:99px;background:rgba(107,75,214,.25);color:#d1bcff}
+.lwho b i.g{background:rgba(255,255,255,.07);color:var(--mute)}
+.lseat.open .lwho b{color:var(--mute);font-weight:600}
+.lwho small{display:flex;align-items:center;gap:7px;min-width:0;font:500 12.5px/16px Inter;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--amber)}
+.lseat.ready .ldot{background:#7fe08a}
+.lseat.away .ldot{background:#6b6f78}
+.lseat.ready .lwho small{color:#b6e8bd}
+.lrank{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.lrank b{display:flex;align-items:center;gap:6px;font:700 16px/20px Inter;font-variant-numeric:tabular-nums;color:var(--tc,#ecebe6)}
+.lrank b svg{display:block;flex:none}
+.lrank small{font:600 11px/14px Inter;letter-spacing:.02em;color:var(--mute);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.lseat.in,.lseat.open .lav{animation:none}}
+#soloB{background:#1d1a2b}
+.two:has(#soloB[style*="none"]){grid-template-columns:1fr}
+body.solo #matO,body.solo #oL,body.solo #oR,body.solo #oBack,body.solo #oFront,body.solo #oPlate,body.solo #seats,body.solo #spotlab,
+body.solo .lane[style*="grid-row:1"],body.solo .lane[style*="grid-row:2"]{visibility:hidden}
+body.solo #board::after{content:"Solo test";grid-column:1/4;grid-row:1/3;align-self:center;justify-self:center;font:600 13px Inter;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.14);pointer-events:none}
+</style>
+</head>
+<body>
+<div class="table" id="tbl">
+ <div class="board" id="board">
+  <div class="floor"></div>
+  <div class="mat" id="matO" style="grid-column:1/4;grid-row:1/3"></div>
+  <div class="mat" id="matM" style="grid-column:1/4;grid-row:4/6"></div>
+  <div class="zs opp" id="oL" style="grid-column:1;grid-row:1/3"></div>
+  <div class="zs opp" id="oR" style="grid-column:3;grid-row:1/3"></div>
+  <div class="zs" id="mL" style="grid-column:1;grid-row:4/6"></div>
+  <div class="zs" id="mR" style="grid-column:3;grid-row:4/6"></div>
+  <div class="lane" style="grid-row:1"></div><div class="lane" style="grid-row:2"></div><div class="lane" style="grid-row:4"></div><div class="lane" style="grid-row:5"></div>
+  <div class="row opp" id="oBack" style="grid-row:1"></div>
+  <div class="row opp" id="oFront" style="grid-row:2"></div>
+  <div class="mid"><div class="plate opp" id="oPlate"><div class="ring" id="spotRing"><b></b></div><div class="cdw" id="spotCdw"></div></div><div class="phases" id="phases"></div><div class="plate" id="mMed"><div class="ring" style="--pg:radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 55%,#1b1220)"><b id="mLife">40</b></div><div class="cdw" id="myCdw"></div></div></div>
+  <div class="row mine" id="mFront" style="grid-row:4"></div>
+  <div class="row mine" id="mBack" style="grid-row:5"></div>
+ </div>
+</div>
+<div class="spotlab" id="spotlab"></div>
+<div class="seats" id="seats"></div>
+<div class="tools"><button class="btn" id="mnb">Menu</button><a class="btn" href="/decks" style="display:grid;place-items:center;text-decoration:none">Decks</a><a class="btn" href="/ranked" style="display:grid;place-items:center;text-decoration:none">Ranked</a><button class="btn" id="snd" aria-pressed="false">Sound on</button><button class="btn" id="fcb" aria-pressed="false" title="Stop on every stack item, like Arena's full control">Full control off</button></div>
+<div id="hand"></div>
+<div id="stk"></div>
+<div class="banner" id="banner"></div>
+<div class="bar"><button class="mega" id="lp" style="display:none"></button><div class="status" id="status"></div><div class="pb" id="pb"></div><div class="btns"><button class="btn" id="b2"></button><button class="btn go" id="b1"></button></div><button class="apb" id="apb">Auto-passing ⏩</button></div>
+<div id="pool"></div><button id="stkT" style="display:none"></button><button id="vhb" style="display:none"></button><div id="menu"></div><div id="mn"></div><div id="toast"></div>
+<div id="peek"></div>
+<div class="insp" id="insp"><div class="big" id="inspCard"></div><div class="acts" id="inspActs"></div></div>
+<div class="ovl show" id="intro"><div class="bx">
+ <h1 id="lobbyTitle">Table <span style="color:var(--amber)" id="roomCode"></span></h1>
+ <p class="sm" id="mpBadge" style="text-align:center;margin:-6px 0 0">Connecting…</p>
+ <div class="lseats" id="lobbySeats" aria-live="polite"></div>
+ <div class="cfg">
+ <label id="fmtRow" style="display:none">Format<select id="roomFmt"><option value="FreeformCommander">Commander</option><option value="Standard">Standard</option><option value="Pioneer">Pioneer</option><option value="Modern">Modern</option><option value="Legacy">Legacy</option><option value="Vintage">Vintage</option><option value="Pauper">Pauper</option></select></label>
+ <label>Your deck<select id="myDeck"></select></label>
+ </div>
+ <div class="lbar"><i id="barI"></i></div><div class="steps" id="steps"></div>
+ <div class="two"><button class="btn go" id="startB" disabled>Loading engine…</button><button class="btn" id="soloB" disabled title="Start now against a goldfish copy of your deck">Solo test</button></div>
+ <p class="sm" id="lobbyHint" style="margin:0">Ready up to play whoever joins with the room code. <b>Solo test</b> starts right away with just you at the table, so you can try it without a second player.</p>
+ <p class="sm lnks" style="text-align:center;margin:0"><a href="/online">Back to rooms</a> · <a href="/decks">Your decks</a> · <a href="/play">Play vs AI instead</a></p>
+</div></div>
+<div class="ovl" id="rollO"><div class="ibox"><div class="roll" id="roll"></div><h1 id="rollT" style="font-size:clamp(28px,4vw,44px)"></h1></div></div>
+<div class="ovl" id="mull"><div class="mbox"><h2 id="mullT"></h2><p id="mullS"></p><div class="mrow" id="mullCards"></div><div class="btns" id="mullBtns"></div></div></div>
+<div class="ovl" id="view"><div class="mbox"><h2 id="viewT"></h2><p id="viewS"></p><div class="vrow" id="viewRow"></div><div class="vsl"><input type="range" id="viewSl" min="0" max="0" value="0" aria-label="Scroll cards"></div><div class="btns" id="viewBtns"></div></div></div>
+<div class="tban" id="tban"><b></b></div>
+<div class="ovl" id="end"><div class="ibox"><h1 id="endT"></h1><p id="endS"></p><button class="btn go" id="again">Play again</button></div></div>
+<svg id="fx"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker><filter id="gl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter><filter id="gl2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter></defs></svg>
+<script src="/game/boot-fx.js?v=13"></script>
+<script src="/shared/tt-cursor.js"></script>
+<script src="/account/tt-account.js"></script>
+<script src="/account/tt-mp.js"></script>
+<script src="/game/embed-decks.js"></script>
+<script src="/game/state.js"></script>
+<script src="/game/table.js"></script>
+<script src="/game/interact.js"></script>
+<script src="/game/loops.js"></script>
+<script src="/game/engine-mp.js"></script>
+<script src="/game/ai.js"></script>
+<script src="/game/input.js"></script>
+<script src="/game/perf.js"></script>
+<script src="/game/formats.js"></script>
+<script src="/game/boot-mp.js?v=4"></script>
+</body>
+</html>

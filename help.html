@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Help · Noctem Tabletop</title>
+<meta name="description" content="How decks, Explore, Play vs AI, Ranked, profiles, and account sync work on Noctem Tabletop.">
+<meta name="theme-color" content="#020203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
+ --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;--green:#6ee7b7;
+ --ui:Inter,system-ui,sans-serif;--disp:Montserrat,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+html,body{margin:0;min-height:100%}
+body{background:#020203;color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:#7000ff;color:#fff}
+a{color:var(--lilac);text-decoration:none}a:hover{color:#fff}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #d1bcff;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:15%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+main,.foot{position:relative;z-index:1}
+
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 24px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:40px 0 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:#a855f7}
+.eyebrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.h-display{margin:12px 0 10px;font:900 clamp(34px,5vw,56px)/1.02 var(--disp);letter-spacing:-.035em;color:var(--ink)}
+.lead{font-size:16px;line-height:1.65;color:var(--dim);max-width:58ch}
+.muted{color:var(--dim);font-size:14px;line-height:1.65}
+
+.searchbox{display:flex;align-items:center;gap:9px;height:42px;padding:0 15px;border-radius:999px;background:rgba(8,8,16,.78);border:1px solid rgba(45,45,68,.95);min-width:260px;flex:0 1 360px;transition:border-color .15s}
+.searchbox:focus-within{border-color:var(--violet)}
+.searchbox svg{width:16px;height:16px;stroke:var(--dim);fill:none;stroke-width:2;flex:none}
+.searchbox input{flex:1;background:none;border:0;outline:none;color:var(--ink);font:500 13.5px/1.2 var(--ui)}
+.searchbox input::placeholder{color:var(--faint)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 14px/1 var(--ui);white-space:nowrap;transition:transform .2s,filter .2s,border-color .2s,color .2s,box-shadow .2s}
+.btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.97)}
+.btn-main{background:linear-gradient(180deg,#8a2bff,#7000ff);color:#fff;box-shadow:0 12px 30px -12px rgba(112,0,255,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-main:hover{filter:brightness(1.1);color:#fff}
+.btn-line{border:1px solid rgba(45,45,68,.95);color:var(--sub);background:rgba(8,8,14,.5)}
+.btn-line:hover{border-color:#d1bcff;color:#d1bcff}
+
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;border-radius:16px;background:rgba(255,183,131,.07);border:1px solid rgba(255,183,131,.28);color:var(--sub);font-size:13.5px;margin-bottom:20px}
+.notice b{color:var(--amber)}
+.notice svg{width:18px;height:18px;flex:none;margin-top:2px;stroke:var(--amber);fill:none;stroke-width:2;stroke-linecap:round}
+
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px}
+@media(max-width:960px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.quick{grid-template-columns:1fr}}
+.qcard{display:flex;flex-direction:column;gap:7px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:20px;color:var(--ink);transition:transform .2s,border-color .2s,box-shadow .2s}
+.qcard:hover{transform:translateY(-3px);border-color:rgba(209,188,255,.42);box-shadow:0 18px 40px -20px rgba(112,0,255,.45);color:var(--ink)}
+.qcard .exico{width:40px;height:40px;border-radius:12px;background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.25);display:grid;place-items:center;color:var(--lilac);margin-bottom:4px}
+.qcard .exico svg{width:19px;height:19px}
+.qcard b{font:800 16px/1.2 var(--disp);color:var(--ink)}
+.qcard p{font-size:13px;color:var(--dim);line-height:1.5}
+
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:calc(var(--tt-nav-h,72px) + 14px);display:flex;flex-direction:column;gap:3px;padding:10px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(26,26,46,.46),rgba(2,2,3,.4))}
+.toc a{padding:9px 12px;border-radius:11px;font:600 13.5px/1.2 var(--ui);color:var(--sub);transition:background .14s,color .14s}
+.toc a:hover{background:rgba(255,255,255,.05);color:#fff}
+.toc a.on{background:rgba(168,85,247,.2);color:#fff}
+@media(max-width:900px){.toc{position:static;flex-direction:row;overflow-x:auto;gap:6px}.toc a{white-space:nowrap}}
+
+.sections{display:flex;flex-direction:column;gap:18px}
+.card{border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:26px;display:flex;flex-direction:column;gap:14px}
+.card h2{font:800 22px/1.15 var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.card .sub{margin:-6px 0 2px;color:var(--dim);font-size:14px;max-width:70ch}
+.tag{display:inline-flex;align-items:center;font:700 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid rgba(45,45,68,.95);color:var(--lilac)}
+.tag.soon{color:var(--amber);border-color:rgba(255,183,131,.4);background:rgba(255,183,131,.08)}
+
+details{background:rgba(8,8,16,.68);border:1px solid rgba(45,45,68,.85);border-radius:14px;transition:border-color .15s}
+details:hover{border-color:rgba(209,188,255,.32)}
+details[open]{border-color:rgba(168,85,247,.5)}
+summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:14px;font:700 14.5px/1.35 var(--disp);color:var(--ink)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:rotate(45deg) translateY(-2px);transition:transform .16s;flex:none}
+details[open] summary::after{transform:rotate(-135deg) translateY(-2px);border-color:var(--lilac)}
+.ans{padding:0 16px 16px;color:var(--sub);font-size:13.5px;line-height:1.6;max-width:76ch}
+.ans p{margin:0 0 9px}.ans p:last-child{margin:0}
+.ans ul{margin:0 0 9px;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.ans code,.ans kbd{font:500 12px var(--mono);background:rgba(168,85,247,.14);border:1px solid rgba(209,188,255,.22);border-radius:6px;padding:1px 6px;color:var(--lilac)}
+.ans b{color:#fff}
+
+.brk{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:6px 0 10px}
+.brk div{background:rgba(2,2,5,.72);border:1px solid rgba(45,45,68,.85);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.brk .n{font:700 10.5px var(--mono);color:var(--amber);letter-spacing:.08em;text-transform:uppercase}
+.brk b{font:700 13.5px var(--disp);color:var(--ink)}
+
+.empty{padding:36px 20px;text-align:center;color:var(--dim);background:rgba(8,8,16,.55);border:1px dashed rgba(45,45,68,.95);border-radius:18px}
+.support-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:24px 26px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,rgba(168,85,247,.14),rgba(2,2,3,.45))}
+.support-card b{font:800 18px/1.2 var(--disp);color:var(--ink);display:block;margin-bottom:4px}
+.support-card p{color:var(--dim);font-size:14px}
+
+.foot{margin-top:64px;border-top:1px solid rgba(45,45,68,.7);padding:32px 0 40px}
+.foot-in{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot b{font:900 18px/1 var(--disp);letter-spacing:-.04em;color:var(--ink)}
+.foot p{margin-top:6px;font-size:13px;color:#958da3}
+.foot nav{display:flex;gap:22px;font-size:14px}
+.foot nav a{color:var(--sub)}.foot nav a:hover{color:var(--lilac)}
+
+@media(max-width:767px){.wrap{padding:0 18px}.hero{padding:24px 0 22px}.card{padding:20px}}
+@media(max-width:900px){
+ .toc{position:sticky;top:calc(var(--tt-nav-h,74px) + 4px);z-index:5;margin:0 -18px;padding:8px 18px;border:0;border-radius:0;background:rgba(2,2,3,.92);border-bottom:1px solid rgba(45,45,68,.7);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .toc::-webkit-scrollbar{display:none}
+ .toc a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid rgba(45,45,68,.9);border-radius:999px;flex:none}
+ .toc a.on{border-color:rgba(209,188,255,.5)}
+ [data-sec]{scroll-margin-top:calc(var(--tt-nav-h,74px) + 64px)}
+}
+@media(max-width:560px){
+ .searchbox{flex:1 1 100%;min-width:0;height:48px}
+ .h-display{font-size:34px}
+ summary{min-height:52px;padding:12px 14px}
+ .ans{padding:0 14px 14px;font-size:14px}
+ .support-card{padding:20px}.support-card .btn{width:100%}
+ .foot{margin-top:40px}
+}
+.btn-main{font-weight:700}
+.btn svg{stroke-width:2.6;width:16px;height:16px}
+</style>
+</head>
+<body>
+<script src="/shared/tt-header.js" data-active="help"></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+
+<main>
+ <div class="wrap">
+  <section class="hero">
+   <div>
+    <span class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.8v.5M12 17.5v.01"/></svg>Support</span>
+    <h1 class="h-display">Help Center</h1>
+    <p class="lead">How decks, Explore, solo play, rankings, and Google sign-in sync work on Noctem Tabletop.</p>
+   </div>
+   <label class="searchbox" for="q">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+    <input id="q" type="search" placeholder="Search help topics..." autocomplete="off" aria-label="Search help">
+   </label>
+  </section>
+
+  <section class="quick" aria-label="Start here">
+   <a class="qcard" href="/decks">
+    <span class="exico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 17l9 4.5 9-4.5"/></svg></span>
+    <b>Build or Import</b><p>Paste lists from Moxfield, Archidekt, or MTG Arena.</p>
+   </a>
+   <a class="qcard" href="/explore">
+    <span class="exico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2z"/></svg></span>
+    <b>Explore Decks &amp; Cards</b><p>Browse cEDH lists, official precons, and every Scryfall card.</p>
+   </a>
+   <a class="qcard" href="/play">
+    <span class="exico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg></span>
+    <b>Play vs AI</b><p>Test your Commander list solo against six difficulty levels.</p>
+   </a>
+   <a class="qcard" href="/profile">
+    <span class="exico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>
+    <b>Your Profile</b><p>Customize your public page and showcase your favorite decks.</p>
+   </a>
+  </section>
+
+  <div class="layout">
+   <nav class="toc" aria-label="Help topics">
+    <a href="#decks" class="on">Decks</a>
+    <a href="#explore">Explore</a>
+    <a href="#play">Playing</a>
+    <a href="#rankings">Rankings</a>
+    <a href="#profile">Profile &amp; Account</a>
+    <a href="#data">Your Data &amp; Security</a>
+   </nav>
+
+   <div class="sections" id="sections">
+
+    <section class="card" id="decks" data-sec>
+     <h2>Decks</h2>
+     <p class="sub">Build, import, tag, and organize your lists in <a href="/decks">Your Decks</a>.</p>
+
+     <details>
+      <summary>How do I import a deck?</summary>
+      <div class="ans">
+       <p>Open <a href="/decks">Your Decks</a> and paste your list into the import box. Moxfield, Archidekt, and MTG Arena exports all work.</p>
+       <p>Your commander is read from the line under a <code>Commander</code> heading, or from the last short block after a blank line. If the wrong card is picked, move it under that heading and import again.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>What do the Commander brackets mean?</summary>
+      <div class="ans">
+       <p>Each Commander deck can be tagged from Bracket 1 to Bracket 5 to match your table's power level.</p>
+       <div class="brk">
+        <div><span class="n">Bracket 1</span><b>Exhibition</b></div>
+        <div><span class="n">Bracket 2</span><b>Core</b></div>
+        <div><span class="n">Bracket 3</span><b>Upgraded</b></div>
+        <div><span class="n">Bracket 4</span><b>Optimized</b></div>
+        <div><span class="n">Bracket 5</span><b>cEDH</b></div>
+       </div>
+       <p>If your list includes Game Changers or cards that push it above your selected bracket, the deck page flags the recommended bracket automatically.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>How do tags and folders work?</summary>
+      <div class="ans">
+       <p>Add a tag to the end of any card line. <code>#ramp</code> is a deck tag and stays inside that deck only. <code>#!ramp</code> is a global tag and follows that card across all your decks.</p>
+       <p>Folders group your decks on Your Decks so you can keep brews, precons, and cEDH lists separated.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>Can I make a deck public?</summary>
+      <div class="ans">
+       <p>Yes. Set a deck's visibility to public and it can appear on your profile and in <a href="/explore">Explore</a>. Private decks stay visible only to you.</p>
+      </div>
+     </details>
+    </section>
+
+    <section class="card" id="explore" data-sec>
+     <h2>Explore</h2>
+     <p class="sub">Discover live decks, official precons, cards, and community players.</p>
+
+     <details>
+      <summary>What is inside Explore?</summary>
+      <div class="ans">
+       <ul>
+        <li><b>Decks:</b> public community decks, live cEDH lists, and multi-format decks ready to inspect, clone, or playtest.</li>
+        <li><b>Commander Precons &amp; Other Precons:</b> official Wizards preconstructed decks powered by MTGJSON v5.</li>
+        <li><b>Cards:</b> live Scryfall card search with Game Changer markers, alternate printings, rulings, and a direct Add to Deck panel.</li>
+        <li><b>Players:</b> public Noctem Tabletop profiles and deck counts.</li>
+       </ul>
+      </div>
+     </details>
+
+     <details>
+      <summary>Where do card images, printings, and precons come from?</summary>
+      <div class="ans">
+       <p>Card search, images, rulings, and alternate printings come directly from Scryfall. Official preconstructed decklists come from MTGJSON v5. If an image or search fails to load, wait a moment and refresh.</p>
+      </div>
+     </details>
+    </section>
+
+    <section class="card" id="play" data-sec>
+     <h2>Playing</h2>
+     <p class="sub">Solo playtesting, AI matches, private pods, and ranked ladders.</p>
+
+     <details>
+      <summary>How do I test a deck by myself?</summary>
+      <div class="ans">
+       <p>Use <a href="/play">Play vs AI</a> to play a full game against an AI opponent at six difficulty levels (Very Easy through cEDH), or open any deck and launch <a href="/playtest">Playtest</a> to goldfish solo.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>How do I play online?</summary>
+      <div class="ans">
+       <p><a href="/online">Play Online</a> lets one player host a private table and share a six-character room code for a pod of up to four. Opponents see your commander and colors, not your full list.</p>
+       <p>Friends appear in the lobby as they join. When everyone is ready, the host launches the table.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>How does Ranked work?</summary>
+      <div class="ans">
+       <p><a href="/ranked">Play Ranked</a> tracks separate Season 1 ladders from Bronze to Eclipse. Choose a format, check that your deck is eligible, and join the queue for a rated match.</p>
+      </div>
+     </details>
+    </section>
+
+    <section class="card" id="rankings" data-sec>
+     <h2>Rankings</h2>
+     <p class="sub">Season 1 ladders and live cEDH tournament data on <a href="/rankings">Rankings</a>.</p>
+
+     <details>
+      <summary>Which ranked ladders are supported?</summary>
+      <div class="ans">
+       <p><b>cEDH</b> is the main ranked format, alongside traditional <b>Commander (Bracket 4)</b>, upcoming <b>Noctem</b> formats, and competitive 1v1 ladders (<b>Standard</b>, <b>Modern</b>, <b>Pioneer</b>, <b>Legacy</b>, and <b>Pauper</b>). Each ladder tracks its own independent rating.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>Where does the cEDH Meta data come from?</summary>
+      <div class="ans">
+       <p>The cEDH Meta tab uses live tournament results from <a href="https://topdeck.gg" target="_blank" rel="noopener">TopDeck.gg</a>, showing meta share, top-cut conversion vs. field, win counts, and core staple overlap with your own decks.</p>
+      </div>
+     </details>
+    </section>
+
+    <section class="card" id="profile" data-sec>
+     <h2>Profile &amp; Account</h2>
+     <p class="sub">Passwordless Google sign-in and your public Noctem player page.</p>
+
+     <details>
+      <summary>How do I sign in? Do I need a password?</summary>
+      <div class="ans">
+       <p>No. Noctem Tabletop uses <b>Google Sign-In</b>, so we never ask for or store passwords. Click <b>Sign in</b> in the top-right bar to link your Google account and pick your Noctem username.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>How do I set up and publish my profile?</summary>
+      <div class="ans">
+       <p>Open the <a href="/profile-edit">Profile Studio</a> to customize your avatar, bio, accent color, links, and featured decks. Once you're signed in and click publish, your page goes live at <code>/u/yourhandle</code>.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>Which decks appear on my public profile?</summary>
+      <div class="ans">
+       <p>Only decks marked as public. Favorited decks appear first, followed by your most recently updated lists.</p>
+      </div>
+     </details>
+    </section>
+
+    <section class="card" id="data" data-sec>
+     <h2>Your Data &amp; Security</h2>
+     <p class="sub">How Cloudflare, Neon, and local browser storage keep your decks synced.</p>
+
+     <details>
+      <summary>Where are my decks and account data stored?</summary>
+      <div class="ans">
+       <p>When you're signed in with Google, your account, synced decks, and published profile are served through <b>Cloudflare Workers</b> and stored securely in our <b>Neon</b> Postgres database. Because sign-in is handled through Google OAuth, Noctem never stores your password.</p>
+       <p>If you haven't signed in yet, decks and drafts are stored locally in your browser's storage on that device only.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>My decks disappeared. What happened?</summary>
+      <div class="ans">
+       <p>If you were browsing without signing in, clearing browser site data or switching browsers/private windows resets local storage. Sign in with Google so your decks sync to your Noctem account across devices, and export backups of important lists from Your Decks.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>A page looks stuck or outdated.</summary>
+      <div class="ans">
+       <p>Hard-reload with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> (or <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> on Mac) to bypass cached files. On a phone, or in the installed app, close it fully and open it again. If the issue persists, drop a report in our Discord <code>#bug-reports</code> channel with the page name and what you clicked.</p>
+      </div>
+     </details>
+    </section>
+
+    <div class="empty" id="none" hidden>Nothing matches that search. Try a shorter keyword like "deck", "Google", or "bracket".</div>
+
+    <div class="support-card">
+     <div>
+      <b>Still stuck or found a bug?</b>
+      <p>Hop into the Noctem Discord and post in <code>#bug-reports</code> with what you were doing.</p>
+     </div>
+     <a class="btn btn-main" href="https://discord.gg/ctVwuaVkUE" target="_blank" rel="noopener noreferrer">Join Noctem Discord <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+    </div>
+   </div>
+  </div>
+ </div>
+</main>
+
+<footer class="foot"><div class="wrap foot-in">
+ <div><b>NOCTEM</b><p id="copy">© 2026 Noctem Studios. Built in the Dark.</p></div>
+ <nav aria-label="Footer"><a href="/community">Community</a><a href="https://discord.gg/ctVwuaVkUE" target="_blank" rel="noopener noreferrer">Contact</a></nav>
+</div></footer>
+
+<script>
+document.getElementById('copy').textContent='© '+new Date().getFullYear()+' Noctem Studios. Built in the Dark.';
+
+(function(){
+ const q=document.getElementById('q'),none=document.getElementById('none');
+ const secs=[...document.querySelectorAll('[data-sec]')];
+ function run(){
+  const t=q.value.trim().toLowerCase();let shown=0;
+  secs.forEach(s=>{
+   const rows=[...s.querySelectorAll('details')];let any=false;
+   rows.forEach(d=>{
+    const hit=!t||d.textContent.toLowerCase().includes(t);
+    d.hidden=!hit;if(hit)any=true;
+    if(t&&hit)d.open=true;else if(!t)d.open=false;
+   });
+   const titleHit=t&&s.querySelector('h2').textContent.toLowerCase().includes(t);
+   if(titleHit){rows.forEach(d=>d.hidden=false);any=true}
+   s.hidden=!any;if(any)shown++;
+  });
+  none.hidden=shown>0;
+ }
+ q.addEventListener('input',run);
+})();
+
+(function(){
+ const links=[...document.querySelectorAll('.toc a')];
+ if(!('IntersectionObserver' in window))return;
+ const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}});
+ },{rootMargin:'-20% 0px -65% 0px'});
+ document.querySelectorAll('[data-sec]').forEach(s=>io.observe(s));
+})();
+
+if(location.hash){const el=document.querySelector(location.hash);if(el&&el.tagName==='DETAILS')el.open=true}
+</script>
+</body>
+</html>

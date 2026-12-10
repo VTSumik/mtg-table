@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Profile studio · Noctem Tabletop</title>
+<meta name="theme-color" content="#050408">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{ color-scheme:dark; --bg:#050408; --rail:#0a0812; --panel:#120f1e; --input:#0b0916; --line:#272239; --title:#ede8dc; --text:#dcd6ea; --dim:#a39cb2; --faint:#6f6885; --soft:#d1bcff; --accent:#8a2bff; }
+  html,body{ margin:0; height:100%; background:var(--bg); color:var(--text); font-family:Inter,sans-serif; }
+  *{ box-sizing:border-box; }
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; height:38px; padding:0 16px; border-radius:11px; border:1px solid transparent; background:linear-gradient(180deg,#8a2bff,#7000ff); color:#fff; font:600 13px Inter,sans-serif; cursor:pointer; text-decoration:none; transition:filter .2s, transform .15s; }
+  ::selection{ background:#7000ff; color:#fff; }
+  :focus-visible{ outline:2px solid #d1bcff; outline-offset:2px; }
+  .btn:hover{ filter:brightness(1.1); } .btn:active{ transform:scale(.97); } .btn:disabled{ opacity:.5; cursor:default; }
+  .btn.ghost{ background:none; border-color:var(--line); color:var(--text); } .btn.ghost:hover{ border-color:var(--soft); color:var(--soft); filter:none; }
+  .pf-bar .btn[data-a="publish"]{ height:42px; padding:0 18px; font-size:14px; box-shadow:0 10px 26px -10px rgba(112,0,255,.85), inset 0 1px 0 rgba(255,255,255,.18); }
+  .tt-toast{ position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); z-index:120; transform:translateX(-50%); max-width:min(440px,calc(100vw - 32px)); padding:11px 16px; border-radius:12px; background:var(--panel); border:1px solid var(--line); color:var(--title); font-size:13px; box-shadow:0 14px 40px rgba(0,0,0,.5); animation:ttUp .25s cubic-bezier(.22,1,.36,1) both; }
+  .tt-toast.out{ animation:ttDown .2s ease both; }
+  @keyframes ttUp{ from{ opacity:0; transform:translate(-50%,8px); } } @keyframes ttDown{ to{ opacity:0; transform:translate(-50%,8px); } }
+  .modal-wrap{ position:fixed; inset:0; z-index:110; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.65); }
+  .modal{ width:min(400px,100%); padding:20px; border-radius:18px; background:var(--panel); border:1px solid var(--line); box-shadow:0 30px 80px rgba(0,0,0,.6); }
+  .modal h3{ margin:0 0 6px; font-size:16px; color:var(--title); } .modal p{ margin:0 0 14px; font-size:13px; color:var(--dim); line-height:1.5; }
+  .modal label{ display:block; font-size:12px; color:var(--dim); margin-bottom:6px; }
+  .modal input{ width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--input); color:var(--title); font:14px Inter,sans-serif; outline:none; } .modal input:focus{ border-color:var(--accent); }
+  .modal .row{ display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  button,a,label{ touch-action:manipulation; }
+  @media (max-width:640px){
+    .modal-wrap{ align-items:flex-end; padding:0; }
+    .modal{ width:100%; border-radius:18px 18px 0 0; border-bottom:0; padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px)); }
+    .modal input{ font-size:16px; padding:12px; }
+    .modal .row .btn{ height:46px; flex:1; }
+  }
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<script src="/account/profile-studio.js?v=2"></script>
+<script>
+(function(){
+  'use strict';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function get(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
+  function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+  var decks=get('tt.decks',[]);
+  function toast(msg,ms){var t=document.createElement('div');t.className='tt-toast';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.classList.add('out');setTimeout(function(){t.remove()},220)},ms||2600)}
+  function ask(o){return new Promise(function(res){var w=document.createElement('div');w.className='modal-wrap';
+    w.innerHTML='<div class="modal" role="dialog"><h3>'+esc(o.title||'')+'</h3>'+(o.body?'<p>'+esc(o.body)+'</p>':'')+(o.input===false?'':'<label>'+esc(o.label||'')+'</label><input placeholder="'+esc(o.placeholder||'')+'">')+
+      '<div class="row"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-ok>'+esc(o.ok||'OK')+'</button></div></div>';
+    document.body.appendChild(w);var inp=w.querySelector('input');if(inp)inp.focus();
+    function done(v){w.remove();res(v)}
+    w.querySelector('[data-x]').onclick=function(){done(o.input===false?false:null)};
+    w.querySelector('[data-ok]').onclick=function(){done(o.input===false?true:inp.value)};
+    w.addEventListener('keydown',function(e){if(e.key==='Enter')w.querySelector('[data-ok]').click();if(e.key==='Escape'){e.stopPropagation();w.querySelector('[data-x]').click()}});
+    w.addEventListener('pointerdown',function(e){if(e.target===w)done(o.input===false?false:null)})})}
+  function shrinkImage(file,max){return new Promise(function(res,rej){var u=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){var s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error('couldn’t read it'))},'image/jpeg',.85)};
+    img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('not an image'))};img.src=u})}
+  function publicDecks(){return decks.filter(function(d){return d&&d.cards&&d.cards.length&&d.pub!==false&&(!d.vis||d.vis==='public')})
+    .sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(b.at||0)-(a.at||0)}).slice(0,24).map(function(d){
+    var cm=d.cards.filter(function(e){return e.section==='cmdr'&&e.card}).map(function(e){return e.card}),ci=[];
+    cm.forEach(function(c){(c.ci||[]).forEach(function(x){if(ci.indexOf(x)<0)ci.push(x)})});
+    return{id:d.id,name:d.name||'Untitled deck',commander:cm.map(function(c){return c.name}).join(' & '),colors:'WUBRG'.split('').filter(function(x){return ci.indexOf(x)>=0}),
+      bracket:d.bracket||0,art:d.art||(cm[0]&&cm[0].art)||'',fav:!!d.fav,primer:!!(d.primer&&String(d.primer).trim())}})}
+  function realDecks(){return decks.filter(function(d){return d&&d.cards&&d.cards.length})}
+  var studio=window.NEProfile({
+    slug:'tabletop',esc:esc,toast:toast,ask:ask,shrinkImage:shrinkImage,
+    name:function(){return ''},
+    loadScript:function(){return Promise.resolve()},LIBS:{},
+    decks:realDecks,
+    saveDecks:function(){if(!put('tt.decks',decks))toast('Couldn’t save your deck settings')},
+    deckCards:function(){return null},
+    loadPublished:function(){return TTAccount.ready.then(function(u){
+      if(!u)return get('tt.profile',null);
+      return TTAccount.api('GET','/me').then(function(j){return j.profile||get('tt.profile',null)}).catch(function(){return get('tt.profile',null)})})},
+    savePublished:function(d){
+      put('tt.profile',d);
+      if(!TTAccount.user()){toast('Saved on this device. Sign in on your profile page to make it public.',4200);return true}
+      return TTAccount.publish(d,publicDecks(),ask).then(function(h){put('tt.profile',d);return 'Published · live at /u/'+h})},
+    onClose:function(){location.href='/profile'}
+  });
+  studio.open();
+})();
+</script>
+<script src="/shared/tt-cursor.js"></script>
+</body>
+</html>

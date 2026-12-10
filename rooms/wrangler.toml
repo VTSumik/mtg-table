@@ -1,0 +1,24 @@
+name = "noctem-rooms"
+main = "room-worker.js"
+compatibility_date = "2026-01-01"
+
+[[durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoom"
+
+[[durable_objects.bindings]]
+name = "MATCH_QUEUE"
+class_name = "MatchQueue"
+
+# Finished games go straight to the accounts Worker over Cloudflare's internal network.
+[[services]]
+binding = "ACCOUNTS"
+service = "tabletop-api"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["MatchQueue"]

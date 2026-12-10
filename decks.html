@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07060d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Decks · Noctem Tabletop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<script src="/account/tt-sync.js"></script>
+<link rel="stylesheet" href="/shared/tt-header.css">
+<link rel="stylesheet" href="/deck/decks.css?v=12">
+</head>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="rar-common" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f1ea"/><stop offset="1" stop-color="#c9c4ba"/></linearGradient>
+<linearGradient id="rar-uncommon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eff5"/><stop offset=".5" stop-color="#9fb4c2"/><stop offset="1" stop-color="#5f7684"/></linearGradient>
+<linearGradient id="rar-rare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e7b0"/><stop offset=".5" stop-color="#c9a44c"/><stop offset="1" stop-color="#8a6a22"/></linearGradient>
+<linearGradient id="rar-mythic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcf6e"/><stop offset=".5" stop-color="#f0782d"/><stop offset="1" stop-color="#b8361a"/></linearGradient>
+<linearGradient id="foilg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ef0ff"/><stop offset=".35" stop-color="#c7a5ff"/><stop offset=".7" stop-color="#ffb3d9"/><stop offset="1" stop-color="#ffe59a"/></linearGradient>
+<linearGradient id="rar-special" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7c8ff"/><stop offset="1" stop-color="#8a55d6"/></linearGradient>
+<linearGradient id="gc-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c4"/><stop offset=".45" stop-color="#f5b349"/><stop offset="1" stop-color="#b46312"/></linearGradient>
+<radialGradient id="gc-bg" cx="50%" cy="56%" r="56%"><stop offset="0" stop-color="#3b1578"/><stop offset=".65" stop-color="#14082b"/><stop offset="1" stop-color="#070410"/></radialGradient>
+<radialGradient id="gc-lens" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#fffbe6"/><stop offset=".72" stop-color="#f5a638"/><stop offset=".88" stop-color="#9333ea" stop-opacity=".75"/><stop offset="1" stop-color="#6b21a8" stop-opacity="0"/></radialGradient>
+<linearGradient id="gc-disk-p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b21b6"/><stop offset=".22" stop-color="#9333ea"/><stop offset=".5" stop-color="#f59e0b"/><stop offset=".78" stop-color="#9333ea"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
+<linearGradient id="gc-disk-g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c3aed" stop-opacity="0"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".5" stop-color="#fffbeb"/><stop offset=".8" stop-color="#f59e0b"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></linearGradient>
+</defs></svg>
+<script src="/shared/tt-header.js" data-active="decks"></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+<main id="app"></main>
+<footer class="nx-foot"><div class="nx-foot-in"><div><b>NOCTEM</b><p id="nxCopy">© 2026 Noctem Studios. Built in the Dark.</p></div><nav aria-label="Footer"><a href="/help">Help</a><a href="/community">Community</a><a href="https://discord.gg/ctVwuaVkUE" target="_blank" rel="noopener noreferrer">Contact</a></nav></div></footer>
+<div class="ovl" id="prints" role="dialog" aria-modal="true" aria-labelledby="pT"><div class="bx"><div class="hd"><h2 id="pT"></h2><span id="pS" class="lbl"></span><button class="btn sm" id="pDone">Done</button></div><div class="pgrid" id="pG"></div></div></div>
+<div id="toast" role="status"></div>
+<script src="/tools/power.js?v=20"></script>
+<script src="/deck/core.js?v=7"></script>
+<script src="/deck/library.js?v=7"></script>
+<script src="/deck/list.js?v=7"></script>
+<script src="/deck/tools.js?v=6"></script>
+<script src="/deck/ui.js?v=6"></script>
+<script src="/deck/practice.js?v=11"></script>
+<script src="/deck/page.js?v=9"></script>
+<script src="/deck/search.js?v=9"></script>
+<script>
+addEventListener('load',()=>setTimeout(()=>{
+ const s=document.getElementById('accountSlot');
+ if(s&&!s.children.length&&window.TTAccount&&TTAccount.mount)try{TTAccount.mount('#accountSlot')}catch(e){}
+},500));
+</script>
+</body>
+</html>

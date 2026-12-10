@@ -1,0 +1,75 @@
+name: Deploy to Cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build engine"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-site
+  cancel-in-progress: true
+
+env:
+  PROJECT: noctem-tabletop
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the table
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Get the newest engine build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --branch engine-build \
+            "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" eb
+          mkdir -p engine
+          for f in eb/*; do
+            name=$(basename "$f")
+            case "$name" in
+              card-data.json.gz) cp "$f" engine/ ;;
+              *.gz) gunzip -c "$f" > "engine/${name%.gz}" ;;
+              engine_wasm_bg.wasm) gzip -9 -c "$f" > engine/engine_wasm_bg.wasm.gz ;;
+              *) cp "$f" engine/ ;;
+            esac
+          done
+          if [ ! -f engine/tokens.json ]; then
+            curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/engine/tokens.json" -o engine/tokens.json || true
+          fi
+          ls -la engine
+
+      - name: Assemble the site
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          rsync -a --exclude '.git' --exclude '.github' site/ _site/
+          mkdir -p _site/engine
+          cp -r engine/. _site/engine/
+          big=$(find _site -type f -size +25M)
+          if [ -n "$big" ]; then echo "::error::Files over 25 MB (Cloudflare's limit): $big"; exit 1; fi
+          du -sh _site
+
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx -y wrangler@4 pages project create "$PROJECT" --production-branch main 2>&1 | tail -3 || true
+          npx -y wrangler@4 pages deploy _site --project-name "$PROJECT" --branch main --commit-dirty=true
+          echo "Live at https://$PROJECT.pages.dev"

@@ -1,0 +1,43 @@
+name: cEDH meta data
+on:
+  schedule:
+    - cron: "17 7 * * 1"   # Mondays, early morning UTC
+  workflow_dispatch:        # plus a "Run workflow" button on the Actions tab
+permissions:
+  contents: write
+concurrency:
+  group: meta-data   # one run at a time; a second click waits its turn
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Pull results from TopDeck.gg
+        env:
+          TOPDECK_KEY: ${{ secrets.TOPDECK_KEY }}
+          META_RAW: ${{ runner.temp }}/meta.json
+        run: python -u tools/fetch_meta.py
+      - name: Score every decklist
+        env:
+          META_IN: ${{ runner.temp }}/meta.json
+        run: node tools/score_meta.mjs
+      - name: Build the cEDH decklists Explore shows
+        env:
+          META_IN: ${{ runner.temp }}/meta.json
+        run: node tools/build_cedh_lists.mjs
+      - name: Save if anything changed
+        run: |
+          git config user.name "meta-bot"
+          git config user.email "meta-bot@users.noreply.github.com"
+          git rm -q --ignore-unmatch data/meta.json
+          git add data/meta-summary.json data/cedh
+          git diff --cached --quiet && exit 0
+          git commit -m "Update cEDH meta summary from TopDeck.gg"
+          git pull --rebase -X theirs origin main   # pick up commits made while it ran
+          git push

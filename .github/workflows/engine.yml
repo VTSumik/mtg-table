@@ -1,0 +1,226 @@
+name: Build engine
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "phase-patches/**"
+      - "tools/build_combos.py"
+      - "tools/build_tokens.py"
+      - ".github/workflows/engine.yml"
+  workflow_dispatch:
+    inputs:
+      phase_ref:
+        description: "phase tag or branch to build (e.g. v0.142.0 or main)"
+        required: false
+        default: "v0.142.0"
+  schedule:
+    # Weekly refresh so new cards from MTGJSON land without you doing anything.
+    - cron: "17 9 * * 1"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: engine
+  cancel-in-progress: false
+
+env:
+  PHASE_REF: ${{ inputs.phase_ref || 'v0.142.0' }}
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Check out the table
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Check out phase.rs
+        uses: actions/checkout@v4
+        with:
+          repository: phase-rs/phase
+          ref: ${{ env.PHASE_REF }}
+          path: phase
+
+      - name: Identify phase commit
+        id: phase
+        working-directory: phase
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "bindgen=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/,""); print; exit}' Cargo.lock)" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%Y-W%V)" >> "$GITHUB_OUTPUT"
+
+      # If this exact phase commit, with these exact patches, was already built this
+      # week, reuse it and skip the long compile.
+      - name: Reuse a previous engine build
+        id: engine-cache
+        uses: actions/cache@v4
+        with:
+          path: engine-out
+          key: phase-engine-${{ steps.phase.outputs.sha }}-${{ steps.phase.outputs.week }}-v1-${{ hashFiles('site/phase-patches/**') }}
+
+      - name: Install the Rust toolchain phase pins
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        working-directory: phase
+        # rust-toolchain.toml in the phase checkout names the exact nightly,
+        # its components and the wasm32 target; rustup installs all of it.
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup show
+
+      - name: Cache Rust build output
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: phase -> target
+          cache-on-failure: true
+
+      - name: Install wasm-bindgen ${{ steps.phase.outputs.bindgen }}
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@${{ steps.phase.outputs.bindgen }}
+
+      - name: Install Binaryen (wasm-opt)
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          V=123
+          SHA=e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe
+          F="binaryen-version_${V}-x86_64-linux.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o "$F" "https://github.com/WebAssembly/binaryen/releases/download/version_${V}/${F}"
+          echo "${SHA}  ${F}" | sha256sum -c -
+          tar xzf "$F"
+          echo "$RUNNER_TEMP/binaryen-version_${V}/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Node (used by phase's build checks)
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Cache MTGJSON downloads
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: phase/data/mtgjson
+          key: mtgjson-${{ steps.phase.outputs.week }}
+
+      - name: Generate the card database
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        working-directory: phase
+        # phase's own generator. Never set RUSTFLAGS anywhere in this workflow:
+        # even an empty value overrides phase's .cargo/config.toml, which gives
+        # the engine its 16 MiB stack.
+        run: ./scripts/gen-card-data.sh
+
+      # The table's own small changes to phase live in site/phase-patches/:
+      #   *.py  scripts that edit phase's source at one exact, checked spot
+      #   *.rs  functions appended to the engine's WebAssembly entry file
+      # If any patch fails to apply or the patched engine fails to compile,
+      # every phase file is restored and plain phase is built instead, so a
+      # bad patch can never take the site down.
+      - name: Build the engine (WebAssembly, release)
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        working-directory: phase
+        run: |
+          unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+          # phase's script also builds draft-wasm (its draft mode), which the table
+          # never loads: ~10 more minutes of compiling. Build the engine only.
+          sed -i 's/^build_wasm_crates engine-wasm draft-wasm$/build_wasm_crates engine-wasm/;/build_wasm_crate draft-wasm/d;/bind_wasm_crate draft-wasm/d;/draft_wasm_bg.wasm/d' scripts/build-wasm.sh
+          grep -Eq '^(build_wasm_crate|bind_wasm_crate) engine-wasm' scripts/build-wasm.sh
+          ! grep -v '^ *#' scripts/build-wasm.sh | grep -q 'draft-wasm\|draft_wasm' || { grep -n 'draft' scripts/build-wasm.sh; exit 1; }
+          shopt -s nullglob
+          PY=(../site/phase-patches/*.py)
+          RS=(../site/phase-patches/*.rs)
+          plain() { git checkout -- crates; ./scripts/build-wasm.sh release; }
+          if [ $(( ${#PY[@]} + ${#RS[@]} )) -eq 0 ]; then plain; exit 0; fi
+          ok=1
+          for p in "${PY[@]}"; do python3 "$p" || { echo "::warning::Table patch $(basename "$p") did not apply"; ok=0; }; done
+          if [ $ok = 1 ] && [ ${#RS[@]} -gt 0 ]; then cat "${RS[@]}" >> crates/engine-wasm/src/lib.rs; fi
+          if [ $ok = 1 ]; then
+            echo "Applied table patches: ${PY[*]} ${RS[*]}"
+            if ./scripts/build-wasm.sh release; then echo "Patched engine built"; exit 0; fi
+            echo "::warning::The patched engine did not compile; building plain phase instead"
+          fi
+          plain
+
+      - name: Collect engine files
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p engine-out
+          cp phase/client/src/wasm/engine_wasm.js phase/client/src/wasm/engine_wasm_bg.wasm engine-out/
+          cp phase/client/public/card-data.json engine-out/
+          for f in card-names.json coverage-summary.json card-data-meta.json; do
+            [ -f "phase/client/public/$f" ] && cp "phase/client/public/$f" engine-out/ || true
+          done
+          cp phase/LICENSE-MIT phase/LICENSE-APACHE engine-out/
+          printf '{"phase_ref":"%s","phase_sha":"%s","built":"%s"}\n' \
+            "$PHASE_REF" "${{ steps.phase.outputs.sha }}" "$(date -u +%FT%TZ)" > engine-out/version.json
+          ls -la engine-out
+
+      # Combo knowledge from Commander Spellbook (commanderspellbook.com), refreshed
+      # on every build. Best effort: if their file can't be fetched, the table
+      # keeps last week's copy or simply runs without combo awareness.
+      - name: Fetch Commander Spellbook combos
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --break-system-packages ijson
+          curl -fsSL --retry 3 -A "mtg-table (github.com/${{ github.repository }})" \
+            -o variants.json.gz https://json.commanderspellbook.com/variants.json.gz
+          S=site/tools/build_combos.py; [ -f "$S" ] || S=site/build_combos.py; python3 "$S" variants.json.gz engine-out/combos.json
+          ls -la engine-out/combos.json
+
+      # Token art from Scryfall's token printings, looked up here (the browser
+      # can't always reach Scryfall's search). Best effort, like the combos.
+      - name: Fetch token art from Scryfall
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          # A patch-triggered build reuses the token art already on the live site
+          # (seconds). The full Scryfall lookup (~7 min) only runs on the weekly
+          # build, a manual run, or when there is no copy yet.
+          if [ "${{ github.event_name }}" = "push" ] && \
+             curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/engine/tokens.json" -o engine-out/tokens.json; then
+            echo "Reused token art from the live site"
+          else
+            S=site/tools/build_tokens.py; [ -f "$S" ] || S=site/build_tokens.py
+            python3 -u "$S" engine-out/card-data.json engine-out/tokens.json
+          fi
+          ls -la engine-out/tokens.json
+
+      # The finished engine lives on the "engine-build" branch. site.yml deploys from
+      # it, and tools that can only read raw GitHub files (like Claude's test sandbox)
+      # can run it too. Big files are gzipped to stay well under GitHub's file limit.
+      - name: Publish the engine to the engine-build branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf eb && mkdir eb && cd eb
+          git init -q -b engine-build
+          cp ../engine-out/engine_wasm.js ../engine-out/engine_wasm_bg.wasm ../engine-out/version.json .
+          gzip -9 -c ../engine-out/card-data.json > card-data.json.gz
+          for f in combos.json tokens.json card-names.json coverage-summary.json card-data-meta.json; do
+            [ -f "../engine-out/$f" ] && gzip -9 -c "../engine-out/$f" > "$f.gz" || true
+          done
+          cp ../engine-out/LICENSE-MIT ../engine-out/LICENSE-APACHE .
+          git add -A
+          git -c user.name="engine-bot" -c user.email="actions@users.noreply.github.com" commit -q -m "engine $(cat version.json)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" engine-build
+          ls -la
+
+      # Put it live with the newest pages on main (not the pages as they were when
+      # this build started, which could undo a page edit made in the meantime).
+      - name: Start the site deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --repo "${{ github.repository }}" --ref main

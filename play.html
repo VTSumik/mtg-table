@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Play vs AI · Noctem Tabletop</title>
+<meta name="description" content="Test your Commander deck solo against the AI on Noctem Tabletop.">
+<meta name="theme-color" content="#020203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<script src="/account/tt-sync.js"></script>
+<script src="/game/embed-decks.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
+ --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;
+ --ui:Inter,system-ui,sans-serif;--disp:Montserrat,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:#020203;color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:#7000ff;color:#fff}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #d1bcff;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:15%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+main,.foot{position:relative;z-index:1}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 24px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:40px 0 32px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:#a855f7}
+.eyebrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.h-display{margin:12px 0 10px;font:900 clamp(34px,5vw,56px)/1.02 var(--disp);letter-spacing:-.035em;color:var(--ink)}
+.lead{font-size:16px;line-height:1.65;color:var(--dim);max-width:58ch}
+.muted{color:var(--dim);font-size:14px;line-height:1.65}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 14px/1 var(--ui);white-space:nowrap;transition:transform .2s,filter .2s,border-color .2s,color .2s,box-shadow .2s}
+.btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.97)}
+.btn.sm{height:36px;padding:0 16px;font-size:13px}
+.btn-main{background:linear-gradient(180deg,#8a2bff,#7000ff);color:#fff;box-shadow:0 12px 30px -12px rgba(112,0,255,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-main:hover{filter:brightness(1.1);color:#fff}
+.btn-line{border:1px solid rgba(45,45,68,.95);color:var(--sub);background:rgba(8,8,14,.5)}
+.btn-line:hover{border-color:#d1bcff;color:#d1bcff}
+.card{position:relative;overflow:visible;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:28px;display:flex;flex-direction:column;gap:18px;transition:border-color .25s,box-shadow .25s}
+.card:hover{border-color:rgba(209,188,255,.28)}
+.card h2{font:800 22px/1.15 var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.card .sub{margin:6px 0 0;color:var(--dim);font-size:13.5px}
+.split{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.95fr);gap:20px;align-items:start;margin-bottom:20px}
+@media(max-width:940px){.split{grid-template-columns:1fr}}
+.fld{display:flex;flex-direction:column;gap:8px}
+.fld>span,.lbl{font:700 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.inp,select.inp{height:42px;padding:0 14px;border-radius:12px;background:rgba(8,8,16,.78);border:1px solid rgba(45,45,68,.95);color:var(--ink);font:500 13.5px var(--ui);width:100%;outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--violet)}
+select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a39cb2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;cursor:pointer}
+select.inp option{background:#0e0d18;color:var(--ink)}
+.versus{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch}
+.versus .side{display:flex;flex-direction:column;gap:8px}
+.versus .vs{display:grid;place-items:center;padding-top:20px;font:900 12px/1 var(--disp);letter-spacing:.18em;color:var(--faint)}
+@media(max-width:700px){.versus{grid-template-columns:1fr}.versus .vs{padding:2px 0}}
+.deckpick{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:rgba(8,8,16,.72);border:1px solid rgba(45,45,68,.85);min-height:68px}
+.deckpick .art{width:64px;height:46px;border-radius:9px;background:#131222 center 22%/cover;border:1px solid rgba(255,255,255,.08);flex:none}
+.deckpick .meta{min-width:0;flex:1}
+.deckpick b{font:700 14px/1.25 var(--disp);color:var(--ink);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deckpick small{color:var(--dim);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pf-pips{display:inline-flex;align-items:center;gap:4px;height:22px;flex:none}
+.pf-pips .ms-cost{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:15px;line-height:1;margin:0;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.lvls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lvl{text-align:left;padding:13px 14px;border-radius:14px;border:1px solid rgba(45,45,68,.85);background:rgba(8,8,16,.62);display:flex;flex-direction:column;gap:5px;transition:border-color .16s,background .16s,box-shadow .16s}
+.lvl:hover{border-color:rgba(209,188,255,.4);background:rgba(22,20,40,.65)}
+.lvl.on{border-color:var(--violet);background:rgba(168,85,247,.14);box-shadow:0 0 0 1px rgba(168,85,247,.35)}
+.lvl .bars{display:flex;gap:3px;margin-bottom:2px}
+.lvl .bars i{width:14px;height:3px;border-radius:99px;background:rgba(255,255,255,.12)}
+.lvl .bars i.f{background:#a855f7}
+.lvl.on .bars i.f{background:#d1bcff}
+.lvl b{font:700 14px/1.2 var(--disp);color:var(--ink)}
+.lvl small{font-size:12px;line-height:1.35;color:var(--dim)}
+.seg{display:inline-flex;border:1px solid rgba(45,45,68,.95);border-radius:999px;padding:3px;gap:3px;background:rgba(8,8,16,.75);align-self:flex-start}
+.seg button{background:none;border:0;border-radius:999px;padding:7px 16px;color:var(--dim);font:600 13px/1 var(--ui);transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:rgba(168,85,247,.22);color:#fff}
+.sumrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(45,45,68,.55);font-size:13.5px}
+.sumrow:last-child{border-bottom:0}
+.sumrow span{color:var(--dim)}
+.sumrow b{color:var(--ink);font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.err{color:var(--rose);font-size:13px;min-height:18px}
+.sec-head{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.sec-head svg{width:24px;height:24px;stroke:#d1bcff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sec-head h2{font:800 22px/1.1 var(--disp);letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.sec-head .rule{flex:1;height:1px;background:linear-gradient(90deg,rgba(45,45,68,.9),transparent)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.g3 h3{font:700 16px/1.3 var(--disp);color:var(--ink);margin-bottom:6px;letter-spacing:-.01em}
+.foot{margin-top:64px;border-top:1px solid rgba(45,45,68,.7);padding:32px 0 40px}
+.foot-in{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot b{font:900 18px/1 var(--disp);letter-spacing:-.04em;color:var(--ink)}
+.foot p{margin-top:6px;font-size:13px;color:#958da3}
+.foot nav{display:flex;gap:22px;font-size:14px}
+.foot nav a{color:var(--sub)}.foot nav a:hover{color:var(--lilac)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(14px);background:#151226;border:1px solid rgba(209,188,255,.28);padding:10px 18px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;z-index:160;font:600 13px/1 var(--ui);color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:900px){.g3{grid-template-columns:1fr;gap:18px}}
+@media(max-width:767px){.wrap{padding:0 18px}.hero{padding:24px 0 24px}.card{padding:22px}}
+.nsel{position:relative;width:100%}
+.nsel-btn{width:100%;height:42px;padding:0 36px 0 14px;border-radius:12px;background:rgba(8,8,16,.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a39cb2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid rgba(45,45,68,.95);color:var(--ink);font:500 13.5px var(--ui);text-align:left;display:flex;align-items:center;cursor:pointer;transition:border-color .15s,background-color .15s}
+.nsel-btn:hover{border-color:rgba(209,188,255,.45)}
+.nsel.open .nsel-btn{border-color:var(--violet)}
+.nsel-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.nsel-menu{position:absolute;z-index:60;left:0;right:0;top:calc(100% + 6px);background:#100e1b;border:1px solid rgba(209,188,255,.22);border-radius:14px;padding:6px;max-height:260px;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.82);display:none;flex-direction:column;gap:2px}
+.nsel.open .nsel-menu{display:flex}
+.nsel-opt{width:100%;background:none;border:0;border-radius:9px;padding:9px 11px;text-align:left;color:var(--text);font:500 13.5px/1.3 var(--ui);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:background .12s,color .12s}
+.nsel-opt:hover{background:rgba(168,85,247,.16);color:#fff}
+.nsel-opt.on{background:rgba(168,85,247,.24);color:#fff;font-weight:600}
+.nsel-opt.on::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--lilac);flex:none}
+.btn-main{font-weight:700;font-size:15px;letter-spacing:.015em;gap:10px;padding:0 20px 0 24px;border:1px solid transparent;transition:transform .2s,border-color .3s,box-shadow .3s,background .3s}
+.btn-main svg{width:16px;height:16px;stroke-width:2.6}
+.btn-main:hover,.btn-main:focus-visible{filter:none;background:linear-gradient(180deg,#9a4bff,#7c1cff);border-color:rgba(209,188,255,.55);box-shadow:0 14px 34px -12px rgba(168,85,247,.85),inset 0 1px 0 rgba(255,255,255,.22)}
+#toast{bottom:calc(24px + var(--tt-tabs-h,0px));max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+@media(max-width:980px){
+  .inp,select.inp,.nsel-btn{height:46px;font-size:16px}
+  .nsel-opt{min-height:46px;font-size:15.5px}
+  .btn{height:48px}
+  .btn.sm{height:44px;padding:0 18px;font-size:14px}
+  .seg{display:flex;align-self:stretch}
+  .seg button{flex:1;min-height:42px;padding:0 10px;font-size:14px}
+  .lvl{min-height:78px;padding:14px}
+  .lvl small{font-size:12.5px}
+  .muted{font-size:14.5px}
+}
+@media(max-width:767px){
+  .wrap{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+  .hero>div:last-child{width:100%}
+  .hero .btn.sm{flex:1}
+  .lead{font-size:15.5px}
+  .card{gap:16px}
+  .foot{margin-top:40px;padding:26px 0 30px}
+}
+@media(max-width:700px),(orientation:landscape) and (max-height:520px) and (max-width:980px){
+  main:has(.nsel.open){z-index:200}
+  .nsel.open::before{content:"";position:fixed;inset:0;z-index:169;background:rgba(4,2,10,.62)}
+  .nsel.open .nsel-menu{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:170;max-height:70vh;max-height:70dvh;border-radius:20px 20px 0 0;border-width:1px 0 0;padding:10px 8px calc(10px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+  .nsel-opt{padding:0 14px;border-radius:12px}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:980px){
+  .hero{padding:14px 0 16px}
+  .h-display{font-size:30px;margin:6px 0}
+  .lvls{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nsel.open .nsel-menu{max-height:82vh;max-height:82dvh}
+}
+@media(hover:none){
+  .card:hover{border-color:var(--line)}
+  .lvl:not(.on):hover{border-color:rgba(45,45,68,.85);background:rgba(8,8,16,.62)}
+  .btn-line:hover{border-color:rgba(45,45,68,.95);color:var(--sub)}
+}
+</style>
+</head>
+<body>
+<script src="/shared/tt-header.js" data-active="play"></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+
+<main>
+ <div class="wrap">
+  <section class="hero">
+   <div>
+    <span class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>Solo Match</span>
+    <h1 class="h-display">Play vs AI</h1>
+    <p class="lead">Bring any Commander list from Your Decks, pick an opponent, and choose how sharply the AI plays back.</p>
+   </div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn sm btn-line" href="/decks">Your Decks</a>
+    <a class="btn sm btn-line" href="/playtest">Playtest Solo</a>
+   </div>
+  </section>
+
+  <div class="split">
+   <section class="card">
+    <div>
+     <h2>Match Setup</h2>
+     <p class="sub">Your last setup is remembered automatically on this device.</p>
+    </div>
+    <div class="versus">
+     <div class="side">
+      <span class="lbl">Your deck</span>
+      <div id="myBox"></div>
+      <select class="inp" id="myDeck" aria-label="Your deck"></select>
+     </div>
+     <div class="vs">VS</div>
+     <div class="side">
+      <span class="lbl">Opponent deck</span>
+      <div id="oppBox"></div>
+      <select class="inp" id="oppDeck" aria-label="Opponent deck"></select>
+     </div>
+    </div>
+    <div class="fld">
+     <span>AI Difficulty</span>
+     <div class="lvls" id="lvls"></div>
+    </div>
+    <div class="fld">
+     <span>First Turn</span>
+     <div class="seg" id="first">
+      <button type="button" data-v="r" class="on">Coin flip</button>
+      <button type="button" data-v="0">Me</button>
+      <button type="button" data-v="1">Opponent</button>
+     </div>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+   </section>
+
+   <section class="card">
+    <h2>Ready to Play</h2>
+    <div id="sum"></div>
+    <button class="btn btn-main" id="go" type="button" style="width:100%">Start Match <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <p class="muted" style="font-size:13px">Opens the live table in a full game view. First launch takes a few seconds while the board initializes.</p>
+   </section>
+  </div>
+
+  <section class="card">
+   <div class="sec-head">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
+    <h2>Before You Shuffle</h2><div class="rule"></div>
+   </div>
+   <div class="g3">
+    <div><h3>Set a Commander</h3><p class="muted">Every deck needs a commander assigned in Your Decks. Sideboard and Considering cards stay out of the library.</p></div>
+    <div><h3>Card Support</h3><p class="muted">Any unsupported cards in a list are safely skipped at launch, with a quick note showing what was left out.</p></div>
+    <div><h3>cEDH Difficulty</h3><p class="muted">Tunes the AI for fast, high-power tables. Best paired with tuned combo or competitive lists.</p></div>
+   </div>
+  </section>
+ </div>
+</main>
+
+<footer class="foot"><div class="wrap foot-in">
+ <div><b>NOCTEM</b><p id="copy">© 2026 Noctem Studios. Built in the Dark.</p></div>
+ <nav aria-label="Footer"><a href="/help">Help</a><a href="https://discord.gg/ctVwuaVkUE" target="_blank" rel="noopener noreferrer">Contact</a></nav>
+</div></footer>
+
+<div id="toast" role="status"></div>
+
+<script src="/game/formats.js"></script>
+<script>
+'use strict';
+document.getElementById('copy').textContent='© '+new Date().getFullYear()+' Noctem Studios. Built in the Dark.';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
+
+const saved=(()=>{try{return JSON.parse(localStorage.getItem('tt.decks')||'[]')}catch{return[]}})();
+const cmdrOf=d=>(d.cards||[]).filter(e=>e.section==='cmdr'&&e.card);
+const ciOf=d=>[...new Set(cmdrOf(d).flatMap(e=>e.card.ci||[]))];
+const artOf=d=>d.art||cmdrOf(d)[0]?.card.art||'';
+const pips=cs=>[...'WUBRG'].filter(c=>cs.includes(c)).map(c=>`<i class="ms ms-${c.toLowerCase()} ms-cost" aria-hidden="true"></i>`).join('');
+
+const mine=(window.EMBED&&EMBED.mine)||[],opps=(window.EMBED&&EMBED.opp)||[],helga=window.EMBED&&EMBED.helga;
+function info(key){
+  if(key.startsWith('s:')){const d=saved.find(x=>x.id===key.slice(2));if(!d)return null;const f=TTF.of(d),n=(d.cards||[]).filter(e=>e.section==='main').reduce((a,e)=>a+(e.qty||1),0);
+    return{name:d.name,fmt:f,cmdr:f==='commander'?(cmdrOf(d).map(e=>e.card.name).join(' & ')||'No commander set'):f?`${TTF.name(f)} · ${n} cards`:'No format set',art:artOf(d),ci:ciOf(d),ok:f==='commander'?cmdrOf(d).length>0:!!f}}
+  if(key==='auto')return{name:'Tournament deck',fmt:'',cmdr:'A random top finisher from recent events in your format · Data provided by TopDeck.gg',art:'',ci:[],ok:true};
+  if(key==='solo')return{fmt:'',name:'No opponent',cmdr:'Solo practice · real rules, every turn is yours',art:'',ci:[],ok:true};
+  if(key==='helga'&&helga)return{fmt:'commander',name:helga.name,cmdr:(helga.commander||[]).join(' & '),art:'',ci:[],ok:true};
+  const o=(key[0]==='m'?mine:opps)[+key.slice(1)];return o&&{fmt:'commander',name:o.name,cmdr:(o.commander||[]).join(' & '),art:'',ci:[],ok:true}}
+const optMy=()=>[...saved.map(d=>['s:'+d.id,d.name]),...(helga?[['helga',helga.name]]:[]),...mine.map((o,i)=>['m'+i,o.name])];
+const myFmt=()=>{const m=info($('myDeck').value||'');return m?m.fmt:''};
+const optOpp=()=>{const f=myFmt();return[['auto','Tournament deck · matches your format'],...(f==='commander'?[['solo','No opponent · solo practice'],...mine.map((o,i)=>['m'+i,o.name]),...opps.map((o,i)=>['o'+i,o.name])]:[]),...saved.filter(d=>TTF.of(d)===f&&f).map(d=>['s:'+d.id,d.name+' (your deck)'])]};
+const fill=(el,list)=>el.innerHTML=list.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');
+fill($('myDeck'),optMy());fill($('oppDeck'),optOpp());
+function refillOpp(){const was=$('oppDeck').value;fill($('oppDeck'),optOpp());if(has($('oppDeck'),was))$('oppDeck').value=was;if($('oppDeck')._nsel)$('oppDeck')._nsel.sync()}
+
+const LEVELS=[
+  ['VeryEasy','Very Easy','Relaxed pace for learning a new list.',1],
+  ['Easy','Easy','Casual play with forgiving lines.',2],
+  ['Medium','Medium','Balanced table default.',3],
+  ['Hard','Hard','Tighter sequencing and threat assessment.',4],
+  ['VeryHard','Very Hard','Strongest standard opponent.',5],
+  ['CEDH','cEDH','Competitive bracket play.',6]
+];
+const st=(()=>{try{return JSON.parse(localStorage.getItem('tt.setup')||'{}')}catch{return{}}})();
+let lvl=LEVELS.some(l=>l[0]===st.ai)?st.ai:'Medium',first=['r','0','1'].includes(st.first)?st.first:'r';
+
+let pick=null;try{pick=localStorage.getItem('tt.pick');localStorage.removeItem('tt.pick')}catch{}
+const has=(el,v)=>[...el.options].some(o=>o.value===v);
+if(pick&&has($('myDeck'),'s:'+pick))$('myDeck').value='s:'+pick;
+else if(st.my&&has($('myDeck'),st.my))$('myDeck').value=st.my;
+refillOpp();if(st.opp&&has($('oppDeck'),st.opp))$('oppDeck').value=st.opp;
+
+function deckCard(key){
+  const d=info(key);
+  if(!d)return'<div class="deckpick"><div class="meta"><b>No deck selected</b><small>Build one in Your Decks.</small></div></div>';
+  return `<div class="deckpick"><div class="art" style="background-image:${d.art?`url('${esc(d.art)}')`:'linear-gradient(135deg,#2c1e5c,#140e29)'}"></div><div class="meta"><b>${esc(d.name)}</b><small>${esc(d.cmdr)}</small></div><span class="pf-pips">${pips(d.ci)}</span></div>`;
+}
+function paint(){
+  const my=$('myDeck').value,op=$('oppDeck').value;
+  $('myBox').innerHTML=deckCard(my);$('oppBox').innerHTML=deckCard(op);
+  $('lvls').innerHTML=LEVELS.map(([k,n,d,s])=>`<button type="button" class="lvl${k===lvl?' on':''}" data-l="${k}" aria-pressed="${k===lvl}"><span class="bars">${Array.from({length:6},(_,i)=>`<i class="${i<s?'f':''}"></i>`).join('')}</span><b>${n}</b><small>${d}</small></button>`).join('');
+  $('first').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===first));
+  const solo=op==='solo';$('lvls').style.cssText=$('first').style.cssText=solo?'opacity:.35;pointer-events:none':'';
+  const me=info(my),o=info(op),ln=solo?'None':LEVELS.find(l=>l[0]===lvl)[1],fn=solo?'You, every turn':{r:'Coin flip',0:'You',1:'Opponent'}[first];
+  $('sum').innerHTML=[['You',me?me.name:'Not chosen'],[me&&me.fmt&&me.fmt!=='commander'?'Format':'Commander',me?(me.fmt&&me.fmt!=='commander'?TTF.name(me.fmt):me.cmdr):'Not chosen'],['Opponent',o?o.name:'Not chosen'],['AI Difficulty',ln],['First Turn',fn]].map(([a,b])=>`<div class="sumrow"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+  $('err').textContent='';
+}
+$('myDeck').onchange=()=>{refillOpp();paint()};$('oppDeck').onchange=paint;
+$('lvls').onclick=e=>{const b=e.target.closest('[data-l]');if(b){lvl=b.dataset.l;paint()}};
+$('first').onclick=e=>{const b=e.target.closest('[data-v]');if(b){first=b.dataset.v;paint()}};
+
+$('go').onclick=()=>{
+  const my=$('myDeck').value,op=$('oppDeck').value,m=info(my);
+  if(!my||!m){$('err').textContent='Choose a deck first. Build one in Your Decks.';return}
+  if(!m.ok){$('err').textContent=m.fmt==='commander'?'Your deck has no commander set. Open it in Your Decks and set one.':'Your deck has no format yet. Open it in Your Decks and pick one with the Format chip.';return}
+  if(!op){$('err').textContent='Choose an opponent deck.';return}
+  try{
+    localStorage.setItem('tt.setup',JSON.stringify({my,opp:op,ai:lvl,first}));
+    sessionStorage.setItem('tt.match',JSON.stringify({mode:'ai',my,opp:op,ai:lvl,first,at:Date.now()}));
+  }catch(e){$('err').textContent='This browser blocked saving the match setup.';return}
+  location.href='/game?auto=1';
+};
+
+function mountSelect(sel){
+  if(!sel)return;
+  if(sel._nsel){sel._nsel.sync();return}
+  const wrap=document.createElement('div');
+  wrap.className='nsel';
+  if(sel.style.marginTop){wrap.style.marginTop=sel.style.marginTop;sel.style.marginTop=''}
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='nsel-btn';
+  btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+  btn.innerHTML='<span></span>';
+  const menu=document.createElement('div');
+  menu.className='nsel-menu';menu.setAttribute('role','listbox');
+  sel.parentNode.insertBefore(wrap,sel);
+  sel.style.display='none';
+  wrap.append(sel,btn,menu);
+  const close=()=>{wrap.classList.remove('open');btn.setAttribute('aria-expanded','false')};
+  const sync=()=>{
+    const cur=sel.options[sel.selectedIndex];
+    btn.firstChild.textContent=cur?cur.textContent:'Select...';
+    menu.innerHTML=[...sel.options].map((o,i)=>`<button type="button" class="nsel-opt${i===sel.selectedIndex?' on':''}" role="option" data-i="${i}">${esc(o.textContent)}</button>`).join('');
+  };
+  btn.onclick=e=>{
+    e.stopPropagation();
+    const was=wrap.classList.contains('open');
+    document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')});
+    if(!was){sync();wrap.classList.add('open');btn.setAttribute('aria-expanded','true')}
+  };
+  menu.onclick=e=>{
+    const b=e.target.closest('.nsel-opt');if(!b)return;
+    e.stopPropagation();
+    sel.selectedIndex=+b.dataset.i;
+    sync();close();
+    sel.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  sel._nsel={sync,close};
+  sync();
+}
+document.addEventListener('click',()=>document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')})});
+
+mountSelect($('myDeck'));mountSelect($('oppDeck'));
+paint();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+name: Game server
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build engine"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/game-server.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out the table
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Get the engine build the site is using
+        uses: actions/checkout@v4
+        with:
+          ref: engine-build
+          path: eb
+
+      - name: Read its phase commit
+        id: v
+        run: |
+          set -euo pipefail
+          SHA=$(python3 -c "import json;print(json.load(open('eb/version.json'))['phase_sha'])")
+          echo "Site engine is phase $SHA"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Check out phase.rs at that commit
+        uses: actions/checkout@v4
+        with:
+          repository: phase-rs/phase
+          ref: ${{ steps.v.outputs.sha }}
+          path: phase
+
+      - name: Apply the table's rule patches
+        working-directory: phase
+
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for p in ../site/phase-patches/*.py; do echo "Applying $(basename "$p")"; python3 "$p"; done
+
+      - name: Install the Rust toolchain phase pins
+        working-directory: phase
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: phase -> target
+          key: server-${{ steps.v.outputs.sha }}
+          cache-on-failure: true
+
+      - name: Build phase-server
+        working-directory: phase
+
+        run: |
+          unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+          cargo build -p phase-server --bin phase-server --profile server-release -j 2
+
+      - name: Stage the server and card database
+        run: |
+          set -euo pipefail
+          mkdir -p site/server/build
+          cp phase/target/server-release/phase-server site/server/build/
+          gunzip -c eb/card-data.json.gz > site/server/build/card-data.json
+          ls -la site/server/build
+
+      - name: Smoke test (server starts and answers /health)
+        working-directory: site/server/build
+        run: |
+          set -euo pipefail
+          mkdir -p data && cp card-data.json data/
+          ./phase-server --no-data-download --data-dir data --port 9374 > server.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:9374/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:9374/health
+          grep -q "card database loaded" server.log
+          kill $PID; rm -rf data server.log
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Deploy to Cloudflare
+        working-directory: site/server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
+
+      - name: Show why Cloudflare refused (only when the deploy fails)
+        if: failure()
+        run: |
+          grep -hiE "status|error|code|message|entitle|permission" ~/.config/.wrangler/logs/*.log 2>/dev/null \
+            | grep -viE "authorization|bearer|token" | tail -40 || true

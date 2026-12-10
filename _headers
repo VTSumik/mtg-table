@@ -1,0 +1,68 @@
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
+
+/game/*
+  Cache-Control: no-cache
+
+/shared/*
+  Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+
+/play
+  Cache-Control: no-cache
+
+/game
+  Cache-Control: no-cache
+
+/table
+  Cache-Control: no-cache
+
+/decks
+  Cache-Control: no-cache
+
+/explore
+  Cache-Control: no-cache
+
+/playtest
+  Cache-Control: no-cache
+
+/profile
+  Cache-Control: no-cache
+
+/profile-edit
+  Cache-Control: no-cache
+
+/online
+  Cache-Control: no-cache
+
+/ranked
+  Cache-Control: no-cache
+
+/rankings
+  Cache-Control: no-cache
+
+/community
+  Cache-Control: no-cache
+
+/help
+  Cache-Control: no-cache
+
+
+/account/*
+  Cache-Control: no-cache
+
+/deck/*
+  Cache-Control: no-cache
+
+/engine-core.js
+  Cache-Control: no-cache
+
+/engine-worker.js
+  Cache-Control: no-cache
