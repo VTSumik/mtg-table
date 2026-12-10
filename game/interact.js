@@ -141,7 +141,7 @@ function drawPrompt(op,t){
    if(oc&&oc.costs.length===1&&pays.length===2){const yes=pays.find(c=>surf(c,'value').some(v=>v.value==='0')),no=pays.find(c=>c!==yes),k=oc.kind||'Additional cost';
     setStatus(`${esc(k)} ${costText(oc.costs[0])}?`,oc.src?esc(oc.src.name):'');b1.className='btn go';b1.innerHTML='Pay '+esc(k.toLowerCase());b1.onclick=()=>choose(yes);b2.style.display='';b2.className='btn dec';b2.textContent="Don't pay";b2.onclick=()=>choose(no);
     if(cancel)pb.append(btn('Cancel spell',()=>choose(cancel)));return}}
-  if(t==='OptionalEffectChoice'){const yes=cs.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value==='true')),no=cs.find(c=>c!==yes);
+  if(t==='OptionalEffectChoice'){const yes=cs.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value==='true')),no=cs.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value==='false'))||cs.find(c=>c!==yes&&!surf(c,'action').some(a=>/LandForMana|Mana/.test(a.code||'')));
    setStatus(src?esc(src):'Optional effect',`Use it?${src?` · <a href="#" id="ay">always yes</a> · <a href="#" id="an">always no</a>`:''}`);
    b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>yes&&choose(yes);b2.style.display='';b2.className='btn dec';b2.textContent='Decline';b2.onclick=()=>no&&choose(no);
    const ay=$('ay'),an=$('an');if(ay){ay.onclick=e=>{e.preventDefault();YIELD[src]='true';save();yes&&choose(yes,true)};an.onclick=e=>{e.preventDefault();YIELD[src]='false';save();no&&choose(no,true)}}return}
