@@ -104,7 +104,10 @@ export const viewKind = () => (LITE ? 'lean' : 'full');
 function view() {
   const t = ms();
   const v = LITE ? E.get_viewer_lite_snapshot_js(ME) : E.get_viewer_snapshot_js(ME);
-  return { view: v, readMs: ms() - t };
+  const readMs = ms() - t;
+  let costs = null, costMs = 0;
+  if (typeof E.hand_costs_js === 'function') { const t1 = ms(); try { costs = E.hand_costs_js(ME, false); } catch { costs = null; } costMs = ms() - t1; }
+  return { view: v, readMs, costs, costMs };
 }
 
 function canon(list) {
@@ -708,6 +711,12 @@ export function handle(m) {
       case 'load': { ME = 0; OP = 1; SOLO = false; E.restore_game_state(m.json); try { E.resume_restored_game_state(); } catch (e) {} const C = ckFns(); if (C) C.clear(); return view(); }
       case 'view':
         return view();
+
+      case 'costs': {
+        if (typeof E.hand_costs_js !== 'function') return { costs: null };
+        const t = ms();
+        return { costs: E.hand_costs_js(ME, !!m.wide), costMs: ms() - t };
+      }
 
       case 'loop':
         return loopRun(m);
