@@ -120,8 +120,9 @@ function untapChoice(id){return(byRef[id]||[]).find(c=>surf(c,'action')[0]?.code
 function anyUntap(){for(const id in byRef)if(untapChoice(+id))return+id;return null}
 function undoWrap(fn){return async function(actor,x){
  if(actor!==ME||LOOP||UNDOING||!G||window.MP_ROOM)return fn(actor,x);
- const pre=new Set(myTappedIds());let ck=false;try{ck=!!(await eng('ckSave')).saved}catch(e){}
- let json=null;const so=subObj(x);if(so!=null&&G.objects[so]&&!isLandId(so)&&G.objects[so].controller===ME&&!window.MP_SOLO&&ME===0){try{const j=await eng('save');if(j&&j.json)json=j.json}catch(e){}}
+ const pre=new Set(myTappedIds());let ck=false,json=null;BUSY++;
+ try{try{ck=!!(await eng('ckSave')).saved}catch(e){}
+  const so=subObj(x);if(so!=null&&G.objects[so]&&!isLandId(so)&&G.objects[so].controller===ME&&!window.MP_SOLO&&ME===0){try{const j=await eng('save');if(j&&j.json)json=j.json}catch(e){}}}finally{BUSY--}
  const r=await fn(actor,x);
  if(r&&r.status&&r.status!=='applied')return r;
  const ev=(r?.result?.events||[]).map(e=>e.type),newly=myTappedIds().filter(id=>!pre.has(id));

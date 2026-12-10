@@ -53,7 +53,7 @@ function castable(id){return(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]
 async function submit(resp,interactionId){
  if(BUSY)return;if(G?.waiting_for.type==='OrderTriggers'&&resp.type==='sequence'){const o=opps()[0];if(o?.response.type==='schema')rememberOrder(o.response.data.candidates,resp.data.choiceIds)}const id=interactionId||opps()[0]?.interactionId;closeUI();
  let r;try{r=await doI(ME,{interactionId:id,response:resp})}catch(e){toast('Engine said no: '+(e.message||e));refresh();return}
- if(r&&r.status&&r.status!=='applied')toast('Not accepted: '+(r.rejection?.message||JSON.stringify(r).slice(0,200)));
+ if(r&&r.status&&r.status!=='applied'){toast('Not accepted: '+(r.rejection?.message||JSON.stringify(r).slice(0,200)));try{takeView(await eng('view'))}catch(e){}}
  lastEv=r?.result?.events||[];refresh()}
 const COLK={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g',Colorless:'c'};
 function colorLabel(k,name){return `<i class="ms ms-${k} ms-cost"></i> ${esc(name||MNAME[k]||'')}`}

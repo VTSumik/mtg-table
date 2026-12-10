@@ -898,3 +898,16 @@ html,body{touch-action:manipulation}
 .dcost{position:absolute;top:3.2%;right:4.5%;z-index:4;display:flex;align-items:center;gap:calc(var(--w)*.012);padding:calc(var(--w)*.018) calc(var(--w)*.028);border-radius:999px;background:#120d22;box-shadow:0 0 0 1.5px #5eead4,0 2px 6px rgba(0,0,0,.6);font-size:calc(var(--w)*.082);line-height:1;pointer-events:none}
 .dcost.up{box-shadow:0 0 0 1.5px #fbbf24,0 2px 6px rgba(0,0,0,.6)}
 .dcost .ms.ms-cost{margin:0;font-size:1em;box-shadow:0 1px 2px rgba(0,0,0,.6)}
+
+#mn.nset{background:#0d0b16!important}
+#mn.nset .nsh>button[data-x]{justify-content:center!important;align-content:center!important;justify-items:center!important}
+#viewRow.scr{padding-inline:max(14px,env(safe-area-inset-left))!important;scroll-padding-inline:14px}
+@media (max-height:520px){body.auto #intro h1{display:none}}
+@media (max-height:440px){
+ #view{padding-top:2px!important}
+ #viewQ{position:absolute;top:6px;right:max(12px,env(safe-area-inset-right));margin:0;width:min(200px,28vw);height:28px;font-size:12px;z-index:2}
+ .ph #viewRow,#viewRow{--w:min(13vw,40vh)!important;padding-top:calc(var(--w)*.08 + 8px)!important;padding-bottom:4px!important}
+ .vsl{margin:0 0 4px!important}#viewSl{height:22px}
+ #viewBtns .btn{min-height:34px!important;font-size:14px!important}
+ #viewT{font-size:18px!important;margin:0!important}#viewS{margin:0!important;font-size:11px!important}
+}
