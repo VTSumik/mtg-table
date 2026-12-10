@@ -25,7 +25,10 @@ const isType=(o,t)=>types(o).includes(t);
 const hiddenO=o=>!o||o.name==='Hidden Card'||!o.name||(o.face_down&&o.controller!==ME);
 const SH={White:'W',Blue:'U',Black:'B',Red:'R',Green:'G',Colorless:'C',X:'X',Snow:'S'};
 function costStr(mc){if(!mc||mc.type==='NoCost')return'';let s=mc.generic?String(mc.generic):'';for(const sh of mc.shards||[]){const k=typeof sh==='string'?sh:JSON.stringify(sh);let l=SH[k];if(!l){const m=Object.keys(SH).find(n=>k.includes(n));l=m?SH[m]:'?'}s+=l}return s}
-function learn(o){if(!o||hiddenO(o)||INFO[o.name])return;const ct=o.card_types||{},core=ct.core_types||[];
+const BACKOF={},FRONTOF={},BACKN={};
+function learnFaces(o){const b=o.back_face&&o.back_face.name,dn=!!(o.transformed||o.modal_back_face);if(dn)BACKN[o.name]=1;if(!b||b===o.name)return;
+ if(dn){BACKOF[o.name]=b;FRONTOF[b]=o.name}else if(!BACKN[o.name]){BACKOF[b]=o.name;FRONTOF[o.name]=b}}
+function learn(o){if(!o||hiddenO(o))return;try{learnFaces(o)}catch(e){}if(INFO[o.name])return;const ct=o.card_types||{},core=ct.core_types||[];
  const k=core.includes('Land')?'land':core.includes('Creature')?'creature':(core[0]||'artifact').toLowerCase();
  const col=(o.color||[]).map(c=>SH[c]||'').join('');
  INFO[o.name]={k,t:[...(ct.supertypes||[]),...core].join(' ')+((ct.subtypes||[]).length?' — '+ct.subtypes.join(' '):''),c:costStr(o.mana_cost),x:(o.abilities||[]).map(a=>a.description).filter(Boolean).join('\n'),pt:o.power!=null&&core.includes('Creature')?[o.base_power??o.power,o.base_toughness??o.toughness]:null,col,tok:!!(o.is_token||o.is_emblem),emb:!!o.is_emblem};if(o.is_token||o.is_emblem)tokArt(o.name,INFO[o.name])}
@@ -76,7 +79,8 @@ async function tokPump(){if(tokBusy)return;tokBusy=true;
   if(tried<0)continue;TOKART[name]=hit;if(hit){try{const keep={};for(const k in TOKART)if(TOKART[k])keep[k]=TOKART[k];localStorage.setItem('tt-tokart',JSON.stringify(keep))}catch{}}else console.warn('No token art found for',name)
   if(hit){for(const id in EL)if(EL[id].dataset.n===name)EL[id].dataset.n='~';if(G)render()}}
  tokBusy=false}
-const url=(n,big)=>TOKART[n]?TOKART[n][big?1:0]:INFO[n]?.tok?'data:,':IMG[n]&&!big?IMG[n]:BIG[n]&&big?BIG[n]:'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n)+'&format=image&version='+(big?'large':'normal');
+const backUrl=(n,big)=>{const f=BACKOF[n],u=f&&(big?BIG[f]||IMG[f]:IMG[f]);if(u&&u.includes('/front/'))return u.replace('/front/','/back/');return'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(f||n)+'&format=image&face=back&version='+(big?'large':'normal')};
+const url=(n,big)=>(BACKOF[n]||BACKN[n])&&!TOKART[n]&&!INFO[n]?.tok?backUrl(n,big):TOKART[n]?TOKART[n][big?1:0]:INFO[n]?.tok?'data:,':IMG[n]&&!big?IMG[n]:BIG[n]&&big?BIG[n]:'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n)+'&format=image&version='+(big?'large':'normal');
 function faceHTML(name,extra=''){
  if(!name)return backHTML;
  const d=INFO[name]||{k:'artifact',t:'',c:'',x:'',col:'',pt:null},cl=d.col.length>1?'M':(d.col||'C'),fr=d.k==='land'?'L':cl,a=ART[cl]||ART.C;

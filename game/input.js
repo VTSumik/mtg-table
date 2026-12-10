@@ -228,3 +228,8 @@ function targetWarn(ch,wd,onGo,onBack){if(warnOff()||LOOP)return false;let l=[];
  if(!auto&&!choose.ok&&!warnOff()&&!LOOP){let l=[];try{if(surf(c,'action')[0]?.code==='castSpell'){const r=objRef(c);if(r)l=castWarnings(+r.reference)}}catch(e){}
   if(l.length){$('menu').style.display='none';warnShow(l,'Cast anyway',()=>{choose.ok=1;try{ch0(c,false,true)}finally{choose.ok=0}},()=>refresh());return}}
  return ch0(c,auto,sure)}}
+
+function otherSide(n){return FRONTOF[n]||BACKOF[n]||null}
+function flipAdd(name){const o=otherSide(name);if(!o)return;let cur=name;$('inspActs').prepend(btn('Other side',()=>{cur=cur===name?o:name;$('inspCard').innerHTML=faceHTML(cur)}))}
+{const i0=inspect;inspect=function(c){const r=i0.apply(this,arguments);try{if(c&&c.name&&$('insp').classList.contains('show'))flipAdd(c.name)}catch(e){}return r}}
+{const x0=inspectX;inspectX=function(x){const r=x0.apply(this,arguments);try{if(x&&x.dataset&&x.dataset.name)flipAdd(x.dataset.name)}catch(e){}return r}}
