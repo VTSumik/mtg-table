@@ -291,7 +291,7 @@ function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed'
 
 function openView(title,sub,items,buttons,mode){VIEWMODE=mode||'zone';$('viewT').textContent=title;$('viewS').innerHTML=sub||'';const R=$('viewRow');R.classList.remove('fan','scr');
  R.innerHTML=items.length?'':'<p class="vempty">Empty</p>';const n=items.length;
- items.forEach((it,i)=>{const d=document.createElement('div');d.className='vc'+(it.on?' on':'');d.style.zIndex=i;if(it.cid)d.dataset.cid=it.cid;
+ items.forEach((it,i)=>{const d=document.createElement('div');d.className='vc'+(it.on?' on':'');d.style.zIndex=i;if(it.cid)d.dataset.cid=it.cid;if(it.oid!=null)d.dataset.oid=it.oid;
   d.innerHTML=it.name?faceHTML(it.name):backHTML;if(it.name)d.dataset.name=it.name;let held=false,ht=0;
   if(it.read){d.addEventListener('pointerdown',()=>{held=false;clearTimeout(ht);ht=setTimeout(()=>{held=true;it.read()},450)});const stop=()=>clearTimeout(ht);d.addEventListener('pointerup',stop);d.addEventListener('pointercancel',stop);d.addEventListener('pointerleave',stop);d.addEventListener('contextmenu',ev=>{ev.preventDefault();clearTimeout(ht);held=true;it.read()})}
   const go=it.click||it.read;if(go){d.onclick=ev=>{if(held){held=false;return}go(ev)};d.style.cursor='pointer'}R.append(d)});
@@ -307,7 +307,7 @@ function closeView(){$('view').classList.remove('show');$('viewBtns').innerHTML=
 function viewHand(){if(VIEWMODE==='hand')return closeView();if(PK&&PK.reopen&&isMine()&&G.waiting_for.type!=='Priority'&&opps()[0]?.response?.type==='schema'){return PK.reopen()}const hand=G.players[ME].hand;openView('Your hand',`${hand.length} cards`,hand.map(id=>{const o=obj(id);return{name:o?.name,on:!!(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}),
   click:ev=>{if(!byRef[id])return;closeView();const c=S.cards.find(x=>x.oid===id);onCardClick(c,{clientX:innerWidth/2,clientY:innerHeight*.6})}}}),[btn('Done',closeView,'go')],'hand')}
 function openZone(o,z,ev){if(z==='lib'){const pi=o==='me'?ME:OP,t=visTop(pi),nm=t!=null?G.objects[t].name:KTOP[pi]?.name;if(!nm)return;if(o==='me'&&t!=null&&castable(t))return onCardClick({id:'c'+t,oid:t,o:G.objects[t],name:nm,owner:'me',ctrl:'me',zone:'lib'},ev||{clientX:innerWidth/2,clientY:innerHeight*.6});return inspectX({dataset:{name:nm,tip:'Top card of '+(o==='me'?'your library':whoLabel(o)+"'s library")}})}const cs=inZ(o,z),who=o==='me'?'Your':"Opponent's",nc=cs.filter(c=>castable(c.oid)).length;
- openView(`${who} ${z==='gy'?'graveyard':'exile'}`,`${cs.length} card${cs.length===1?'':'s'}`+(nc?` · ${nc} you can cast or use (glowing)`:''),cs.slice().reverse().map(c=>({name:c.name,read:()=>inspect(c),on:castable(c.oid),click:castable(c.oid)?ev=>{closeView();onCardClick(c,{clientX:ev.clientX||innerWidth/2,clientY:ev.clientY||innerHeight*.6})}:null})),[btn('Done',closeView,'go')],'zone')}
+ openView(`${who} ${z==='gy'?'graveyard':'exile'}`,`${cs.length} card${cs.length===1?'':'s'}`+(nc?` · ${nc} you can cast or use (glowing)`:''),cs.slice().reverse().map(c=>({name:c.name,oid:c.oid,read:()=>inspect(c),on:castable(c.oid),click:castable(c.oid)?ev=>{closeView();onCardClick(c,{clientX:ev.clientX||innerWidth/2,clientY:ev.clientY||innerHeight*.6})}:null})),[btn('Done',closeView,'go')],'zone');if(typeof zoneCosts==='function')zoneCosts()}
 function openStack(){if(!S.stack.length)return;if(SX&&SX.mode==='view')return sxClose();if(!SX)sxOpen('view')}
 function peekShow(name){$('peek').innerHTML=faceHTML(name);$('peek').classList.add('show')}
 

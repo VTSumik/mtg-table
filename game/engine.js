@@ -14,7 +14,7 @@ function engBoot(onProgress){ENG.onProgress=onProgress;
 function eng(op,data={}){const id=++ENG.seq,t0=performance.now();if(window.__engLog)console.log('ENG>',id,op,JSON.stringify(data).slice(0,140));
  if(ENG.mode==='page'){const m={id,...ENG.core.handle({op,...data}),workMs:0};return new Promise(res=>{ENG.pend.set(id,{res,t0});setTimeout(()=>engReply(m),0)})}
  return new Promise(res=>{ENG.pend.set(id,{res,t0});ENG.w.postMessage({id,op,...data})})}
-function takeView(m){if(!m||!m.view)return;SNAP=m.view;G=SNAP.state.state;VI=SNAP.viewerInteraction;VER++;if(m.readMs!=null)PERF.mark('read',m.readMs)}
+function takeView(m){if(!m||!m.view)return;if(m.costs!==undefined)window.HCOST=m.costs||{};SNAP=m.view;G=SNAP.state.state;VI=SNAP.viewerInteraction;VER++;if(m.readMs!=null)PERF.mark('read',m.readMs)}
 async function doI(actor,sub){
  const st=actor===ME&&!LOOP?stepOf(sub):null;BUSY++;
  try{

@@ -15,7 +15,7 @@ const MP_OFF={pay:'Auto-pay',tapAll:'Tap all',loop:'The loop runner',rollback:'U
 function eng(op,data={}){if(window.MP_ROOM&&MP_OFF[op])return Promise.resolve({error:MP_OFF[op]+' isn’t available in online games yet'});const id=++ENG.seq,t0=performance.now();if(window.__engLog)console.log('ENG>',id,op,JSON.stringify(data).slice(0,140));
  if(ENG.mode==='page'){const m={id,...ENG.core.handle({op,...data}),workMs:0};return new Promise(res=>{ENG.pend.set(id,{res,t0});setTimeout(()=>engReply(m),0)})}
  return new Promise(res=>{ENG.pend.set(id,{res,t0});ENG.w.postMessage({id,op,...data})})}
-function takeView(m){if(!m||!m.view)return;SNAP=m.view;G=SNAP.state.state;VI=SNAP.viewerInteraction;VER++;notePfx(VI);if(m.readMs!=null)PERF.mark('read',m.readMs)}
+function takeView(m){if(!m||!m.view)return;if(m.costs!==undefined)window.HCOST=m.costs||{};SNAP=m.view;G=SNAP.state.state;VI=SNAP.viewerInteraction;VER++;notePfx(VI);if(m.readMs!=null)PERF.mark('read',m.readMs)}
 let ENG_PFX=null;
 function notePfx(o){if(!o)return;const m=JSON.stringify(o).match(/wasm-[0-9a-f]+(?=\.)/);if(m)ENG_PFX=m[0];cacheFp(o)}
 const FPC=new Map();

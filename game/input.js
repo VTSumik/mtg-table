@@ -146,3 +146,20 @@ function undoSync(){let b=$('ub');if(!b){const box=document.querySelector('.bar 
 {const h1=hud;hud=function(){h1.apply(this,arguments);try{undoSync()}catch(e){}}}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!(e.target.closest&&e.target.closest('input,textarea,select'))){e.preventDefault();undoLast()}});
 {const mk=marks;marks=function(){const r=mk.apply(this,arguments);try{undoSync()}catch(e){}return r}}
+
+window.HCOST=window.HCOST||{};
+const SHARDC={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g',Colorless:'c',Snow:'s',X:'x'};
+function costKey(c){if(!c)return null;if(c.type==='NoCost')return '0|';if(c.type!=='Cost')return null;return (c.generic||0)+'|'+[...(c.shards||[])].map(String).sort().join(',')}
+function costTotal(c){return c&&c.type==='Cost'?(c.generic||0)+(c.shards||[]).filter(s=>s!=='X').length:0}
+function shardCls(s){s=String(s);if(SHARDC[s])return SHARDC[s];const m=s.match(/^(Phyrexian)?(White|Blue|Black|Red|Green|Colorless|Two)(White|Blue|Black|Red|Green)?(Phyrexian)?$/);if(!m)return null;return (m[2]==='Two'?'2':SHARDC[m[2]])+(m[3]?SHARDC[m[3]]:'')+(m[1]||m[4]?'p':'')}
+function costPips(c){if(c.type!=='Cost')return '<i class="ms ms-cost ms-0"></i>';const sh=c.shards||[];let h='';if((c.generic||0)>0||!sh.length)h+=`<i class="ms ms-cost ms-${Math.min(20,c.generic||0)}"></i>`;for(const s of sh){const k=shardCls(s);h+=k?`<i class="ms ms-cost ms-${k}"></i>`:''}return h}
+function costMarks(){if(typeof S==='undefined'||!S||!S.cards)return;const seen=new Set();
+ for(const c of S.cards){if(c.owner!=='me'||(c.zone!=='hand'&&c.zone!=='cmd'))continue;const e=EL[c.id];if(!e||!e.isConnected)continue;const now=window.HCOST[c.oid],was=c.o&&c.o.mana_cost,kn=costKey(now),kw=costKey(was);
+  let b=e.querySelector('.dcost');if(kn==null||kw==null||kn===kw){if(b)b.remove();continue}
+  const host=e.querySelector('.face')||e;if(!b||b.parentElement!==host){if(b)b.remove();b=document.createElement('span');b.className='dcost';host.append(b)}
+  if(b.dataset.k!==kn){b.dataset.k=kn;b.innerHTML=costPips(now);b.classList.toggle('up',costTotal(now)>costTotal(was));b.setAttribute('aria-label','Costs '+(costTotal(now))+' now')}seen.add(b)}
+ document.querySelectorAll('.dcost').forEach(b=>{if(!seen.has(b)&&!b.closest('#viewRow'))b.remove()})}
+function viewCostMarks(){document.querySelectorAll('#viewRow .vc[data-oid]').forEach(e=>{const id=+e.dataset.oid,now=window.HCOST[id],was=G.objects&&G.objects[id]&&G.objects[id].mana_cost,kn=costKey(now),kw=costKey(was);let b=e.querySelector('.dcost');
+  if(kn==null||kw==null||kn===kw){if(b)b.remove();return}const host=e.querySelector('.face')||e;if(!b){b=document.createElement('span');b.className='dcost';host.append(b)}b.innerHTML=costPips(now);b.classList.toggle('up',costTotal(now)>costTotal(was))})}
+async function zoneCosts(){try{const m=await eng('costs',{wide:true});if(m&&m.costs){Object.assign(window.HCOST,m.costs);viewCostMarks()}}catch(e){}}
+{const mk2=marks;marks=function(){const r=mk2.apply(this,arguments);try{costMarks()}catch(e){}return r}}
