@@ -351,9 +351,9 @@ let CKF = null;
 const ckFns = () => CKF ?? (CKF = typeof E.checkpoint_save_js === 'function' && typeof E.checkpoint_restore_js === 'function' ? { save: () => E.checkpoint_save_js(), restore: () => E.checkpoint_restore_js(), clear: () => E.checkpoint_clear_js?.() } : false);
 export function __setCk(f) { CKF = f; }   // tests
 const OBJ_PROMPTS = new Set(['ManaPayment', 'ManaSourceSelection', 'ChooseManaColor', 'OptionalEffectChoice']);
-function leanRead() {
+function leanRead(fast) {
   const L = leanFns(); if (!L) return rawView();
-  const r = L.vi(ME); if (!r) return rawView();
+  const r = (fast && typeof E.get_viewer_interaction_fast_js === 'function' ? E.get_viewer_interaction_fast_js(ME) : null) || L.vi(ME); if (!r) return rawView();
   const cache = {}, want = new Set();
   if (OBJ_PROMPTS.has(r.waiting_for?.type)) {
     // every object the options mention, and the prompt's own source (for its name)
@@ -368,7 +368,7 @@ function leanRead() {
 }
 let LOOPV = 0;
 function loopStats() {
-  try { const L = leanFns(); const r = L && L.vi(ME); return r ? { lib: r.library_len } : null; } catch { return null; }
+  try { if (typeof E.loop_peek_js === 'function') { const k = E.loop_peek_js(); if (k) return { lib: k.lib }; } const L = leanFns(); const r = L && L.vi(ME); return r ? { lib: r.library_len } : null; } catch { return null; }
 }
 function loopRun(m) {
   const t0 = ms(), budget = m.budget || 250, steps = m.steps;
@@ -377,8 +377,13 @@ function loopRun(m) {
   const T = x => { if (trace.length < 60) trace.push(x); };
   // every submit of ours notes whose decision comes next (see `next` below)
   let next = null;
-  const prof = { view: 0, sub: 0, ai: 0, views: 0, subs: 0, ais: 0 }, tick = (k, t) => { prof[k] += ms() - t; prof[k + 's']++; };
-  const sub = (op, response) => { const t1 = ms(); const r = E.submit_interaction_js(ME, { interactionId: op.interactionId, response }); tick('sub', t1); if (r && r.status === 'applied') next = r.result?.waiting_for || null; return r; };
+  const prof = { view: 0, sub: 0, ai: 0, pass: 0, views: 0, subs: 0, ais: 0, passs: 0 }, tick = (k, t) => { prof[k] += ms() - t; prof[k + 's']++; };
+  const FAST = typeof E.loop_pass_js === 'function' && typeof E.loop_peek_js === 'function' && m.fast !== false;
+  const SUBL = FAST ? E.submit_interaction_lite_js : E.submit_interaction_js;
+  let pk = null, noFastRead = false;
+  const took = r => { if (r && r.status === 'applied') { pk = r.peek || null; next = r.result?.waiting_for || (pk ? { type: pk.t, data: { player: pk.p } } : null); } return r; };
+  const sub = (op, response) => { const t1 = ms(); const r = SUBL(ME, { interactionId: op.interactionId, response }); tick('sub', t1); return took(r); };
+  const passFast = () => { const t1 = ms(); const r = E.loop_pass_js(ME); tick('pass', t1); return took(r); };
   const choose = (op, c) => sub(op, { type: 'choose', data: { choiceId: c.id } });
   // one recorded step done; true when that was the last round asked for
   const CK = ckFns();
@@ -395,9 +400,11 @@ function loopRun(m) {
   // decides each one. Anything it does there besides passing (a spell, an ability) is a
   // response: the loop stops right away so you can answer it, and nothing is undone.
   let responded = null;
+  const AIL = typeof E.ai_step_lite_js === 'function';
   const oppAct = (who, atPriority) => {
-    const p = E.get_ai_action_proposal(m.level, who); if (!p) return null;
-    const r = E.submit_action(p.actor ?? who, p.action);
+    let p, r;
+    if (AIL) { r = E.ai_step_lite_js(m.level, who); if (!r || r.status === 'none') return null; p = { action: { type: r.type, data: r.data } }; pk = r.status === 'applied' ? r.peek || null : null; }
+    else { p = E.get_ai_action_proposal(m.level, who); if (!p) return null; r = E.submit_action(p.actor ?? who, p.action); }
     if (r && r.status === 'applied') {
       oppMoves++;
       const t = p.action?.type;
@@ -412,14 +419,36 @@ function loopRun(m) {
     return r;
   };
   while (ms() - t0 < budget) {
+    if (FAST) {
+      if (!pk) pk = E.loop_peek_js();
+      if (pk && pk.t === 'Priority' && pk.p === ME && !ENGINE_LOOP.includes(pk.t)) {
+        paidWith.clear(); payN = 0;
+        let skipped = false;
+        while (steps[i]?.t === 'ManaPayment' && steps.length > 1) { if (adv()) { skipped = true; break; } }
+        if (skipped) { stop = 'finished'; break; }
+        if ((pk.lib?.[ME] ?? 1) === 0 && (done > 0 || iter > 0 || m.i > 0)) { stop = 'library'; break; }
+        const step = steps[i], isPass = step.k === 'choose' && step.s[0] === 'passPriority';
+        if (step.k !== 'tapAll') {
+          if (step.d != null && pk.stack > step.d && miss < 40) { miss++; const r = passFast(); if (r && r.status === 'applied') { T('fp-shrink'); continue; } }
+          else if (isPass && step.d > pk.stack) { T('skip-pass@' + step.d); if (adv()) { stop = 'finished'; break; } continue; }
+          else if (isPass && step.t === 'Priority') {
+            if (i === 0) ckNow();
+            const r = passFast();
+            if (r && r.status === 'applied') { T('fp@' + i); if (adv()) { stop = 'finished'; break; } continue; }
+          }
+        }
+      }
+      pk = null;
+    }
     if (next && next.type !== 'GameOver' && typeof next.data?.player === 'number' && next.data.player !== ME) {
       const t1 = ms(); const r = oppAct(next.data.player, next.type === 'Priority'); tick('ai', t1);
       if (responded) { stop = 'opponent'; break; }
-      if (r && r.status === 'applied') { next = r.result?.waiting_for || null; continue; }
+      if (r && r.status === 'applied') { next = r.result?.waiting_for || (pk ? { type: pk.t, data: { player: pk.p } } : null); continue; }
       next = null;
     }
     next = null;
-    const tv = ms(), v = leanRead(), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction; tick('view', tv);
+    const usedFast = FAST && !noFastRead;
+    const tv = ms(), v = leanRead(usedFast), st = v.state.state, wf = st.waiting_for.type, vi = v.viewerInteraction; tick('view', tv);
     if (wf !== 'ManaPayment') {
       paidWith.clear(); payN = 0;
       // the payment finished (perhaps paid differently than recorded): skip its leftover steps
@@ -514,6 +543,7 @@ function loopRun(m) {
     // only pass to let something on the stack resolve — passing on an empty
     // stack would move the game to the next step (straight into combat)
     if (wf === 'Priority' && pass && st.stack.length > 0 && miss++ < 8) { choose(op, pass); continue; }
+    if (usedFast) { noFastRead = true; pk = null; next = null; T('refilter'); continue; }
     stop = 'blocked'; break;
   }
   // A finished loop settles: a round's last recorded step is often a pass, which only
