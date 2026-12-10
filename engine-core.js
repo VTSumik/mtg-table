@@ -366,7 +366,7 @@ function leanRead(fast) {
   Object.assign(players[ME] ||= {}, { mana_pool: r.mana_pool, energy: r.energy });
   return { state: { state: { waiting_for: r.waiting_for, stack: { length: r.stack_len }, players, pending_cast: r.pending_cost ? { cost: r.pending_cost } : null, objects } }, viewerInteraction: r.viewerInteraction, lean: true };
 }
-let LOOPV = 0;
+let LOOPV = 0, LOOPMEMO = {}, LOOPNOMEMO = new Set();
 function loopStats() {
   try { if (typeof E.loop_peek_js === 'function') { const k = E.loop_peek_js(); if (k) return { lib: k.lib }; } const L = leanFns(); const r = L && L.vi(ME); return r ? { lib: r.library_len } : null; } catch { return null; }
 }
@@ -377,12 +377,15 @@ function loopRun(m) {
   const T = x => { if (trace.length < 60) trace.push(x); };
   // every submit of ours notes whose decision comes next (see `next` below)
   let next = null;
-  const prof = { view: 0, sub: 0, ai: 0, pass: 0, views: 0, subs: 0, ais: 0, passs: 0 }, tick = (k, t) => { prof[k] += ms() - t; prof[k + 's']++; };
+  const prof = { view: 0, sub: 0, ai: 0, pass: 0, memo: 0, views: 0, subs: 0, ais: 0, passs: 0, memos: 0 }, tick = (k, t) => { prof[k] += ms() - t; prof[k + 's']++; };
   const FAST = typeof E.loop_pass_js === 'function' && typeof E.loop_peek_js === 'function' && m.fast !== false;
   const SUBL = FAST ? E.submit_interaction_lite_js : E.submit_interaction_js;
   let pk = null, noFastRead = false;
   const took = r => { if (r && r.status === 'applied') { pk = r.peek || null; next = r.result?.waiting_for || (pk ? { type: pk.t, data: { player: pk.p } } : null); } return r; };
   const sub = (op, response) => { const t1 = ms(); const r = SUBL(ME, { interactionId: op.interactionId, response }); tick('sub', t1); return took(r); };
+  const CANMEMO = FAST && typeof E.loop_act_js === 'function' && typeof E.loop_resolve_action_js === 'function' && m.memo !== false;
+  if (m.view === true) { LOOPMEMO = {}; LOOPNOMEMO = new Set(); }
+  const actFast = a => { const t1 = ms(); const r = E.loop_act_js(ME, a); tick('memo', t1); return took(r); };
   const passFast = () => { const t1 = ms(); const r = E.loop_pass_js(ME); tick('pass', t1); return took(r); };
   const choose = (op, c) => sub(op, { type: 'choose', data: { choiceId: c.id } });
   // one recorded step done; true when that was the last round asked for
@@ -421,21 +424,28 @@ function loopRun(m) {
   while (ms() - t0 < budget) {
     if (FAST) {
       if (!pk) pk = E.loop_peek_js();
-      if (pk && pk.t === 'Priority' && pk.p === ME && !ENGINE_LOOP.includes(pk.t)) {
+      if (pk && pk.p === ME && pk.t !== 'ManaPayment' && pk.t !== 'GameOver' && !ENGINE_LOOP.includes(pk.t)) {
         paidWith.clear(); payN = 0;
         let skipped = false;
         while (steps[i]?.t === 'ManaPayment' && steps.length > 1) { if (adv()) { skipped = true; break; } }
         if (skipped) { stop = 'finished'; break; }
         if ((pk.lib?.[ME] ?? 1) === 0 && (done > 0 || iter > 0 || m.i > 0)) { stop = 'library'; break; }
         const step = steps[i], isPass = step.k === 'choose' && step.s[0] === 'passPriority';
-        if (step.k !== 'tapAll') {
-          if (step.d != null && pk.stack > step.d && miss < 40) { miss++; const r = passFast(); if (r && r.status === 'applied') { T('fp-shrink'); continue; } }
+        const deep = pk.t === 'Priority' && step.d != null && pk.stack > step.d;
+        if (pk.t === 'Priority' && step.k !== 'tapAll') {
+          if (deep && miss < 40) { miss++; const r = passFast(); if (r && r.status === 'applied') { T('fp-shrink'); continue; } }
           else if (isPass && step.d > pk.stack) { T('skip-pass@' + step.d); if (adv()) { stop = 'finished'; break; } continue; }
           else if (isPass && step.t === 'Priority') {
             if (i === 0) ckNow();
             const r = passFast();
             if (r && r.status === 'applied') { T('fp@' + i); if (adv()) { stop = 'finished'; break; } continue; }
           }
+        }
+        if (CANMEMO && !deep && !isPass && step.k !== 'tapAll' && pk.t === step.t && LOOPMEMO[i]) {
+          if (i === 0) ckNow();
+          const r = actFast(LOOPMEMO[i]);
+          if (r && r.status === 'applied') { T('memo@' + i); if (adv()) { stop = 'finished'; break; } continue; }
+          delete LOOPMEMO[i]; LOOPNOMEMO.add(i); T('memo-miss@' + i);
         }
       }
       pk = null;
@@ -536,8 +546,13 @@ function loopRun(m) {
       const resp = stepResponse(step, op);
       if (resp) {
         if (i === 0) ckNow();
+        const at = i;
+        let act = null;
+        if (CANMEMO && !LOOPMEMO[at] && !LOOPNOMEMO.has(at) && !step.h && ['choose', 'number', 'select', 'sequence'].includes(step.k) && step.s[0] !== 'passPriority') {
+          try { act = E.loop_resolve_action_js(ME, { interactionId: op.interactionId, response: resp }); } catch { act = null; }
+        }
         const r = sub(op, resp);
-        if (r && r.status === 'applied') { if (adv()) { stop = 'finished'; break; } continue; }
+        if (r && r.status === 'applied') { if (act) LOOPMEMO[at] = act; if (adv()) { stop = 'finished'; break; } continue; }
       }
     }
     // only pass to let something on the stack resolve — passing on an empty
