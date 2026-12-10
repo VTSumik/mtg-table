@@ -145,6 +145,14 @@ function drawPrompt(op,t){
    setStatus(src?esc(src):'Optional effect',`Use it?${src?` · <a href="#" id="ay">always yes</a> · <a href="#" id="an">always no</a>`:''}`);
    b1.className='btn go';b1.textContent='Confirm';b1.onclick=()=>yes&&choose(yes);b2.style.display='';b2.className='btn dec';b2.textContent='Decline';b2.onclick=()=>no&&choose(no);
    const ay=$('ay'),an=$('an');if(ay){ay.onclick=e=>{e.preventDefault();YIELD[src]='true';save();yes&&choose(yes,true)};an.onclick=e=>{e.preventDefault();YIELD[src]='false';save();no&&choose(no,true)}}return}
+  if(t==='CopyRetarget'){const code=c=>surf(c,'action')[0]?.code,keep=cs.find(c=>code(c)==='keepAllCopyTargets'),none=cs.find(c=>surf(c,'value').some(v=>v.role==='target'&&v.value==='none')),pls=cs.filter(c=>surf(c,'player').length),wd=G.waiting_for.data||{},
+    off=cs.filter(c=>{const r=objRef(c)?.reference;return r!=null&&!cardEl(r)&&G.objects?.[r]?.zone!=='Battlefield'}),cn=G.objects?.[wd.copy_id]?.name||'',many=(wd.target_slots||[]).length>1;
+   setStatus(cn?'Copy of '+esc(cn):'Copy',many?`Target ${(wd.current_slot||0)+1} of ${wd.target_slots.length} · click a new one or keep it`:'Click a new target, or keep the same one');
+   if(keep||none){b1.style.display='';b1.className='btn go';b1.textContent=many?'Keep all targets':'Keep target';b1.onclick=()=>choose(keep||none)}else b1.style.display='none';
+   if(many&&none&&keep)pb.append(btn('Keep this one',()=>choose(none)));
+   pls.forEach(c=>pb.append(btn(surf(c,'player')[0].seat===ME?'Target you':'Target opponent',()=>choose(c))));
+   if(off.length)pb.append(btn('Other targets…',()=>openView('Choose a new target','',off.map(c=>({name:refName(c),click:()=>choose(c)})),[],'prompt')));
+   return}
   const cards=cs.filter(c=>objRef(c)&&!cardEl(objRef(c).reference)),btns=cs.filter(c=>!cards.includes(c));
   if(cards.length){setStatus(title,'Choose a card');b1.style.display='none';openView(title,'',cards.map(c=>({name:refName(c),click:()=>choose(c)})),[...btns.map(c=>btn(choiceLabel(c,true),()=>choose(c)))],'prompt');return}
   setStatus(title,btns.some(c=>objRef(c))?'Click a highlighted card':'');b1.style.display='none';btns.filter(c=>!objRef(c)).forEach(c=>pb.append(btn(choiceLabel(c),()=>choose(c))));return}
