@@ -164,3 +164,67 @@ function viewCostMarks(){document.querySelectorAll('#viewRow .vc[data-oid]').for
   if(kn==null||kw==null||kn===kw){if(b)b.remove();return}const host=e.querySelector('.face')||e;if(!b){b=document.createElement('span');b.className='dcost';host.append(b)}b.innerHTML=costPips(now);b.classList.toggle('up',costTotal(now)>costTotal(was))})}
 async function zoneCosts(){try{const m=await eng('costs',{wide:true});if(m&&m.costs){Object.assign(window.HCOST,m.costs);viewCostMarks()}}catch(e){}}
 {const mk2=marks;marks=function(){const r=mk2.apply(this,arguments);try{costMarks()}catch(e){}return r}}
+
+const WARN_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22 20.4H2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.6v5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.15" fill="currentColor"/></svg>';
+function warnOff(){try{return localStorage.getItem('tt.warn')==='0'}catch(e){return false}}
+function warnClose(){const w=$('warn');if(w)w.classList.remove('show')}
+function warnShow(list,goLabel,onGo,onBack){let w=$('warn');if(!w){w=document.createElement('div');w.id='warn';w.innerHTML='<div class="wbox" role="alertdialog" aria-labelledby="warnT"><div class="wic">'+WARN_ICON+'</div><h3 id="warnT"></h3><div class="wls"></div><div class="wbt"></div></div>';document.body.append(w)}
+ w.querySelector('h3').textContent=list.length>1?'Check this first':list[0].t;
+ w.querySelector('.wls').innerHTML=list.map(x=>'<p>'+(list.length>1?'<b>'+esc(x.t)+'.</b> ':'')+esc(x.s)+'</p>').join('');
+ const bt=w.querySelector('.wbt');bt.innerHTML='';
+ bt.append(btn('Go back',()=>{warnClose();try{onBack&&onBack()}catch(e){}},'go'),btn(goLabel,()=>{warnClose();onGo()},'dec'));
+ w.classList.add('show');try{sfx('tap')}catch(e){}}
+function wTrigs(o){return(o.trigger_definitions||[]).map(t=>t.definition||t)}
+function wCounters(o){const c=o.counters;if(!c)return 0;if(Array.isArray(c))return c.reduce((n,x)=>n+(Array.isArray(x)?+x[1]||0:+x.count||0),0);return Object.values(c).reduce((n,x)=>n+(+x||0),0)}
+function wShards(mc){return mc&&mc.type==='Cost'?(mc.shards||[]).map(x=>typeof x==='string'?x:JSON.stringify(x)):[]}
+function wMV(mc){return mc&&mc.type==='Cost'?(mc.generic||0)+wShards(mc).filter(x=>x!=='X').length:0}
+function wScope(def,src,caster){const c=def.valid_target&&def.valid_target.controller;if(c==='Opponent')return src.controller!==caster;if(c==='You')return src.controller===caster;return true}
+function castWarnings(oid){const o=obj(oid),out=[];if(!o)return out;
+ const eff=(window.HCOST&&window.HCOST[oid])||o.mana_cost,sh=wShards(eff),gen=eff&&eff.type==='Cost'?eff.generic||0:0;
+ const hard=gen+sh.filter(x=>x!=='X'&&!/Phyrexian/.test(x)).length,phy=sh.some(x=>/Phyrexian/.test(x)),hasX=sh.includes('X');
+ for(const id of G.battlefield||[]){const b=obj(id);if(!b)continue;
+  for(const d of wTrigs(b)){const ef=d.execute&&d.execute.effect;if(d.mode!=='SpellCast'||!ef||ef.type!=='Counter'||(ef.target&&ef.target.type)!=='TriggeringSource'||!wScope(d,b,ME))continue;
+   const whose=b.controller===ME?'Your ':"Opponent's ";
+   if(d.condition&&d.condition.type==='ManaSpentCondition'&&/no mana/i.test(d.condition.text||'')&&!d.valid_card){
+    if(hard>0)continue;
+    out.push({t:b.name+' will counter this',s:whose+b.name+' counters any spell cast without spending mana. '+o.name+(hasX?' is safe only if you pay mana for X.':phy?' is safe only if you pay mana instead of life.':' costs no mana right now.')})}
+   else if(!d.condition&&d.valid_card&&Array.isArray(d.valid_card.properties)&&d.valid_card.properties.length===1&&d.valid_card.properties[0].type==='Cmc'&&d.valid_card.properties[0].comparator==='EQ'&&/CountersOn/.test(JSON.stringify(d.valid_card.properties[0].value))&&(d.valid_card.type_filters||[]).every(f=>f==='Card')){
+    const n=wCounters(b),mv=wMV(o.base_mana_cost||o.mana_cost);if(hasX||mv!==n)continue;
+    out.push({t:b.name+' will counter this',s:whose+b.name+' has '+n+' counter'+(n===1?'':'s')+' and counters every spell with mana value '+n+'. '+o.name+' has mana value '+mv+'.'})}}}
+ try{autoTargetWarnings(o,out)}catch(e){}
+ return out}
+function wardText(k){const w=k.Ward||{};if(w.type==='Mana')return'pay {'+(costStr(w.data)||'0').split('').join('}{')+'}';if(w.type==='PayLife')return'pay '+w.data+' life';return'pay its ward cost'}
+function wCounterer(src){return!!src&&(src.abilities||[]).some(a=>a&&a.effect&&a.effect.type==='Counter')}
+function wFilterHit(f,src,t){if(!f)return false;if(f.type==='SelfRef')return src.id===t.id;if(f.type!=='Typed')return false;
+ if(f.controller==='You'&&src.controller!==t.controller)return false;if(f.controller==='Opponent'&&src.controller===t.controller)return false;
+ const core=(t.card_types&&t.card_types.core_types)||[];for(const x of f.type_filters||[]){if(x==='Card'||x==='Permanent')continue;if(typeof x==='string'){if(!core.includes(x))return false}else if(x&&typeof x.Non==='string'){if(core.includes(x.Non))return false}else return false}
+ for(const pr of f.properties||[]){if(pr.type==='HasColor'){if(!(t.color||[]).includes(pr.color))return false}else return false}
+ return true}
+function wUncounterable(t){for(const s of t.static_definitions||[])if(s.mode==='CantBeCountered'&&s.affected&&s.affected.type==='SelfRef')return t.name;
+ for(const id of G.battlefield||[]){const b=obj(id);if(!b)continue;for(const s of b.static_definitions||[])if(s.mode==='CantBeCountered'&&s.affected&&s.affected.type!=='SelfRef'&&wFilterHit(s.affected,b,t))return b.name}
+ return null}
+function wSrc(wd){const pc=(wd&&wd.pending_cast)||G.pending_cast||{};for(const id of [wd&&wd.source_id,pc.object_id,pc.source_id,pc.id])if(id!=null&&obj(id))return obj(id);return null}
+function wOne(t,src,auto,out){const cn=wCounterer(src),sn=src?src.name:'this',only=auto?' It is the only legal target, so it is picked for you.':'';
+ if(cn&&t.zone==='Stack'){const why=wUncounterable(t);
+  if(why)out.push({t:t.name+" can't be countered",s:(why===t.name?sn+' would do nothing to it.':why+' stops it from being countered, so '+sn+' would do nothing to it.')+only});
+  else if(t.controller===ME)out.push({t:'That is your own spell',s:sn+' would counter your '+t.name+'.'+only})}
+ if(t.zone==='Battlefield'&&t.controller!==ME){const k=(t.keywords||[]).find(k=>k&&typeof k==='object'&&k.Ward);
+  if(k)out.push({t:t.name+' has ward',s:'After you target it you must '+wardText(k)+', or '+sn+' is countered.'+only})}}
+function targetWarnings(ch,wd){const out=[],src=wSrc(wd),seen=new Set();
+ for(const c of ch||[]){const r=c&&objRef(c),t=r&&obj(+r.reference);if(!t||seen.has(t.id))continue;seen.add(t.id);wOne(t,src,false,out)}
+ return out}
+function autoTargetWarnings(o,out){const ab=(o.abilities||[])[0],ef=ab&&ab.effect,tg=ef&&ef.target;if(!tg)return;
+ const parts=tg.type==='And'?(tg.filters||[]):[tg],typed=parts.filter(f=>f.type==='Typed');
+ if(ef.type==='Counter'&&parts.some(f=>f.type==='StackSpell')){
+  const L=(G.stack||[]).filter(it=>it.kind&&it.kind.type==='Spell').map(it=>obj(it.id)).filter(t=>t&&t.id!==o.id&&typed.every(f=>wFilterHit(f,o,t)));
+  if(L.length===1)wOne(L[0],o,true,out);
+  else if(L.length>1&&L.every(t=>wUncounterable(t)))out.push({t:"Nothing here can be countered",s:'Every spell '+o.name+' could target is protected from being countered.'})}
+ else if(ef.type!=='Counter'&&tg.type==='Typed'&&(tg.type_filters||[]).length){
+  const hid=t=>t.controller!==ME&&(t.keywords||[]).some(k=>k==='Hexproof'||k==='Shroud')||(t.keywords||[]).includes('Shroud');
+  const L=(G.battlefield||[]).map(id=>obj(id)).filter(t=>t&&wFilterHit(tg,o,t)&&!hid(t));
+  if(L.length===1)wOne(L[0],o,true,out)}}
+function targetWarn(ch,wd,onGo,onBack){if(warnOff()||LOOP)return false;let l=[];try{l=targetWarnings(ch,wd)}catch(e){}if(!l.length)return false;warnShow(l,'Target anyway',onGo,onBack);return true}
+{const ch0=choose;choose=function(c,auto,sure){
+ if(!auto&&!choose.ok&&!warnOff()&&!LOOP){let l=[];try{if(surf(c,'action')[0]?.code==='castSpell'){const r=objRef(c);if(r)l=castWarnings(+r.reference)}}catch(e){}
+  if(l.length){$('menu').style.display='none';warnShow(l,'Cast anyway',()=>{choose.ok=1;try{ch0(c,false,true)}finally{choose.ok=0}},()=>refresh());return}}
+ return ch0(c,auto,sure)}}

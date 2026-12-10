@@ -209,7 +209,7 @@ function drawPick(title,spec,cands,all){
   if(c){TQ=q.q.length||q.left>1?{...q,left:q.left-1,sent:curSlot,t:performance.now()}:{src:q.src,left:0,q:[],sent:curSlot,t:performance.now()};setTimeout(()=>submit({type:'sequence',data:{choiceIds:[c.id]}}),0);return}
   if(nx==null&&min===0){TQ={src:q.src,left:0,q:[],sent:curSlot,t:performance.now()};setTimeout(()=>submit({type:'sequence',data:{choiceIds:[]}}),0);return}}}
  if(group>1)max=group;
- const doConf=()=>{const ch=picked.map(id=>cands.find(c=>c.id===id));AIMKEEP=/Target/.test(wf.type);
+ const doConf=()=>{const ch=picked.map(id=>cands.find(c=>c.id===id));if(/Target/.test(wf.type)&&!doConf.ok&&typeof targetWarn==='function'&&targetWarn(ch,wd,()=>{doConf.ok=1;doConf()},()=>{picked=[];pkSync()}))return;AIMKEEP=/Target/.test(wf.type);
   if(group>1&&ch.length){TQ={src:wd.source_id,q:ch.slice(1).map(c=>objRef(c)?.reference),left:group-1,sent:curSlot,t:performance.now()};return submit({type:'sequence',data:{choiceIds:[ch[0].id]}})}
   submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})};
  PK={seq,min,max,cands,conf:null};if(pre)picked=pre.slice(0,max);const moreB=cands!==allC?[btn('Show all '+allC.length,()=>{closeUI();drawPick(title,spec,allC,true)})]:[];
