@@ -73,7 +73,7 @@ export async function bootEngine(progress = () => {}) {
 
   // The card database is ~30 MB of JSON; keep it in the browser's Cache API
   // (keyed by engine build) so later visits skip the download.
-  const key = new URL('engine/card-data.json?v=' + ver.phase_sha, base).href;
+  const key = new URL('engine/card-data.json?v=' + ver.phase_sha + (ver.built ? '-' + String(ver.built).replace(/[^0-9]/g, '') : ''), base).href;
   let cache = null, res = null;
   try { cache = await caches.open('tt-engine'); res = await cache.match(key); } catch {}
   const fromCache = !!res;
@@ -770,6 +770,13 @@ export function handle(m) {
 
       case 'propose': {
         const t = ms();
+        if (m.quick !== false) {
+          try {
+            const L = leanFns(), r = L && L.vi(m.player), vi = r && r.viewerInteraction;
+            if (vi && r.waiting_for?.type === 'Priority' && vi.canSubmit && vi.autoPassRecommended === true && (vi.authorizedSubmitters || []).includes(m.player))
+              return { p: { action: { type: 'PassPriority' }, actor: m.player }, thinkMs: ms() - t, quick: true };
+          } catch {}
+        }
         const p = E.get_ai_action_proposal(m.level, m.player);
         return { p: p ? { action: p.action, actor: p.actor } : null, thinkMs: ms() - t };
       }
