@@ -4,9 +4,9 @@ const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:fa
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import(new URL('../engine-core.js?v=21',document.baseURI).href);const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import(new URL('../engine-core.js?v=22',document.baseURI).href);const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('../engine-worker.js?v=21',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('../engine-worker.js?v=22',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};
@@ -57,7 +57,7 @@ function refresh0(){
   if(LOOP){timer=setTimeout(runLoop,20);return}
   if(op&&t==='ChooseManaColor'&&G.pending_cast){const R=op.response,ex=R.type==='exactChoices',c=pickManaColour(ex?R.data.choices:R.data.candidates||[]);
    if(c){const T=R.data?.spec?.type;timer=setTimeout(()=>ex?choose(c,true):submit(T==='manaGroups'?{type:'manaGroups',data:{choiceIds:[c.id],count:1}}:{type:T,data:{choiceIds:[c.id]}}),0);return}}
-  if(op&&t==='ManaSourceSelection'&&op.response.type==='exactChoices'){const ms=op.response.data.choices.filter(c=>surf(c,'action')[0]?.code==='activateManaSource');if(ms.length&&new Set(ms.map(c=>objRef(c)?.name)).size===1){timer=setTimeout(()=>choose(ms[0],true),0);return}}
+  if(op&&t==='ManaSourceSelection'&&op.response.type==='exactChoices'&&!(G.waiting_for.data?.options||[]).some(o=>o&&o.penalty)){const ms=op.response.data.choices.filter(c=>surf(c,'action')[0]?.code==='activateManaSource');if(ms.length&&new Set(ms.map(c=>objRef(c)?.name)).size===1){timer=setTimeout(()=>choose(ms[0],true),0);return}}
   if(op&&t==='OrderTriggers'&&op.response.type==='schema'){const ids=trigOrder(op.response.data.candidates);if(ids){timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:ids}}),0);return}}
   if(op&&t==='OptionalEffectChoice'){const k=ctxName(),costs=/\bpay\b|\bsacrifice\b|\bdiscard\b/i.test(G.waiting_for.data?.description||''),a=k&&YIELD[k]&&!(costs&&YIELD[k]==='true')&&YIELD[k];if(a){const c=op.response.data.choices.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value===a));if(c){toast(k+': answered '+(a==='true'?'yes':'no')+' from your saved answer');timer=setTimeout(()=>choose(c,true),40);return}}}
   if(op&&t==='ManaPayment'&&PAYHOLD!==VER&&G.pending_cast?.payment_mode?.type!=='Manual'){timer=setTimeout(autoPay,0);return}
