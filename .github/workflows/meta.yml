@@ -33,7 +33,7 @@ jobs:
         run: node tools/build_cedh_lists.mjs
       - name: Save if anything changed
         run: |
-          git config user.name "meta-bot"
+          git config user.name "Sumiku"
           git config user.email "211187524+VTSumik@users.noreply.github.com"
           git rm -q --ignore-unmatch data/meta.json
           git add data/meta-summary.json data/cedh
