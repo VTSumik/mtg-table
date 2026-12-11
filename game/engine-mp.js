@@ -4,9 +4,9 @@ const ENG={w:null,mode:null,seq:0,pend:new Map(),core:null,ready:false,failed:fa
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import(new URL('../engine-core.js?v=20',document.baseURI).href);const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import(new URL('../engine-core.js?v=21',document.baseURI).href);const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('../engine-worker.js?v=20',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('../engine-worker.js?v=21',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};
@@ -134,7 +134,7 @@ function refresh0(){
    if(sp.type==='sequence'&&cs.length===1&&sp.data.min>=1){timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:[cs[0].id]}}),0);return}}
   if(op&&op.response.type==='exactChoices'&&t!=='Priority'&&op.response.data.choices.length===1){timer=setTimeout(()=>choose(op.response.data.choices[0],true),0);return}
   if(PASS&&PASS.turn===G.turn_number&&!(PASS.until!=null&&PASS.until<=4)&&t==='DeclareAttackers'&&G.active_player===ME&&op?.response?.data?.spec?.type==='relations'){timer=setTimeout(()=>submit({type:'relations',data:{relations:[]}}),0);return}
-  if(pc){
+  if(pc&&t!=='ManaPayment'){
    if(PASS){if(G.turn_number!==PASS.turn||(PASS.until!=null&&phaseIx(G.phase)>=PASS.until))PASS=null;else if(PASS.mode==='soft'&&G.stack.length&&G.stack.at(-1).controller!==ME&&myPlays()){PASS=null;flash('Opponent acted, so passing stopped')}
     else{hudWait();timer=setTimeout(()=>{snap();if(isMine()&&passChoice())choose(passChoice(),true);else refresh()},60);return}}
    if(RA){const top=G.stack.at(-1),fresh=top&&top.controller!==ME&&!RA.ids.has(top.id);if(top&&!(fresh&&myPlays())){RA.ids.add(top.id);hudWait();timer=setTimeout(()=>{snap();const p=passChoice();if(isMine()&&p)choose(p,true);else refresh()},30+90*SPEED);return}if(fresh)flash('Opponent responded, so resolving stopped');RA=false}
