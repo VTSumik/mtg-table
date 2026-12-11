@@ -6,7 +6,7 @@
 // Messages out: {type:'progress', ...}    while booting
 //               {type:'ready', cards, fromCache, ver} / {type:'fail', msg}
 //               {type:'reply', id, ...result}
-import { bootEngine, handle } from './engine-core.js?v=21';
+import { bootEngine, handle } from './engine-core.js?v=22';
 
 let booted = null;
 

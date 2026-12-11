@@ -207,7 +207,9 @@ function paySources(st, cs, mode, used) {
       if (!ab || !ab.is_mana_ability) continue;
       const costJ = JSON.stringify(ab.cost || {});
       if (/"Mana"|"mana_cost"|"ManaCost"/.test(costJ)) continue;          // filters cost mana; skip
-      sac = /Sacrifice/.test(costJ); pain = PAINFUL.test(ab.description || '');
+      const parts = ab.cost ? (ab.cost.type === 'Composite' ? ab.cost.costs || [] : [ab.cost]) : [];
+      if (parts.some(x => !(x.type === 'Tap' || x.type === 'Untap' || x.type === 'PayLife' || (x.type === 'Sacrifice' && x.target && x.target.type === 'SelfRef')))) continue;
+      sac = /Sacrifice/.test(costJ); pain = PAINFUL.test(ab.description || '') || parts.some(x => x.type === 'PayLife');
       const pr = ab.effect?.produced || {};
       if (pr.type === 'Fixed' && Array.isArray(pr.colors) && pr.colors.length) { colours = [...new Set(pr.colors)]; amount = pr.colors.length; }
       else colours = [...FIVE, 'Colorless'];                               // any colour / unknown: let the engine pick
