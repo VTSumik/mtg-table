@@ -135,12 +135,12 @@
     var MOB = !!(window.matchMedia && matchMedia('(max-width:700px), (pointer:coarse)').matches);
     var MOOD = { deep: [.32, .12, .78], mid: [.62, .38, 1], skyT: [.03, .015, .07], skyB: [.085, .035, .17], edge: [.12, .04, .22] };
     var g = null, U = {}, GS = 1, GD = 1, mainProg = null, mainBuf = null, mainLoc = 0, IK = null;
-    try { g = glc.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' }); } catch (x) { g = null; }
+    try { g = glc.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' }); } catch (x) { g = null; }
     if (g) {
       var VS = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }';
       var FS = [
         'precision highp float;',
-        'uniform vec2 res, ctr, off, par, tipP; uniform float rad, t, glow, dpr, flash, arcA, arcSpan, arcCut, prog, inkA, tipOn; uniform sampler2D inkT;',
+        'uniform vec2 res, ctr, off, par, tipP; uniform float rad, t, glow, dpr, flash, arcA, arcSpan, arcCut, prog, inkA, tipOn, beam, beamA, split, lens; uniform sampler2D inkT;',
         'uniform vec3 deep, mid, skyT, skyB, edge;',
         'float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }',
         'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.);',
@@ -155,11 +155,15 @@
         '  return exp(-d * d / (sz * sz * .9)) * (.35 + .65 * h(id + 2.2)) * tw;',
         '}',
         'void main(){',
-        '  vec2 q = (gl_FragCoord.xy - ctr) / rad;',
+        '  vec2 fc = gl_FragCoord.xy; float gy = fc.y - ctr.y, dxl = (fc.x - ctr.x) / res.x;',
+        '  float sh = split * res.y * mix(.62, .9, lens) * mix(1., .52 + .78 * exp(-dxl * dxl * 5.5), lens), al = 1.;',
+        '  if (split > 0.) { al = smoothstep(0., 1., (abs(gy) - sh) / (rad * mix(.02, .16, lens) + 1.)); if (al <= 0.) { gl_FragColor = vec4(0.); return; } }',
+        '  fc.y -= sign(gy) * sh;',
+        '  vec2 q = (fc - ctr) / rad;',
         '  float r = length(q); vec2 dir = q / max(r, 1e-4);',
         '  float body = smoothstep(1.003, .995, r);',
         '  vec2 sp = (q * rad) / dpr - par * 30.;',
-        '  float yv = gl_FragCoord.y / res.y;',
+        '  float yv = fc.y / res.y;',
         '  vec3 sky = mix(skyB, skyT, smoothstep(0., 1., yv));',
         '  sky += edge * pow(1. - yv, 3.) * .55;',
         '  float neb = fb(sp / 260. + vec2(t * .006, -t * .004)), neb2 = fb(sp / 140. + 4.3 - t * .005);',
@@ -199,15 +203,16 @@
         '  float halo = exp(-max(r - 1., 0.) * 3.2) * .22 * glow * (1. - body);',
         '  L += (halo + rays) * mix(.45, 1., clamp(prog, 0., 1.)) + flash * 2.2 * exp(-abs(r - 1.) * 6.);',
         '  if (prog < .999 && prog > .004) { float pa = prog * 6.28318; L += .02 * glow / (length(q - vec2(sin(pa), cos(pa))) + .012); }',
-        '  float ik = texture2D(inkT, gl_FragCoord.xy / res).r; L += ik * ik * 4.5 * inkA;',
-        '  L += tipOn * .02 / (length(gl_FragCoord.xy - tipP) / rad + .007);',
+        '  float ik = texture2D(inkT, fc / res).r; L += ik * ik * 4.5 * inkA;',
+        '  L += tipOn * .02 / (length(fc - tipP) / rad + .007);',
+        '  if (beam > 0.) { float bx = abs(fc.x - ctr.x) / res.x, bm = 1. - smoothstep(beam * .56, beam * .56 + .04, bx); L += beamA * bm * (.011 / (abs(fc.y - ctr.y) / rad + .0035)) * (1. - body * .65); }',
         '  vec3 light = deep * L * .9 + mid * L * L * .35 + vec3(1., .92, 1.) * pow(L, 3.) * .06;',
         '  light = 1. - exp(-light * 1.15);',
         '  vec3 face = vec3(.012, .008, .025) + vec3(.06, .04, .12) * body * (.03 + .05 * fb(q * 3. + 11.));',
         '  vec3 col = mix(sky, face, body) + light;',
-        '  vec2 dp = gl_FragCoord.xy + vec2(fract(t * 7.3) * 37., fract(t * 3.1) * 53.);',
+        '  vec2 dp = fc + vec2(fract(t * 7.3) * 37., fract(t * 3.1) * 53.);',
         '  col += (fract(52.9829189 * fract(dot(dp, vec2(.06711056, .00583715)))) - .5) / 128.;',
-        '  gl_FragColor = vec4(col, 1.);',
+        '  gl_FragColor = vec4(col * al, al);',
         '}'].join('\n');
       var prog = g.createProgram(), okGL = true;
       [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]].forEach(function (a) {
@@ -221,7 +226,7 @@
         g.useProgram(prog); mainProg = prog; mainBuf = g.createBuffer();
         g.bindBuffer(g.ARRAY_BUFFER, mainBuf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
         var loc = g.getAttribLocation(prog, 'p'); mainLoc = loc; g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
-        ['res', 'ctr', 'off', 'par', 'tipP', 'rad', 't', 'glow', 'dpr', 'flash', 'arcA', 'arcSpan', 'arcCut', 'prog', 'inkA', 'tipOn', 'inkT', 'deep', 'mid', 'skyT', 'skyB', 'edge'].forEach(function (k) { U[k] = g.getUniformLocation(prog, k); });
+        ['res', 'ctr', 'off', 'par', 'tipP', 'rad', 't', 'glow', 'dpr', 'flash', 'arcA', 'arcSpan', 'arcCut', 'prog', 'inkA', 'tipOn', 'beam', 'beamA', 'split', 'lens', 'inkT', 'deep', 'mid', 'skyT', 'skyB', 'edge'].forEach(function (k) { U[k] = g.getUniformLocation(prog, k); });
         ['deep', 'mid', 'skyT', 'skyB', 'edge'].forEach(function (k) { g.uniform3fv(U[k], MOOD[k]); });
       }
     }
@@ -308,9 +313,9 @@
       g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
       g.bindFramebuffer(g.FRAMEBUFFER, null);
     }
-    function inkSeg(x0, y0, x1, y1) {
+    function inkSeg(x0, y0, x1, y1, rr) {
       if (!IK || !IK.w) return;
-      var ax = x0 * GD, ay = (H - y0) * GD, bx2 = x1 * GD, by2 = (H - y1) * GD, rad = mR * GD, m = rad * .37 + 2;
+      var ax = x0 * GD, ay = (H - y0) * GD, bx2 = x1 * GD, by2 = (H - y1) * GD, rad = (rr || mR) * GD, m = rad * .37 + 2;
       var l = (Math.min(ax, bx2) - m) / IK.w * 2 - 1, rr = (Math.max(ax, bx2) + m) / IK.w * 2 - 1, b = (Math.min(ay, by2) - m) / IK.h * 2 - 1, tt = (Math.max(ay, by2) + m) / IK.h * 2 - 1, q = IK.q;
       q[0] = l; q[1] = b; q[2] = rr; q[3] = b; q[4] = l; q[5] = tt; q[6] = l; q[7] = tt; q[8] = rr; q[9] = b; q[10] = rr; q[11] = tt;
       g.bindFramebuffer(g.FRAMEBUFFER, IK.fb); g.viewport(0, 0, IK.w, IK.h);
@@ -339,8 +344,10 @@
         if (p.length === 2) inkSeg(p[0], p[1], p[0], p[1]);
         for (var k = 2; k < p.length; k += 2) inkSeg(p[k - 2], p[k - 1], p[k], p[k + 1]);
       }
+      if (TR.on) trInk();
     }
-    function setGS(v) { v = Math.max(.6, Math.min(1, v)); if (Math.abs(v - GS) < .02) return; GS = v; sizeGL(); }
+    var GCAP = 1;
+    function setGS(v) { v = Math.max(.5, Math.min(GCAP, v)); if (Math.abs(v - GS) < .02) return; GS = v; sizeGL(); }
     var ND = MOB ? 200 : 340, dust = [];
     function newDust(any) { return { a: Math.random() * 6.283, rr: 1.22 + Math.pow(Math.random(), 1.8) * 1.1, sp: .05 + Math.random() * .12, y: (Math.random() - .5) * .08, s: Math.pow(Math.random(), 1.6) * 1.5 + .35, tw: Math.random() * 6.28, tf: .8 + Math.random() * 2.2, life: any ? Math.random() : 0, hue: Math.random() }; }
     if (g) for (var di = 0; di < ND; di++) dust.push(newDust(true));
@@ -381,7 +388,13 @@
     function measure() {
       var r = moon.getBoundingClientRect();
       mcx = r.left + r.width / 2; mcy = r.top + r.height / 2; mR = Math.max(1, r.width * .35);
+      if (MO) {
+        if (!MOS) MOS = { x: mcx, y: mcy, r: mR };
+        MOS.x += (MO.x - MOS.x) * .085; MOS.y += (MO.y - MOS.y) * .085; MOS.r += (MO.r - MOS.r) * .085;
+        mcx = MOS.x; mcy = MOS.y; mR = Math.max(1, MOS.r);
+      } else MOS = null;
     }
+    var MO = null, MOS = null;
 
     var cut = 0, arcKey = '', ldx = Math.cos(restAng), ldy = Math.sin(restAng), arcStart = { x: 0, y: 0 }, glArc = { a: 0, span: 0, x: 0, y: 0 };
     function drawArc() {
@@ -391,7 +404,7 @@
       if (d > 1.9) { ox *= 1.9 / d; oy *= 1.9 / d; d = 1.9; }
       var phi = Math.acos(d / 2), aM = Math.atan2(-oy, -ox), a0 = aM - phi, len = 2 * phi * (1 - cut);
       arcStart.x = ox + Math.cos(a0 + len); arcStart.y = oy + Math.sin(a0 + len);
-      glArc.a = -a0; glArc.span = -2 * phi;
+      if (TR && TR.on && TR.flip) { glArc.a = -(a0 + 2 * phi); glArc.span = 2 * phi; } else { glArc.a = -a0; glArc.span = -2 * phi; }
       if (cut > .0005) { glArc.x = ox; glArc.y = -oy; } else { glArc.x = off.x; glArc.y = -off.y; }
       if (g) return;
       var key = ox.toFixed(3) + ',' + oy.toFixed(3) + ',' + cut.toFixed(3);
@@ -453,10 +466,11 @@
       g.uniform1f(U.rad, mR * GD); g.uniform1f(U.dpr, GD);
       g.uniform2f(U.off, glArc.x, glArc.y); g.uniform2f(U.par, ex * .5, -ey * .5);
       g.uniform1f(U.t, t);
-      g.uniform1f(U.glow, (.25 + .75 * glowV) * (1 + fling * .25) * (1 - .3 * cut));
+      g.uniform1f(U.glow, (.25 + .75 * glowV) * (1 + fling * .25) * (1 - .3 * cut) * (AMB ? 1.75 : 1));
       g.uniform1f(U.flash, flash);
       g.uniform1f(U.arcA, glArc.a); g.uniform1f(U.arcSpan, glArc.span); g.uniform1f(U.arcCut, cut > .0005 ? cut : 0);
       g.uniform1f(U.prog, shown / 100);
+      g.uniform1f(U.beam, EX.beam); g.uniform1f(U.beamA, EX.beamA); g.uniform1f(U.split, EX.split); g.uniform1f(U.lens, EX.lens);
       g.drawArrays(g.TRIANGLES, 0, 3);
     }
     function drawSky(t, dt) {
@@ -483,9 +497,283 @@
         ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
       }
     }
+    var EX = { on: false, open: false, t0: 0, beam: 0, beamA: 0, split: 0, snd: false, lens: 1 }, EXK = 1.32;
+    function exStep(now) {
+      var e = (now - EX.t0) / 1000 / EXK, ez = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+      EX.beam = ez((e - .1) / .42); EX.beamA = 1 - ez((e - 1.02) / .34);
+      var sp = ez((e - .6) / .74); EX.split = sp * sp;
+      if (e > .58 && !EX.open) { EX.open = true; intro.classList.add('bfx-open'); }
+      if (e > 1.36) {
+        EX.on = false;
+        intro.classList.remove('show');
+        setTimeout(function () { EX.open = false; EX.beam = EX.beamA = EX.split = 0; intro.classList.remove('bfx-leave', 'bfx-open'); }, 700);
+        setTimeout(function () { document.documentElement.classList.remove('entering'); }, 2200);
+      }
+    }
+    var TR = { on: false, segs: [], si: 0, st: 0, wait: 0, rad: 0, fade: 0, fa: 1, cut: 0, home: false, back: .5, cb: null, hcb: null, scb: null, gone: false, flip: false };
+    var ARCOFF = false, ARCV = null;
+    function arcG(fl) {
+      var d = Math.hypot(off.x, off.y), ox = off.x, oy = off.y;
+      if (d < .14) { ox = ldx * .14; oy = ldy * .14; d = .14; }
+      if (d > 1.9) { ox *= 1.9 / d; oy *= 1.9 / d; d = 1.9; }
+      var phi = Math.acos(d / 2), a0 = Math.atan2(-oy, -ox) - phi, a = fl ? a0 + 2 * phi : a0, sg = fl ? -1 : 1;
+      return { x: mcx + (ox + Math.cos(a)) * mR, y: mcy + (oy + Math.sin(a)) * mR, tx: sg * Math.sin(a), ty: -sg * Math.cos(a), len: 2 * phi * mR };
+    }
+    function trPick(x, y, inward) {
+      var best = false, bv = -9;
+      for (var k = 0; k < 2; k++) { var G = arcG(!!k), dx = x - G.x, dy = y - G.y, l = Math.hypot(dx, dy) || 1, v = (dx * G.tx + dy * G.ty) / l; if (v > bv) { bv = v; best = !!k; } }
+      return best;
+    }
+    function trCum(sg) {
+      var p = sg.pts, n = p.length / 2, c = sg.cum || (sg.cum = []), L = 0; c.length = n; c[0] = 0;
+      for (var i = 1; i < n; i++) { L += Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]); c[i] = L; }
+      sg.len = L;
+    }
+    function trBez(sg, x0, y0, ux, uy, x1, y1, vx, vy) {
+      var d = Math.hypot(x1 - x0, y1 - y0), k = Math.max(d * .42, 1), N = 36, p = sg.pts || (sg.pts = []);
+      var c1x = x0 + ux * k, c1y = y0 + uy * k, c2x = x1 - vx * k, c2y = y1 - vy * k; p.length = (N + 1) * 2;
+      for (var i = 0; i <= N; i++) { var t = i / N, m = 1 - t, a = m * m * m, b = 3 * m * m * t, c = 3 * m * t * t, e = t * t * t; p[i * 2] = a * x0 + b * c1x + c * c2x + e * x1; p[i * 2 + 1] = a * y0 + b * c1y + c * c2y + e * y1; }
+      trCum(sg);
+    }
+    function trDir(p, end) {
+      var n = p.length / 2, i = end ? n - 1 : 0, j, dx = 0, dy = 0, l = 0;
+      for (j = 1; j < n && l < .5; j++) { var q = end ? i - j : i + j; dx = end ? p[i * 2] - p[q * 2] : p[q * 2] - p[i * 2]; dy = end ? p[i * 2 + 1] - p[q * 2 + 1] : p[q * 2 + 1] - p[i * 2 + 1]; l = Math.hypot(dx, dy); }
+      return l > 1e-6 ? [dx / l, dy / l] : [1, 0];
+    }
+    function trAt(sg, d) {
+      var c = sg.cum, p = sg.pts, n = c.length, lo = 0, hi = n - 1;
+      if (d <= 0) return [p[0], p[1], 0];
+      if (d >= sg.len) return [p[n * 2 - 2], p[n * 2 - 1], n - 1];
+      while (hi - lo > 1) { var m = (lo + hi) >> 1; if (c[m] <= d) lo = m; else hi = m; }
+      var f = (d - c[lo]) / Math.max(1e-6, c[hi] - c[lo]);
+      return [p[lo * 2] + (p[hi * 2] - p[lo * 2]) * f, p[lo * 2 + 1] + (p[hi * 2 + 1] - p[lo * 2 + 1]) * f, lo];
+    }
+    function trSpan(sg, d0, d1) {
+      if (d1 - d0 < .01) return;
+      var p = sg.pts, A = trAt(sg, d0), B = trAt(sg, d1), x = A[0], y = A[1], sx = x, sy = y, dx = 0, dy = 0, has = false;
+      function put(nx, ny) {
+        var ex = nx - x, ey = ny - y, l = Math.hypot(ex, ey);
+        if (l < .01) return;
+        ex /= l; ey /= l;
+        if (has && Math.abs(ex * dy - ey * dx) > .002) { inkSeg(sx, sy, x, y, TR.rad); sx = x; sy = y; }
+        dx = ex; dy = ey; has = true; x = nx; y = ny;
+      }
+      for (var i = A[2] + 1; i <= B[2]; i++) put(p[i * 2], p[i * 2 + 1]);
+      put(B[0], B[1]);
+      if (has) inkSeg(sx, sy, x, y, TR.rad);
+    }
+    function trEase(sg, t) { return sg.ease === 1 ? t * t : sg.ease === 2 ? 1 - (1 - t) * (1 - t) : t; }
+    function trInk() {
+      if (!IK || !IK.w) return;
+      inkClear();
+      var S = TR.segs, i, sg, G = arcG(TR.flip), hd = 0, off0 = 0;
+      for (i = 0; i < S.length; i++) {
+        sg = S[i];
+        if (i < TR.si) { if (sg.draw) trSpan(sg, 0, sg.len); off0 += sg.len; }
+        else if (i === TR.si) { hd = sg.len * trEase(sg, TR.st); if (sg.draw) trSpan(sg, 0, hd); }
+      }
+      if (TR.home || TR.si >= S.length) return;
+      var tail = off0 + hd - G.len, acc = 0;
+      for (i = 0; i <= TR.si; i++) {
+        sg = S[i];
+        var e1 = i === TR.si ? hd : sg.len;
+        if (!sg.draw && !sg.circ && acc + e1 > tail) trSpan(sg, Math.max(0, tail - acc), e1);
+        acc += sg.len;
+      }
+    }
+    function trStep(dt) {
+      if (TR.fade > 0) {
+        TR.fa -= dt / TR.fade; inkAlpha = Math.max(0, TR.fa);
+        if (TR.fa <= 0) { TR.on = false; TR.fade = 0; TR.segs = []; strokes = []; inkClear(); inkAlpha = 1; tipA = 0; ARCOFF = TR.gone; cut = TR.gone ? 1 : TR.home ? 0 : cut; inkDirty = true; return; }
+      } else inkAlpha = 1;
+      var G = arcG(TR.flip), S = TR.segs;
+      if (TR.wait > 0) { TR.wait -= dt; TR.cut = 0; tip.x = G.x; tip.y = G.y; tipA += (1.2 - tipA) * Math.min(1, dt * 6); inkDirty = true; if (TR.wait <= 0 && TR.scb) { try { TR.scb(); } catch (x) {} } return; }
+      if (TR.home) { tipA += (0 - tipA) * Math.min(1, dt * 10); if (TR.fade > 0) inkDirty = true; return; }
+      var sg = S[TR.si], f, d;
+      if (TR.si === 0) { f = S[1]; d = trDir(f.pts, false); trBez(sg, G.x, G.y, G.tx, G.ty, f.pts[0], f.pts[1], d[0], d[1]); }
+      if (sg.ret) { f = S[TR.si - 1]; d = trDir(f.pts, true); var n = f.pts.length; if (!sg.pk) { sg.pk = 1; TR.flip = trPick(f.pts[n - 2], f.pts[n - 1]); G = arcG(TR.flip); } trBez(sg, f.pts[n - 2], f.pts[n - 1], d[0], d[1], G.x, G.y, -G.tx, -G.ty); }
+      if (sg.circ) sg.len = G.len;
+      TR.st += dt / sg.dur;
+      while (TR.st >= 1 && TR.si < S.length) {
+        var done = S[TR.si];
+        TR.si++; TR.st = TR.si < S.length ? (TR.st - 1) * done.dur / S[TR.si].dur : 1;
+        if (done.draw && TR.cb) { try { TR.cb(done.pi); } catch (x) {} }
+        if (TR.si >= S.length) break;
+        sg = S[TR.si];
+        if (sg.ret) { f = S[TR.si - 1]; d = trDir(f.pts, true); var n2 = f.pts.length; if (!sg.pk) { sg.pk = 1; TR.flip = trPick(f.pts[n2 - 2], f.pts[n2 - 1]); G = arcG(TR.flip); } trBez(sg, f.pts[n2 - 2], f.pts[n2 - 1], d[0], d[1], G.x, G.y, -G.tx, -G.ty); }
+        if (sg.circ) sg.len = G.len;
+      }
+      if (TR.si >= S.length) {
+        TR.home = true; TR.cut = TR.gone ? 1 : 0; TR.si = S.length; TR.st = 1; trInk(); inkDirty = true; tip.x = G.x; tip.y = G.y;
+        if (TR.hcb) { try { TR.hcb(); } catch (x) {} }
+        return;
+      }
+      var hd = sg.len * trEase(sg, TR.st), pre = 0;
+      for (var i = 0; i < TR.si; i++) pre += S[i].len;
+      if (sg.circ) { TR.cut = Math.max(0, 1 - hd / Math.max(1, G.len)); tip.x = G.x; tip.y = G.y; tipA += (0 - tipA) * Math.min(1, dt * 14); }
+      else { var P = trAt(sg, hd); tip.x = P[0]; tip.y = P[1]; tipA += (1.5 - tipA) * Math.min(1, dt * 12); TR.cut = S[TR.si].ret || TR.si > 0 && pre + hd >= G.len ? 1 : Math.min(1, (pre + hd) / Math.max(1, G.len)); }
+      trInk(); inkDirty = true;
+    }
+    function trace(paths, o) {
+      o = o || {};
+      if (!IK || !IK.w || !running || RM || !paths || !paths.length) return false;
+      strokes = []; cur = null; inkClear();
+      var per = o.per || .2, hop = o.hop || .07, str8 = !!o.straight, S = [{ pts: [0, 0, 0, 0], dur: o.first || .4, ease: 1, len: 0 }], i, a, b, da, db, sg;
+      for (i = 0; i < paths.length; i++) {
+        if (i) { a = paths[i - 1]; b = paths[i]; da = trDir(a, true); db = trDir(b, false); sg = { dur: hop }; if (o.via && o.via[i - 1]) { sg.pts = o.via[i - 1]; trCum(sg); } else if (str8) { sg.pts = []; for (var q = 0; q <= 12; q++) sg.pts.push(a[a.length - 2] + (b[0] - a[a.length - 2]) * q / 12, a[a.length - 1] + (b[1] - a[a.length - 1]) * q / 12); trCum(sg); } else trBez(sg, a[a.length - 2], a[a.length - 1], da[0], da[1], b[0], b[1], db[0], db[1]); S.push(sg); }
+        sg = { pts: paths[i], draw: true, dur: per, pi: i }; trCum(sg); S.push(sg);
+      }
+      if (o.back !== false && !o.gone) { S.push({ pts: [0, 0, 0, 0], ret: true, dur: o.back || .5, len: 0 }); S.push({ pts: [0, 0, 0, 0], cum: [0, 0], circ: true, dur: o.land || .22, ease: 2, len: 0 }); }
+      TR.on = true; TR.segs = S; TR.si = 0; TR.st = 0; TR.fade = 0; TR.fa = 1; TR.cut = 0; TR.home = false;
+      TR.cb = o.done || null; TR.hcb = o.home || null; TR.scb = o.start || null; TR.wait = o.wait == null ? .35 : o.wait; TR.rad = o.rad || 0; TR.gone = !!o.gone; ARCOFF = false; TR.flip = trPick(paths[0][0], paths[0][1]);
+      return true;
+    }
+    function traceFade(sec) { if (TR.on && !TR.fade) { TR.fade = sec || .8; TR.fa = 1; } }
+    function sweepSound(mode, so) {
+      var vol = 78, born = performance.now(), A = !mode, D = mode === 'deal', O = mode === 'open';
+      try { if (localStorage.getItem('noctem-click-sounds') === '0') return; var sv = parseFloat(localStorage.getItem('noctem-ui-volume')); if (!isNaN(sv)) vol = sv; } catch (x) {}
+      if (vol <= 0) return;
+      var a = actx(); if (!a) return;
+      EX.snd = true; setTimeout(function () { EX.snd = false; actxDrop(); }, 6500);
+      function go() {
+        if (a.state !== 'running' || performance.now() - born > 260) return;
+        var K = EXK, T = a.currentTime + .02, out = a.createGain(); out.gain.value = .5 * (.2 + vol / 100 * 1.35) / 1.25;
+        var comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3.5; comp.attack.value = .004; comp.release.value = .3;
+        out.connect(comp); comp.connect(a.destination);
+        var rv = a.createConvolver(), len = Math.floor(a.sampleRate * 2.2), ir = a.createBuffer(2, len, a.sampleRate);
+        for (var c = 0; c < 2; c++) { var d = ir.getChannelData(c); for (var i = 0; i < len; i++) { var x = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 3) * (1 - Math.exp(-i / (a.sampleRate * .01))); } }
+        rv.buffer = ir; var wet = a.createGain(); wet.gain.value = .5; rv.connect(wet); wet.connect(out);
+        var nb = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), nd = nb.getChannelData(0); for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
+        function pan(node, p, dry, w) { var n = node; if (a.createStereoPanner) { var pn = a.createStereoPanner(); pn.pan.value = p; node.connect(pn); n = pn; } var gd = a.createGain(); gd.gain.value = dry; n.connect(gd); gd.connect(out); var gw = a.createGain(); gw.gain.value = w; n.connect(gw); gw.connect(rv); }
+        function tone(t, f0, f1, dur, amp, type, p, w) {
+          var o = a.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+          var gg = a.createGain(); gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(amp, t + Math.min(.03, dur * .2)); gg.gain.exponentialRampToValueAtTime(.0001, t + dur);
+          o.connect(gg); pan(gg, p || 0, 1, w == null ? .25 : w); o.start(t); o.stop(t + dur + .05);
+        }
+        function swell(t, f0, f1, dur, amp) {
+          var o = a.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+          var gg = a.createGain(); gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(amp, t + dur * .92); gg.gain.exponentialRampToValueAtTime(.0001, t + dur + .08);
+          o.connect(gg); pan(gg, 0, 1, .3); o.start(t); o.stop(t + dur + .15);
+        }
+        function noise(t, dur, f0, f1, q, amp, type, p, atk, w) {
+          var src = a.createBufferSource(); src.buffer = nb; src.loop = true;
+          var bf = a.createBiquadFilter(); bf.type = type || 'bandpass'; bf.Q.value = q; bf.frequency.setValueAtTime(f0, t); bf.frequency.exponentialRampToValueAtTime(f1, t + dur);
+          var gg = a.createGain(); gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(amp, t + (atk || .01)); gg.gain.exponentialRampToValueAtTime(.0001, t + dur);
+          src.connect(bf); bf.connect(gg); pan(gg, p || 0, 1, w == null ? .3 : w); src.start(t, Math.random()); src.stop(t + dur + .05);
+        }
+        function bell(t, fr, amp, dec, p) {
+          [[1, 1], [2.76, .3], [5.4, .09]].forEach(function (q) {
+            var o = a.createOscillator(); o.type = 'sine'; o.frequency.value = fr * q[0];
+            var gg = a.createGain(); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(amp * q[1], t + .006); gg.gain.exponentialRampToValueAtTime(.0001, t + dec / q[0]);
+            o.connect(gg); pan(gg, p, .45, .95); o.start(t); o.stop(t + dec / q[0] + .05);
+          });
+        }
+        function pad(t, fr, dur, amp, atk) {
+          [-5, 5].forEach(function (dt, ix) {
+            var o = a.createOscillator(); o.type = 'sine'; o.frequency.value = fr; o.detune.value = dt;
+            var gg = a.createGain(); gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(amp, t + atk); gg.gain.setValueAtTime(amp, t + dur * .55); gg.gain.exponentialRampToValueAtTime(.0001, t + dur);
+            o.connect(gg); pan(gg, ix ? .4 : -.4, .5, .9); o.start(t); o.stop(t + dur + .05);
+          });
+        }
+        var tB = T + .1 * K, tS = T + .62 * K, tD = D ? T + (so && so.at || .95) : T + 1.22 + .05, gapD = D && so && so.gap || .08;
+        if (A || D) {
+        noise(T, .1 * K + .22, 2400, 9500, .7, .09, 'bandpass', 0, .1 * K + .12, .7);
+        swell(T, 440, 880, .1 * K + .05, .05);
+        }
+        if (A || O) {
+        [[440, .11, -.3], [659.25, .1, .3], [987.77, .085, -.15], [1318.5, .06, .15]].forEach(function (q, ix) { bell(tB + ix * .035, q[0], q[1], 2.6, q[2]); });
+        [220, 329.63, 493.88].forEach(function (f) { pad(tB, f, 2.3 * K, .045, .5 * K); });
+        noise(tS, 1.05 * K, 700, 2400, .5, .06, 'bandpass', -.6, .4 * K, .8);
+        noise(tS, 1.05 * K, 900, 3000, .5, .06, 'bandpass', .6, .45 * K, .8);
+        var DUST = [3520, 2959.96, 2637, 2217.46, 1975.53, 1760, 1479.98, 1318.5];
+        for (var s2 = 0; s2 < 16; s2++) {
+          var u = s2 / 15, td = tS + .05 + u * .95 * K + (Math.random() - .5) * .05;
+          bell(td, DUST[Math.min(DUST.length - 1, Math.floor(u * DUST.length + Math.random() * 1.6))], .028 + .02 * Math.random(), .9 + Math.random() * .6, (Math.random() * 2 - 1) * .9);
+        }
+        }
+        if (A || D) {
+        var HARP = [440, 493.88, 554.37, 659.25, 739.99, 880, 987.77];
+        for (var c2 = 0; c2 < 7; c2++) {
+          var tc = tD + c2 * gapD + (D ? 0 : .2), p2 = (c2 - 3) / 4;
+          tone(tc, HARP[c2], HARP[c2], .5, .075, 'triangle', p2, .6);
+          bell(tc, HARP[c2] * 2, .02, .7, p2);
+          noise(tc, .05, 3000, 1800, 1.2, .035, 'bandpass', p2, .004, .2);
+        }
+        var tE = D ? tD + 7 * gapD + .45 : T + 2.05 + .1;
+        [110, 164.81, 220].forEach(function (f) { pad(tE, f, 2.6, .05, .35); });
+        bell(tE, 880, .06, 2.4, -.2); bell(tE + .09, 1318.5, .045, 2.2, .2);
+        }
+      }
+      if (a.state === 'running') go(); else { try { a.resume().then(go).catch(function () {}); } catch (x) {} }
+    }
+    var CUE = null, CUEH = 0;
+    function cueKit() {
+      var vol = 78;
+      try { if (localStorage.getItem('noctem-click-sounds') === '0') return null; var sv = parseFloat(localStorage.getItem('noctem-ui-volume')); if (!isNaN(sv)) vol = sv; } catch (x) {}
+      if (vol <= 0) return null;
+      var a = actx(); if (!a) return null;
+      if (CUE && CUE.a === a) return CUE;
+      var out = a.createGain(); out.gain.value = .5 * (.2 + vol / 100 * 1.35) / 1.25;
+      var comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3.5; comp.attack.value = .004; comp.release.value = .3;
+      out.connect(comp); comp.connect(a.destination);
+      var rv = a.createConvolver(), len = Math.floor(a.sampleRate * 2.2), ir = a.createBuffer(2, len, a.sampleRate);
+      for (var c = 0; c < 2; c++) { var d = ir.getChannelData(c); for (var i = 0; i < len; i++) { var x = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 3) * (1 - Math.exp(-i / (a.sampleRate * .01))); } }
+      rv.buffer = ir; var wet = a.createGain(); wet.gain.value = .5; rv.connect(wet); wet.connect(out);
+      var nb = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), nd = nb.getChannelData(0); for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
+      function pan(node, p, dry, w) { var n = node; if (a.createStereoPanner) { var pn = a.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, p || 0)); node.connect(pn); n = pn; } var gd = a.createGain(); gd.gain.value = dry; n.connect(gd); gd.connect(out); var gw = a.createGain(); gw.gain.value = w; n.connect(gw); gw.connect(rv); }
+      CUE = { a: a,
+        tone: function (t, f0, f1, dur, amp, type, p, w) { var o = a.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); var gg = a.createGain(); gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(amp, t + Math.min(.03, dur * .2)); gg.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gg); pan(gg, p, 1, w == null ? .25 : w); o.start(t); o.stop(t + dur + .05); },
+        swell: function (t, f0, f1, dur, amp) { var o = a.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); var gg = a.createGain(); gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(amp, t + dur * .92); gg.gain.exponentialRampToValueAtTime(.0001, t + dur + .1); o.connect(gg); pan(gg, 0, 1, .3); o.start(t); o.stop(t + dur + .2); },
+        noise: function (t, dur, f0, f1, q, amp, p, atk, w) { var src = a.createBufferSource(); src.buffer = nb; src.loop = true; var bf = a.createBiquadFilter(); bf.type = 'bandpass'; bf.Q.value = q; bf.frequency.setValueAtTime(f0, t); bf.frequency.exponentialRampToValueAtTime(f1, t + dur); var gg = a.createGain(); gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(amp, t + (atk || .01)); gg.gain.exponentialRampToValueAtTime(.0001, t + dur); src.connect(bf); bf.connect(gg); pan(gg, p, 1, w == null ? .3 : w); src.start(t, Math.random()); src.stop(t + dur + .05); },
+        bell: function (t, fr, amp, dec, p) { [[1, 1], [2.76, .3], [5.4, .09]].forEach(function (q) { var o = a.createOscillator(); o.type = 'sine'; o.frequency.value = fr * q[0]; var gg = a.createGain(); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(amp * q[1], t + .006); gg.gain.exponentialRampToValueAtTime(.0001, t + dec / q[0]); o.connect(gg); pan(gg, p, .45, .95); o.start(t); o.stop(t + dec / q[0] + .05); }); },
+        pad: function (t, fr, dur, amp, atk) { [-5, 5].forEach(function (dt, ix) { var o = a.createOscillator(); o.type = 'sine'; o.frequency.value = fr; o.detune.value = dt; var gg = a.createGain(); gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(amp, t + atk); gg.gain.setValueAtTime(amp, t + dur * .55); gg.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gg); pan(gg, ix ? .4 : -.4, .5, .9); o.start(t); o.stop(t + dur + .05); }); } };
+      return CUE;
+    }
+    function cue(name, v, p, at) {
+      var k = cueKit(); if (!k) return;
+      var a = k.a; EX.snd = true; clearTimeout(CUEH); CUEH = setTimeout(function () { EX.snd = false; CUE = null; actxDrop(); }, 8000);
+      function run() {
+        if (a.state !== 'running') return;
+        var lat = (a.outputLatency || 0) + (a.baseLatency || 0); if (!(lat > .02)) lat = MOB ? .12 : .04; lat = Math.min(.3, lat);
+        var T = a.currentTime + .012 + (at > 0 ? Math.max(0, at - lat) : 0), HARP = [440, 493.88, 554.37, 659.25, 739.99, 880, 987.77], i;
+        if (name === 'rise') { var d = +v || 1.2; k.bell(T, 1318.5, .04, .5, 0); k.noise(T, d + .15, 1800, 8200, .7, .024, 0, .05, .7); k.noise(T + d * .35, d * .65 + .15, 2600, 8200, .7, .06, 0, d * .5, .7); k.tone(T, 330, 660, d, .03, 'sine', 0, .4); }
+        else if (name === 'build') { var bd = +v || 3; k.noise(T, bd, 900, 3000, .7, .018, 0, .1, .6); k.noise(T, bd + .1, 1500, 7000, .7, .075, 0, bd * .97, .7); }
+        else if (name === 'leave') { k.noise(T, .5, 1100, 3600, .9, .055, +p || 0, .12, .6); }
+        else if (name === 'pluck') { i = Math.max(0, Math.min(6, v | 0)); k.tone(T, HARP[i], HARP[i], .5, .075, 'triangle', +p || 0, .6); k.bell(T, HARP[i] * 2, .02, .7, +p || 0); k.noise(T, .05, 3000, 1800, 1.2, .035, +p || 0, .004, .2); }
+        else if (name === 'home') { [110, 164.81, 220].forEach(function (f) { k.pad(T, f, 2, .05, .05); }); k.bell(T, 880, .06, 2.4, -.2); k.bell(T + .09, 1318.5, .045, 2.2, .2); }
+        else if (name === 'foil') { var DUST = [1318.5, 1479.98, 1760, 1975.53, 2217.46, 2637, 2959.96, 3520]; for (i = 0; i < 12; i++) { var u = i / 11; k.bell(T + u * (+v || .9) + (Math.random() - .5) * .03, DUST[Math.min(7, Math.floor(u * 8 + Math.random() * 1.3))], .024 + .016 * Math.random(), .8 + Math.random() * .5, -.8 + u * 1.6); } }
+        else if (name === 'spark') { i = Math.max(0, Math.min(6, v | 0)); var SP = [1318.5, 1479.98, 1661.22, 1760, 1975.53, 2217.46, 2637]; k.bell(T, SP[i], .04, .9, +p || 0); k.noise(T, .04, 5200, 3600, 1.4, .02, +p || 0, .004, .25); }
+        else if (name === 'drop') { var dd = +v || .9; k.noise(T, dd, 2600, 520, .6, .065, 0, .04, .8); k.tone(T, 330, 150, dd * .85, .05, 'sine', 0, .4); }
+        else if (name === 'seat') { [[440, .1, -.3], [659.25, .09, .3], [987.77, .075, -.15], [1318.5, .05, .15]].forEach(function (q, ix) { k.bell(T + ix * .035, q[0], q[1], 2.6, q[2]); }); [220, 329.63, 493.88].forEach(function (f) { k.pad(T, f, 2.2, .04, .05); }); k.tone(T, 120, 55, .38, .12, 'sine', 0, .15); }
+        else if (name === 'mat') { var M = v ? [392, 587.33] : [493.88, 739.99]; k.bell(T, M[0], .07, 1.8, v ? .25 : -.25); k.bell(T + .07, M[1], .05, 1.6, v ? -.25 : .25); }
+        else if (name === 'settle') { [146.83, 220, 293.66].forEach(function (f) { k.pad(T, f, 2.6, .045, .1); }); k.bell(T + .05, 1174.66, .05, 2.6, 0); for (i = 0; i < 6; i++) k.bell(T + .2 + i * .11 + Math.random() * .04, [1760, 2217.46, 2637, 3520][Math.floor(Math.random() * 4)], .02, 1, (Math.random() * 2 - 1) * .8); }
+        else if (name === 'tick') { k.bell(T, v <= 3 ? 1318.5 : 987.77, .05, .35, +p || 0); k.tone(T, 220, 180, .09, .03, 'sine', +p || 0, .1); }
+        else if (name === 'time') { [98, 146.83].forEach(function (f) { k.pad(T, f, 1.8, .06, .05); }); k.bell(T, 392, .08, 2.2, 0); }
+        else if (name === 'ready') { k.bell(T, 1108.73, .05, 1.2, -.15); k.bell(T + .09, 1760, .04, 1.4, .15); }
+        else if (name === 'click') { k.tone(T, 520, 390, .07, .06, 'triangle', 0, .1); k.bell(T, 1567.98, .03, .25, 0); }
+        else if (name === 'back') { k.noise(T, .45, 600, 3000, .8, .06, 0, .05, .6); k.tone(T, 220, 440, .4, .035, 'sine', 0, .4); }
+        else if (name === 'tap') { k.bell(T, 1567.98, .03, .3, +p || 0); }
+      }
+      if (a.state === 'running') run(); else { try { a.resume().then(run).catch(function () {}); } catch (x) {} }
+    }
+    function exit(mode) {
+      if (EX.on) return true;
+      if (!intro.classList.contains('show') || RM || !g || !running || document.hidden) return false;
+      EX.on = true; EX.open = false; EX.t0 = performance.now(); EX.beam = 0; EX.beamA = 1; EX.split = 0;
+      target = 100; shown = 100; try { paintRing(100); } catch (x) {}
+      flash = 1;
+      intro.classList.add('bfx-leave'); document.documentElement.classList.add('entering');
+      try { sweepSound(mode); } catch (x) {}
+      return true;
+    }
+    window.BootFX = { exit: exit, sound: function (m, o) { try { sweepSound(m, o); } catch (x) {} }, cue: function (n, v, p, at) { try { cue(n, v, p, at); } catch (x) {} }, trace: function (p, o) { try { return trace(p, o); } catch (x) { return false; } }, traceFade: function (t) { try { traceFade(t); } catch (x) {} }, moon: function (m) { MO = m && isFinite(m.x) ? { x: +m.x, y: +m.y, r: +m.r } : null; }, ambient: function (m) { try { return ambient(m); } catch (x) { return false; } }, isAmbient: function () { return AMB; }, set: function (k, v) { if (k === 'lens') EX.lens = v ? 1 : 0; else if (k === 'flash') flash = +v || 0; else if (k === 'arc') ARCV = v == null ? null : Math.max(0, Math.min(1, +v)); } };
     function frame(now) {
       if (!running) return;
       raf = requestAnimationFrame(frame);
+      var idle = false;
+      if (AMB) { if (TR.on || EX.on || ARCV != null) AMBN = now; else if (now - AMBN > 2500) { idle = true; if (now - (frame.drawn || 0) < 40) return; } }
+      frame.drawn = now;
+      if (EX.on) exStep(now);
       var t = (now - T0) / 1000, dt = Math.min(.05, prev ? t - prev : .016);
       prev = t;
       if (shown < target) { shown = Math.min(target, shown + Math.max(18, (target - shown) * 4) * dt); paintRing(shown); }
@@ -494,8 +782,8 @@
       fling *= Math.pow(.25, dt); flash *= Math.pow(.02, dt);
       if (g) {
         var raw = Math.min(.1, (now - (frame.last || now)) / 1000); frame.last = now;
-        ftAvg += (raw - ftAvg) * .05;
-        if (now > gsNext) { gsNext = now + 1200; if (ftAvg > 1 / 45) setGS(GS * .82); else if (ftAvg < 1 / 57) setGS(GS * 1.1); }
+        if (!idle) ftAvg += (raw - ftAvg) * .05;
+        if (!idle && now > gsNext) { gsNext = now + 1200; if (ftAvg > 1 / 45) setGS(GS * .82); else if (ftAvg < 1 / 57) setGS(GS * 1.1); }
       }
 
       if (mode !== 'moon') {
@@ -513,9 +801,8 @@
         if (bt !== MUS.beat && bt >= 0) { MUS.beat = bt; flash = Math.max(flash, bt % 4 ? .13 : .24); }
         if (mode !== 'ink' && !penOut) mq = musHead();
       }
-      var cutT = penOut && !MUS.on ? 1 : 0;
-      cut += (cutT - cut) * Math.min(1, dt * (penOut ? 9 : 5));
-      if (Math.abs(cutT - cut) < .003) cut = cutT;
+      var cutT = ARCV != null ? 1 - ARCV : (penOut && !MUS.on) || ARCOFF ? 1 : 0;
+      if (!TR.on) { cut += (cutT - cut) * Math.min(1, dt * (penOut ? 9 : 5)); if (Math.abs(cutT - cut) < .003) cut = cutT; }
       drawArc();
       var hx = mcx + arcStart.x * mR, hy = mcy + arcStart.y * mR;
       if (mq) {
@@ -542,6 +829,7 @@
           if (inkAlpha <= 0) { strokes = []; inkClear(); inkAlpha = 1; }
         } else inkAlpha = 1;
       } else for (var i = 0; i < strokes.length; i++) if (strokes[i].end && now - strokes[i].end > 2500) { inkDirty = true; break; }
+      if (TR.on) { trStep(dt); if (TR.on) { cut = TR.cut; drawArc(); } }
       var tp = mode === 'ink' ? { x: (tip.x - mcx) / mR, y: -(tip.y - mcy) / mR } : null;
       if (MUS.on) { if (PEN) PEN.set(null, dt); musLive(tp); } else if (PEN) PEN.set(tp, dt);
       if (inkDirty) { inkDirty = false; drawInk(now); }
@@ -565,12 +853,28 @@
     }
     function stop() {
       running = false; cancelAnimationFrame(raf);
+      if (AMB) return;
       if (PEN) { if (intro.classList.contains('show')) PEN.set(null, 0); else PEN.close(); }
       if (intro.classList.contains('show')) { if (MUS.a && MUS.a.state === 'running') MUS.a.suspend().catch(function () {}); } else { musStore(); musKill(true); }
       if (!intro.classList.contains('show')) { if (g) { glc.width = glc.height = 1; } clearInk(); ictx.setTransform(1, 0, 0, 1, 0, 0); ictx.clearRect(0, 0, ink.width, ink.height); }
     }
+    var AMB = false, AMBN = 0;
+    function ambOff() { AMB = false; ARCOFF = false; ARCV = null; MO = null; GCAP = 1; intro.classList.remove('bfx-amb'); document.documentElement.classList.remove('sky'); }
+    function ambient(pos) {
+      if (RM || !g || !running) return false;
+      AMB = true; AMBN = performance.now();
+      target = 100; shown = 100; try { paintRing(100); } catch (x) {}
+      if (pos && isFinite(pos.x)) MO = { x: +pos.x, y: +pos.y, r: +pos.r };
+      flash = .6;
+      intro.classList.add('bfx-amb'); document.documentElement.classList.add('sky');
+      intro.classList.remove('show', 'bfx-leave', 'bfx-open');
+      try { if (PEN) PEN.close(); musStore(); musKill(true); } catch (x) {}
+      clearInk();
+      return true;
+    }
     function sync() {
-      var on = intro.classList.contains('show') && !document.hidden;
+      if (AMB && intro.classList.contains('show')) ambOff();
+      var on = (intro.classList.contains('show') || AMB) && !document.hidden;
       if (on) start(); else stop();
     }
     function parallax(e) {
@@ -627,7 +931,7 @@
       try { ACX = new AC({ latencyHint: .07 }); } catch (x) { try { ACX = new AC(); } catch (y) { ACX = null; } }
       return ACX;
     }
-    function actxDrop() { if (ACX && !PEN && !MUS.kit) { var a = ACX; ACX = null; try { a.close(); } catch (x) {} } }
+    function actxDrop() { if (ACX && !PEN && !MUS.kit && !EX.snd) { var a = ACX; ACX = null; try { a.close(); } catch (x) {} } }
     function penSound() {
       if (PEN) return PEN;
       var vol = 78, muted = false;

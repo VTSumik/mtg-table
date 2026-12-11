@@ -112,7 +112,7 @@ async function startLab(){
  const mine=[...(p.me.battlefield||[]),...(p.me.hand||[]),...(p.me.graveyard||[]),...(p.me.library||[])];
  DC[ME]=deckCombos(mine,[]);DC[OP]=deckCombos([],[]);
  P.o1.name='Opponent';P.me.name='You';
- $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();
+ introOut();$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();
  toast('Test board ready. It is your main phase')}
 async function startSolo(){
  if(myFormat()!=='commander'){step('Solo practice works with Commander decks for now. Pick a Tournament deck or one of your decks as the opponent','bad');return}
@@ -125,7 +125,7 @@ async function startSolo(){
  resetTable();window.MP_SOLO=true;document.body.classList.add('solo');
  DC[ME]=deckCombos(a.out,ac.out);DC[OP]=[];
  P.o1.name='Goldfish';P.me.name='You';
- $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();
+ introOut();$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();
  toast('Solo practice: every turn is yours. Attack or burn the goldfish to time your kill.')}
 
 const fmtOfKey=k=>k&&k[0]==='s'&&saved[+k.slice(1)]?TTF.of(saved[+k.slice(1)]):'commander';
@@ -151,7 +151,7 @@ async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.di
   if(AUTO){let sv=null,M0=null;try{sv=JSON.parse(localStorage.getItem('tt.resume')||'null');M0=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}
    if(sv&&sv.json&&M0&&sv.match===M0.at&&Date.now()-sv.at<6*3600e3){const m=await eng('load',{json:sv.json});
     if(m&&!m.error){resetTable();const d=sv.decks||[[],[],[],[]];DC[ME]=deckCombos(d[0],d[1]);DC[OP]=deckCombos(d[2],d[3]);P.o1.name=sv.opp||'Opponent';P.me.name='You';AI=sv.ai||AI;window.RESUME_META={match:sv.match,decks:d,opp:sv.opp,ai:AI};
-     $('intro').classList.remove('show');$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();toast('Picked up your game where you left it');return}}}
+     introOut();$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();toast('Picked up your game where you left it');return}}}
   const fmt=myFormat(),cmdr=fmt==='commander';
   if(!fmt){step('Your deck has no format yet. Pick one with the Format chip in Your Decks','bad');return}
   const ok=$('oppDeck').value,me=deckFrom($('myDeck').value);AI=$('aiLvl').value;
@@ -170,9 +170,13 @@ async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.di
   DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
   P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:(op.name||'Opponent').split(' · ')[0];P.me.name='You';
   {let M0=null;try{M0=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}window.RESUME_META=AUTO&&M0?{match:M0.at,decks:[a.out,ac.out,o.out,oc.out],opp:P.o1.name,ai:AI}:null;try{localStorage.removeItem('tt.resume')}catch{}}
-  $('intro').classList.remove('show');if(!window.MP_ROOM)$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh()}
+  introOut();if(!window.MP_ROOM)$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh()}
  finally{STARTING=false;b.disabled=false}}
 apbSync();size();if(PERF.on)perfStart();
 const probe=new Image();probe.onload=()=>{imgOK=true;setBacks();new Image().src=BACKURL;for(const id in EL){const e=EL[id];e.dataset.n='~'}document.querySelectorAll('.pile').forEach(p=>p.dataset.k='');if(G)render()};probe.src='https://api.scryfall.com/cards/named?exact=Swamp&format=image&version=small';
 window.__tt={run:async code=>{const m=await eng('run',{code});if(m.error)throw new Error(m.error);return m.value},reload:async()=>{const m=await eng('view');takeView(m);refresh()},call:eng,get ENG(){return{mode:ENG.mode,ready:ENG.ready,failed:ENG.failed,st:ENG.st,busy:BUSY}},get G(){return G},get VI(){return VI},get S(){return S},engineFor,choose,submit,get LOOPK(){return LOOPK},get HIST(){return HIST},get LOOP(){return LOOP},get ORD(){return ORD}};
 boot();
+function skyPos(){const g=document.getElementById('phg');if(g){const q=g.getBoundingClientRect(),R0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mo'))||30;if(q.width)return{x:q.left+q.width/2,y:q.top+q.height/2,r:R0}}const m=document.querySelector('.mat'),r=m?m.getBoundingClientRect():null,R=Math.min(innerHeight*.13,innerWidth*.085);return{x:innerWidth/2,y:Math.max(R*.5,(r&&r.height?r.top:innerHeight*.2)-R*.05),r:R}}
+function skyFit(){const B=window.BootFX;if(B&&B.isAmbient&&B.isAmbient())B.moon(skyPos())}
+addEventListener('resize',()=>{clearTimeout(skyFit.t);skyFit.t=setTimeout(skyFit,160)});
+function introOut(){const B=window.BootFX,nt=document.documentElement.classList.contains('nt')&&!document.documentElement.classList.contains('ph');if(nt&&window.Entrance&&Entrance.begin())return;if(nt&&B&&B.ambient&&B.ambient(skyPos())){setTimeout(skyFit,350);setTimeout(skyFit,1200);return}$('intro').classList.remove('show')}

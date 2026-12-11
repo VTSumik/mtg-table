@@ -64,13 +64,14 @@ function zoneCol(o,pz,cz){
  pile('exile',inZ(o,'exile'),'Exile');pile('lib',[],'Library');pile('gy',inZ(o,'gy'),'Empty')}
 function shields(box,p){if(box.dataset.p!==p){box.dataset.p=p;box.innerHTML=''}
  for(const[k,v]of Object.entries(P[p].cd)){if(!v)continue;let e=box.querySelector(`[data-cs="${k}"]`);
-  if(!e){e=document.createElement('span');e.className='cds';e.dataset.cs=k;e.dataset.v='0';e.style.color=P[k].rc;e.title=`Commander damage from ${P[k].name} — 21 is lethal`;e.innerHTML='<i class="ms ms-commander" aria-hidden="true"></i><b>0</b>';box.append(e);e.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}
+  if(!e){e=document.createElement('span');e.className=oldMid()?'cds':'xcm';e.dataset.cs=k;e.dataset.v='0';e.style.color=P[k].rc;e.title=`Commander damage from ${P[k].name} — 21 is lethal`;e.innerHTML='<i class="ms ms-commander" aria-hidden="true"></i><b>0</b>';box.append(e);e.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}
   const old=+e.dataset.v;if(old!==v){e.dataset.v=v;tweenNum(e.querySelector('b'),old,v);e.classList.toggle('hot',v>=15);e.animate([{transform:'scale(1)'},{transform:'scale(1.28)',filter:'drop-shadow(0 0 8px currentColor)',offset:.35},{transform:'scale(1)'}],{duration:560,easing:'cubic-bezier(.2,.8,.2,1)'})}}}
 function tweenNum(el,a,b,ms=480){const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(a+(b-a)*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
-function seats(){const box=$('seats');if(!box.firstChild)box.innerHTML=OPPS.map(o=>`<div class="seat" data-seat="${o}"><div class="ring" style="--pg:${P[o].pg}"><b></b></div><div class="sinfo"><b>${esc(P[o].name)}</b><small class="s1"></small></div><div class="cdw"></div><span class="chip"></span></div>`).join('');
+function seats(){const box=$('seats');if(!box.firstChild)box.innerHTML=OPPS.map(o=>`<div class="seat" data-seat="${o}"><div class="ring" style="--pg:${P[o].pg}"><b></b></div><div class="sinfo"><b>${esc(P[o].name)}</b><small class="s1"></small></div><div class="cdw"></div><span class="xcs"></span><span class="chip"></span></div>`).join('');
  for(const o of OPPS){const s=box.querySelector(`[data-seat="${o}"]`);s.classList.toggle('spot',S.spot===o);s.classList.toggle('act',S.active===o);
   tickNum(s.querySelector('.ring b'),P[o].life);const lands=inZ(o,'bf').filter(c=>D(c).k==='land').length;
-  s.querySelector('.s1').textContent=`Hand ${G.players[OP].hand.length} · ${lands} land${lands===1?'':'s'}`;shields(s.querySelector('.cdw'),o)}}
+  const sp=G.players[OP],hn=sp.hand.length,px=sp.poison_counters>0&&!oldMid()?`<span class="xc op psn" title="${esc(P[o].name)}: ${sp.poison_counters} poison · 10 is lethal"><i class="ms ms-p" aria-hidden="true"></i><b>${sp.poison_counters}</b></span>`:'',xs=s.querySelector('.xcs');
+  s.querySelector('.s1').textContent=oldMid()?`Hand ${hn} · ${lands} land${lands===1?'':'s'}`:`${hn} in hand`;if(xs&&xs.dataset.h!==px){xs.dataset.h=px;xs.innerHTML=px}shields(s.querySelector('.cdw'),o)}}
 const KWM=[[/flying/i,'fly'],[/haste/i,'haste'],[/first ?strike|double ?strike/i,'fs'],[/unblockable|can'?t be blocked/i,'unbl']];
 const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const KW={fly:['Flying',ic('<path d="M3 13c4-1 6-4 9-8 1 4 0 8-3 11"/><path d="M12 5c2 3 5 6 9 8-4 1-7 0-9-2"/>')],haste:['Haste',ic('<path d="M13 3 6 13h5l-1 8 7-10h-5z"/>')],fs:['First strike',ic('<path d="M5 19 17 7"/><path d="M14 4h6v6"/><path d="M4 16l4 4"/>')],unbl:["Can't be blocked",ic('<path d="M4 12h12"/><path d="M12 7l5 5-5 5"/><path d="M20 4v16" stroke-dasharray="2 3"/>')]};
@@ -303,17 +304,27 @@ function turnBanner(t,opp){const b=$('tban');b.querySelector('b').textContent=t;
 
 const PHS=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'],PHX=['Un','Up','Dr','M1','Cmb','M2','End'];
 function phaseBar(){const el=$('phases'),act=S.active==='me'?'me':'op',view=BARV||act,live=view===act,st=STOPS[view],skip=PASS&&PASS.turn===G?.turn_number?PASS.until??7:-1;
- const num=v=>typeof v==='number'?v:Array.isArray(v)?v.length:0,storm=G?num(G.spells_cast_this_turn):0,chips=[];
- if(storm>0)chips.push(`<span class="pc st" title="Spells cast this turn: ${storm}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><em>Storm</em><b>${storm}</b></span>`);
+ const num=v=>typeof v==='number'?v:Array.isArray(v)?v.length:0,storm=G?num(G.spells_cast_this_turn):0,chips=[],ph=oldMid(),side={me:[],op:[]};
+ if(ph&&storm>0)chips.push(`<span class="pc st" title="Spells cast this turn: ${storm}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><em>Storm</em><b>${storm}</b></span>`);
  if(G)for(const[pid,cls,who]of[[ME,'me','You'],[OP,'op',P.o1?.name||'Opponent']]){const pl=G.players.find(x=>x.id===pid)||G.players[pid];if(!pl)continue;
-  if(pl.poison_counters>0)chips.push(`<span class="pc ${cls}${pl.poison_counters>=7?' hot':''}" title="${esc(who)}: ${pl.poison_counters} poison · 10 is lethal"><i class="ms ms-p" aria-hidden="true"></i><b>${pl.poison_counters}</b></span>`);
-  if(pl.energy>0)chips.push(`<span class="pc ${cls}" title="${esc(who)}: ${pl.energy} energy"><i class="ms ms-e" aria-hidden="true"></i><b>${pl.energy}</b></span>`)}
+  if(pl.poison_counters>0){chips.push(`<span class="pc ${cls}${pl.poison_counters>=7?' hot':''}" title="${esc(who)}: ${pl.poison_counters} poison · 10 is lethal"><i class="ms ms-p" aria-hidden="true"></i><b>${pl.poison_counters}</b></span>`);side[cls].push(`<span class="xc ${cls} psn" title="${esc(who)}: ${pl.poison_counters} poison · 10 is lethal"><i class="ms ms-p" aria-hidden="true"></i><b>${pl.poison_counters}</b></span>`)}
+  if(pl.energy>0){chips.push(`<span class="pc ${cls}" title="${esc(who)}: ${pl.energy} energy"><i class="ms ms-e" aria-hidden="true"></i><b>${pl.energy}</b></span>`);side[cls].push(`<span class="xc ${cls} nrg" title="${esc(who)}: ${pl.energy} energy"><i class="ms ms-e" aria-hidden="true"></i><b>${pl.energy}</b></span>`)}}
  plateLook();
- const key=[act,view,S.phase,S.turn,st.join(),skip,HOLD?.ph,chips.join('')].join('|');if(el.dataset.k===key)return;el.dataset.k=key;
- el.innerHTML=`<button type="button" class="pw" data-who title="Switch between your turn's stops and the opponent's"><b>${view==='me'?'Your turn':"Opponent's turn"}</b><small>${live?'Round '+S.turn:'editing stops'}</small></button><div class="ptk">`+
-  PHS.map((p,i)=>`<button type="button" data-ph="${i}" class="pp${live&&i===S.phase?' on':''}${live&&i<S.phase?' past':''}${st.includes(i)?' stp':''}${live&&skip>=0&&i>S.phase&&i<=Math.min(skip,6)?' skp':''}"><span class="l">${p}</span><span class="s">${PHX[i]}</span></button>`).join('')+
+ const key=[act,view,S.phase,S.turn,st.join(),skip,HOLD?.ph,chips.join(''),ph,storm].join('|');if(el.dataset.k===key)return;el.dataset.k=key;
+ const pps=PHS.map((p,i)=>`<button type="button" data-ph="${i}" class="pp${live&&i===S.phase?' on':''}${live&&i<S.phase?' past':''}${st.includes(i)?' stp':''}${live&&skip>=0&&i>S.phase&&i<=Math.min(skip,6)?' skp':''}"><span class="l">${p}</span><span class="s">${PHX[i]}</span></button>`),who=`<b>${view==='me'?'Your turn':"Opponent's turn"}</b>`,sub=live?'Round '+S.turn:'editing stops';
+ if(ph)el.innerHTML=`<button type="button" class="pw" data-who title="Switch between your turn's stops and the opponent's">${who}<small>${sub}</small></button><div class="ptk">`+pps.join('')+
   `</div>${chips.length?`<div class="pcs">${chips.join('')}</div>`:''}<button type="button" class="pe" data-end>${act==='me'?'End turn':'Skip turn'}</button>`;
- el.classList.toggle('opp',view!=='me');el.classList.toggle('edit',!live)}
+ else el.innerHTML=`<div class="phs l"><div class="ptk">${pps.slice(0,4).join('')}</div><div class="phz"></div><div class="phb"><div class="xcs">${side.op.join('')}</div><button type="button" class="pw" data-who title="Switch between your turn's stops and the opponent's">${who}</button></div></div><div class="phg" id="phg"></div>`+
+  `<div class="phs r"><div class="ptk">${pps.slice(4).join('')}<span class="pp stm${storm>0?'':' z'}" title="Spells cast this turn: ${storm}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span class="l">Storm</span><b>${storm}</b></span></div><div class="phz"></div><div class="phb"><span class="rnd">${sub}</span>${act==='me'?'':'<button type="button" class="pe" data-end>Skip turn</button>'}<div class="xcs">${side.me.join('')}</div></div></div>`;
+ el.classList.toggle('sp2',!ph);el.classList.toggle('opp',view!=='me');el.classList.toggle('edit',!live);midFit()}
+function oldMid(){const c=document.documentElement.classList;return c.contains('ph')||!c.contains('nt')}
+function midFit(){const mid=document.querySelector('.mid'),root=document.documentElement;if(!mid)return;if(oldMid()||!$('phg')){for(const k of['mll','mlr']){const e=$(k);if(e)e.remove()}return}
+ for(const k of['l','r'])if(!$('ml'+k)){const m=document.createElement('div');m.className='ml '+k;m.id='ml'+k;m.innerHTML='<i></i>';mid.append(m)}
+ const fit=()=>{const g=$('phg');if(!g)return;const md=mid.getBoundingClientRect(),R=Math.max(15,Math.min(48,md.height*.45));root.style.setProperty('--mo',R+'px');
+  const gr=g.getBoundingClientRect(),cx=gr.left+gr.width/2,a=$('oPlate').getBoundingClientRect(),b=$('mMed').getBoundingClientRect(),k=mid.offsetWidth/Math.max(1,md.width),x0=a.right+8,x1=cx-R-7,x2=cx+R+7,x3=b.left-8,l=$('mll'),r=$('mlr');if(!l||!r)return;
+  l.style.left=(x0-md.left)*k+'px';l.style.width=Math.max(0,x1-x0)*k+'px';r.style.left=(x2-md.left)*k+'px';r.style.width=Math.max(0,x3-x2)*k+'px';if(window.skyFit)skyFit()};
+ fit();requestAnimationFrame(fit)}
+addEventListener('resize',()=>{clearTimeout(midFit.t);midFit.t=setTimeout(()=>{const e=$('phases');if(e)e.dataset.k='';if(typeof G!=='undefined'&&G)phaseBar();else midFit()},180)});
 function phasePop(btnEl,ph){let m=$('phpop');if(!m){m=document.createElement('div');m.id='phpop';document.body.append(m)}
  const act=S.active==='me'?'me':'op',view=BARV||act,live=view===act,has=STOPS[view].includes(ph),who=view==='me'?'your':"the opponent's";m.innerHTML='';
  const add=(label,sub,fn,cls)=>{const b=document.createElement('button');b.type='button';if(cls)b.className=cls;b.innerHTML=`<b>${label}</b><small>${sub}</small>`;b.onclick=()=>{m.classList.remove('show');fn()};m.append(b)};
@@ -328,7 +339,7 @@ function plateLook(){try{const u=window.TTAccount&&TTAccount.user&&TTAccount.use
   const r=pl.querySelector('.ring'),life=P[k]?.life??40;if(r){r.classList.toggle('low',life<=10&&life>5);r.classList.toggle('crit',life<=5)}}}
 function ohand(){let box=$('ohand');if(!box){box=document.createElement('div');box.id='ohand';document.body.append(box);box.addEventListener('click',e=>{const x=e.target.closest('[data-name]');if(x)inspectX(x)})}
  const who=S.spot&&S.spot!=='me'?S.spot:'o1',cs=S.cards.filter(c=>c.zone==='hand'&&c.owner===who).map(c=>c.name||!KHAND[c.oid]?c:{...c,name:KHAND[c.oid]}),n=cs.length,key=who+'|'+cs.map(c=>c.name||'?').join('|');for(const id in KHAND)if(objZone(+id)!=='Hand')delete KHAND[id];if(box.dataset.k===key)return;box.dataset.k=key;
- const sp=Math.min(.44,7/Math.max(n,1));box.style.setProperty('--sp',sp);
+ const wide=!oldMid(),sp=wide?Math.min(.72,5.04/Math.max(n,1)):Math.min(.44,7/Math.max(n,1));box.style.setProperty('--sp',sp);
  box.innerHTML=cs.map((c,i)=>`<div class="oh${c.name?' rev':''}" style="--i:${(i-(n-1)/2).toFixed(2)}"${c.name?` data-name="${esc(c.name)}" data-tip="Revealed · in ${esc(P[who]?.name||'the opponent')}'s hand"`:''}>${c.name?faceHTML(c.name):backHTML}</div>`).join('')}
 
 function placePB(){const pb=$('pb');if(!pb)return;if(!pb._home)pb._home={p:pb.parentElement,n:pb.nextSibling};
