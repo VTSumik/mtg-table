@@ -113,7 +113,7 @@ function render(){try{revealFx()}catch{}
  $('spotRing').style.setProperty('--pg',P[S.spot].pg);tickNum($('spotRing').querySelector('b'),P[S.spot].life);shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME);
  $('matO').style.setProperty('--mc',P[S.spot].mc);tickNum($('mLife'),P.me.life);
  seats();ohand();emblems();
- const h=handOrder(inZ('me','hand')),n=h.length,show=n>HANDCAP?(HS.tail&&HS.tail<HANDCAP-1?[...h.slice(0,HANDCAP-1-HS.tail),...h.slice(n-HS.tail)]:h.slice(0,HANDCAP-1)):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const br=document.querySelector('.bar')?.getBoundingClientRect(),half=br&&br.width>4&&br.left>innerWidth/2?Math.max(hw*1.1,br.left-innerWidth/2-hw*.62):innerWidth*.28;const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1),(2*half)/Math.max(m0-1,1));
+ const h=handOrder(inZ('me','hand')),n=h.length,show=n>HANDCAP?(HS.tail&&HS.tail<HANDCAP-1?[...h.slice(0,HANDCAP-1-HS.tail),...h.slice(n-HS.tail)]:h.slice(0,HANDCAP-1)):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const br=document.querySelector('.bar')?.getBoundingClientRect(),half=br&&br.width>4&&br.left>innerWidth/2?Math.max(hw*1.1,br.left-innerWidth/2-hw*(oldMid()?.62:.9)):innerWidth*.28;const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1),(2*half)/Math.max(m0-1,1));
  const st=Math.min(6,30/Math.max(m0-1,1)),arc=m=>{const a=m*st*Math.PI/180,R=sp/Math.sin(st*Math.PI/180);return[R*Math.sin(a),R*(1-Math.cos(a))]};
  show.forEach((c,i)=>{const m=i-(m0-1)/2,e=el(c),[x,y]=arc(m);e.style.setProperty('--x',x+'px');e.style.setProperty('--y',y+'px');e.style.setProperty('--r',m*st+'deg')});
  const nodes=show.map(el);
@@ -361,8 +361,11 @@ function ohand(){let box=$('ohand');if(!box){box=document.createElement('div');b
  const wide=!oldMid(),sp=wide?Math.min(.72,5.04/Math.max(n,1)):Math.min(.44,7/Math.max(n,1));box.style.setProperty('--sp',sp);
  box.innerHTML=cs.map((c,i)=>`<div class="oh${c.name?' rev':''}" style="--i:${(i-(n-1)/2).toFixed(2)}"${c.name?` data-name="${esc(c.name)}" data-tip="Revealed · in ${esc(P[who]?.name||'the opponent')}'s hand"`:''}>${c.name?faceHTML(c.name):backHTML}</div>`).join('')}
 
+let BARX=0;
+function barFit(){const bar=document.querySelector('.bar');if(!bar)return;requestAnimationFrame(()=>{const r=bar.getBoundingClientRect();document.documentElement.style.setProperty('--barh',Math.round(r.height+30)+'px');if(G&&!oldMid()&&Math.abs(r.left-BARX)>6){BARX=r.left;try{render()}catch(e){}}})}
 function placePB(){const pb=$('pb');if(!pb)return;if(!pb._home)pb._home={p:pb.parentElement,n:pb.nextSibling};
- const sk=$('stk'),has=!!(S&&S.stack&&S.stack.length)&&!STKAWAY,on=pb.children.length>0&&has,r=sk.getBoundingClientRect(),ph=document.documentElement.classList.contains('ph');
+ const sk=$('stk'),has=!!(S&&S.stack&&S.stack.length)&&!STKAWAY,r=sk.getBoundingClientRect(),ph=document.documentElement.classList.contains('ph'),on=pb.children.length>0&&has&&oldMid();
+ pb.classList.toggle('col',[...pb.children].some(b=>b.classList.contains('btn')&&(b.textContent||'').trim().length>24));barFit();
  if(!on){pb.classList.remove('flt');pb.style.right='';pb.style.top='';pb.style.maxHeight='';if(pb.parentElement!==pb._home.p)pb._home.p.insertBefore(pb,pb._home.n&&pb._home.n.parentElement===pb._home.p?pb._home.n:null);return}
  if(pb.parentElement!==document.body)document.body.append(pb);pb.classList.add('flt');
  if(has&&ph){pb.style.right=Math.round(innerWidth-r.left+10)+'px';pb.style.top=Math.round(r.top)+'px'}
@@ -370,3 +373,4 @@ function placePB(){const pb=$('pb');if(!pb)return;if(!pb._home)pb._home={p:pb.pa
  else{pb.style.right='14px';pb.style.top=Math.round(r.top)+'px'}
  const lim=innerHeight-pb.getBoundingClientRect().top-px('--hw')*.55-70;pb.style.maxHeight=Math.max(90,lim)+'px'}
 if($('pb')){new MutationObserver(()=>placePB()).observe($('pb'),{childList:true});addEventListener('resize',()=>placePB())}
+if(window.ResizeObserver&&document.querySelector('.bar'))new ResizeObserver(()=>barFit()).observe(document.querySelector('.bar'));

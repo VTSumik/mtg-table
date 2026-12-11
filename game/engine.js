@@ -28,7 +28,7 @@ async function doA(actor,action){
   const m=await eng('a',{actor,action});if(m.error)throw new Error(m.error);takeView(m);return m.r
  }finally{BUSY--}}
 function endInfo(k){let u=null;try{u=window.TTAccount&&TTAccount.user&&TTAccount.user()}catch{}const art=o=>{const c=S.cards.find(c=>c.cmdr&&c.owner===o&&c.name);return c&&typeof IMG!=='undefined'&&IMG[c.name]||''};
- return{round:S.turn,players:[{name:u&&(u.name||u.handle)||'You',life:P.me.life,col:P.me.rc,av:u&&(u.avatar||u.picture||u.photo)||P.me.av||'',art:art('me'),win:k==='win'},{name:P.o1.name||'Opponent',life:P.o1.life,col:P.o1.rc,av:P.o1.av||'',art:art('o1'),win:k==='loss'}]}}
+ return{round:S.turn,players:[{name:u&&(u.display||u.handle)||'You',life:P.me.life,col:P.me.rc,av:u&&(u.avatar||u.picture||u.photo)||P.me.av||'',art:art('me'),win:k==='win'},{name:P.o1.name||'Opponent',life:P.o1.life,col:P.o1.rc,av:P.o1.av||'',art:art('o1'),win:k==='loss'}]}}
 async function propose(level,player){const m=await eng('propose',{level,player});if(m.thinkMs!=null&&player===OP)PERF.mark('ai',m.thinkMs,ENG.mode);if(m.error)throw new Error(m.error);return m.p}
 async function opView(){const m=await eng('opview',{player:OP});return m.error?null:m.opv}
 const SOFT=2500;

@@ -18,7 +18,7 @@ function optCostInfo(){const w=G.waiting_for;if(w.type!=='OptionalCostChoice')re
  let kind=d.origin&&d.origin!=='Other'?d.origin:'';if(!kind&&src){const ks=(src.keywords||[]).map(k=>typeof k==='string'?k:Object.keys(k)[0]);kind=['Buyback','Kicker','Multikicker','Entwine','Bargain','Casualty','Replicate','Conspire','Gift','Squad','Offspring'].find(k=>ks.includes(k))||''}
  const ac=d.cost||{},costs=ac.type==='Optional'||ac.type==='Required'?[ac.data?.cost??ac.data]:(ac.data?.costs??ac.data??[]);return{kind,costs:Array.isArray(costs)?costs:[costs],src}}
 const CASTV={Normal:'Cast normally',Flashback:'Flashback',Escape:'Escape (exile other cards from graveyard)',Harmonize:'Harmonize',Jumpstart:'Jump-start',Retrace:'Retrace',Disturb:'Disturb',Unearth:'Unearth',Embalm:'Embalm',Eternalize:'Eternalize',Overload:'Overload',Evoke:'Evoke',Dash:'Dash',Blitz:'Blitz',Madness:'Madness',Miracle:'Miracle',Prowl:'Prowl',Spectacle:'Spectacle',Surge:'Surge',Emerge:'Emerge',Foretell:'Foretell',Plot:'Plot',Adventure:'Adventure',Bestow:'Bestow',Morph:'Face down',Disguise:'Disguise',Mutate:'Mutate',Sneak:'Sneak',Warp:'Warp',Freerunning:'Freerunning',Impending:'Impending'};
-const PTITLE={ChooseOneOfBranch:'Choose one',ReplacementChoice:'Use this effect?',DiscardToHandSize:'Discard down to your hand size',TargetSelection:'Choose a target',TriggerTargetSelection:'Choose a target',PayCost:'Pay the cost',SearchChoice:'Search your library',OptionalEffectChoice:'Use this effect?',OptionalCostChoice:'Pay the extra cost?'};
+const PTITLE={ChooseOneOfBranch:'Choose one',ReplacementChoice:'Use this effect?',DiscardToHandSize:'Discard down to your hand size',TargetSelection:'Choose a target',TriggerTargetSelection:'Choose a target',PayCost:'Pay the cost',SearchChoice:'Search your library',EffectZoneChoice:'Choose for this effect',ChooseXValue:'Choose a value for X',OptionalEffectChoice:'Use this effect?',OptionalCostChoice:'Pay the extra cost?'};
 const capFirst=s=>{s=String(s||'');return s?s[0].toUpperCase()+s.slice(1):s};
 function optTexts(){const wd=G.waiting_for.data;if(!wd||typeof wd!=='object')return null;const pick=a=>Array.isArray(a)&&a.length?a.map(x=>typeof x==='string'?x:x&&typeof x==='object'?(x.description||x.name||x.label||x.text||x.source_name||''):''):null;
  for(const k of Object.keys(wd))if(/descriptions$/i.test(k)){const r=pick(wd[k]);if(r&&r.some(Boolean))return r}
@@ -92,7 +92,7 @@ function stopHere(){const top=G.stack.at(-1),mine=G.active_player===ME,ph=phaseI
  return ph===4&&(G.combat?.attackers||[]).length>0}
 function endTurn(hard){HOLD=null;PASS={mode:hard?'hard':'soft',turn:G.turn_number};flash(G.active_player===ME?'Ending your turn':'Skipping to your turn · stops if they do something you can answer');refresh()}
 function passChoice(){const op=opps()[0];if(!op||op.response.type!=='exactChoices')return null;return op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority')}
-function closeUI(){aimStop();$('peek').classList.remove('show');if(SX&&SX.mode!=='view')sxClose();PROMPT=null;$('pb').innerHTML='';$('menu').style.display='none';picked=[];rel={};if(VIEWMODE&&VIEWMODE!=='hand'&&VIEWMODE!=='zone')closeView()}
+function closeUI(){aimStop();$('peek').classList.remove('show');if(SX&&SX.mode!=='view')sxClose();PROMPT=null;$('pb').innerHTML='';$('pb').classList.remove('xpb');$('menu').style.display='none';picked=[];rel={};if(VIEWMODE&&VIEWMODE!=='hand'&&VIEWMODE!=='zone')closeView()}
 function btn(label,fn,cls=''){const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=label;b.onclick=fn;return b}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
 function showMenu(cs,ev){const m=$('menu');const manual=c=>surf(c,'value').some(v=>v.role==='paymentMode'&&v.value==='manual');
@@ -119,7 +119,7 @@ function onCardClick(c,ev){
  if(spec.type==='select'||spec.type==='sequence'){const ref=ids.find(id=>byRef[id]&&!byRef[id].some(x=>picked.includes(x.id)))??ids.find(id=>byRef[id]);if(ref!=null){sfx('tap');togglePick(byRef[ref][0].id)}}}
 
 const NOISE=[/\s*·?\s*click highlighted cards/gi,/\s*·?\s*cards on the table work too/gi,/You have priority[^·<]*/gi,/Click creatures to attack[^·<]*/gi,/Click your creature, then the attacker it blocks/gi,/Click a highlighted card/gi,/Drag them in the stack panel · the top one resolves first/gi,/Click in order\s*/gi,/type your answer, then Confirm/gi];
-function setStatus(h,sub){let s=String(sub||'');for(const r of NOISE)s=s.replace(r,'');s=s.replace(/^[\s·—-]+|[\s·—-]+$/g,'').replace(/(\s·\s){2,}/g,' · ');$('status').innerHTML=h+(s?`<small>${s}</small>`:'')}
+function setStatus(h,sub){let s=String(sub||'');for(const r of NOISE)s=s.replace(r,'');s=s.replace(/^[\s·—-]+|[\s·—-]+$/g,'').replace(/(\s·\s){2,}/g,' · ');$('status').innerHTML=h+(s?`<small>${s}</small>`:'');$('status').classList.toggle('idle',/^(Your turn|Opponent's turn)$/.test(h)&&!/full control/.test(s))}
 function waitLabel(){return LOOP?'Looping…':PASS?(PASS.until!=null?'Skipping to '+PH[PASS.until]:PASS.mode==='hard'?'Passing turn ⏩':'Passing turn'):G.active_player===ME?'Resolving…':"Opponent's turn"}
 function hud(){
  const b1=$('b1'),b2=$('b2');b1.onclick=null;b2.onclick=null;b2.style.display='none';b2.classList.remove('dup');b1.style.display='';b1.className='btn go';b1.disabled=false;$('pb').innerHTML='';
@@ -193,10 +193,13 @@ function drawPrompt(op,t){
    for(const m of G.players[ME].mana_pool?.mana||[]){const rs=JSON.stringify(m.restrictions||[]);if(rs==='[]')continue;const men=TY.filter(x=>rs.includes(x));if(men.length&&kind&&!men.some(x=>x.toLowerCase()===kind))held++}
    cap=Math.max(d.min,d.max-held)}
   let v=isX?d.min:d.max;
-  const pay=btn('',()=>{submit({type:'number',data:{value:v}})},'go xpay');const upd=()=>pay.textContent=isX?`Pay · X = ${v}`:`Choose ${v}`;upd();
+  const pay=btn('',()=>{submit({type:'number',data:{value:v}})},'go xpay');let upd=()=>pay.textContent=isX?`Pay · X = ${v}`:`Choose ${v}`;upd();
   const step=(l,n)=>btn(l,()=>{v=Math.max(d.min,Math.min(cap,v+n));upd()},'xs');
   setStatus(isX?'Select a value for X'+(src?' · '+esc(src):''):title,isX?`Your mana covers X up to ${cap}`+(held?` · ${held} mana can't pay for this spell`:''):`From ${d.min} to ${d.max}`);
-  pb.append(step('−5',-5),step('−',-1),pay,step('+',1),step('+5',5));if(isX)pb.append(btn('Max',()=>{v=cap;upd()},'xs'));if(isX)pb.append(btn('Cancel',cancelCast,'dec'));if(src)peekShow(src);return}
+  {const ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,row=document.createElement('div'),xv=document.createElement('span');row.className='xrow';xv.className='xv';const u0=upd;upd=()=>{u0();xv.textContent=(isX?'X = ':'')+v};
+   const sm=step(ic('M6 12h12'),-1),sp=step(ic('M6 12h12M12 6v12'),1);sm.classList.add('ic');sp.classList.add('ic');sm.setAttribute('aria-label','One less');sp.setAttribute('aria-label','One more');
+   row.append(step('−5',-5),sm,xv,sp,step('+5',5));if(isX){const mx=btn('Max',()=>{v=cap;upd()},'xs');mx.classList.add('mx');row.append(mx)}upd();
+   pb.classList.add('xpb');pb.append(row,pay);if(isX)pb.append(btn('Cancel',cancelCast,'dec'))}if(src)peekShow(src);return}
  if(spec.type==='manaGroups')return drawMana(title,spec,cands);
  if(spec.type==='shortcut'){submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}});return}
  if(spec.type==='shortcutReply'){setStatus('Opponent proposes a loop shortcut');b1.className='btn go';b1.textContent='Accept';b1.onclick=()=>submit({type:'shortcutReply',data:{reply:{type:'accept'}}});return}
