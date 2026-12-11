@@ -15,7 +15,6 @@ on:
         required: false
         default: "v0.142.0"
   schedule:
-    # Weekly refresh so new cards from MTGJSON land without you doing anything.
     - cron: "17 9 * * 1"
 
 permissions:
@@ -55,8 +54,6 @@ jobs:
           echo "bindgen=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/,""); print; exit}' Cargo.lock)" >> "$GITHUB_OUTPUT"
           echo "week=$(date -u +%Y-W%V)" >> "$GITHUB_OUTPUT"
 
-      # If this exact phase commit, with these exact patches, was already built this
-      # week, reuse it and skip the long compile.
       - name: Reuse a previous engine build
         id: engine-cache
         uses: actions/cache@v4
@@ -67,8 +64,6 @@ jobs:
       - name: Install the Rust toolchain phase pins
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
-        # rust-toolchain.toml in the phase checkout names the exact nightly,
-        # its components and the wasm32 target; rustup installs all of it.
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup show
@@ -112,27 +107,31 @@ jobs:
           path: phase/data/mtgjson
           key: mtgjson-${{ steps.phase.outputs.week }}
 
+      - name: Reuse the generated card database
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: gen-cache
+          key: phase-cards-${{ steps.phase.outputs.sha }}-${{ steps.phase.outputs.week }}-v1
+
       - name: Generate the card database
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
-        # phase's own generator. Never set RUSTFLAGS anywhere in this workflow:
-        # even an empty value overrides phase's .cargo/config.toml, which gives
-        # the engine its 16 MiB stack.
-        run: ./scripts/gen-card-data.sh
+        run: |
+          if [ -f ../gen-cache/gen.tar ] && tar -xf ../gen-cache/gen.tar && [ -s client/public/card-data.json ]; then
+            echo "Reused the saved card database"
+            exit 0
+          fi
+          ./scripts/gen-card-data.sh
+          mkdir -p ../gen-cache
+          { git diff --name-only; git ls-files --others -- client/public crates data ':!data/mtgjson' ':!**/target/**'; } | sort -u > ../gen-cache/files.txt
+          tar -cf ../gen-cache/gen.tar -T ../gen-cache/files.txt || rm -f ../gen-cache/gen.tar
 
-      # The table's own small changes to phase live in site/phase-patches/:
-      #   *.py  scripts that edit phase's source at one exact, checked spot
-      #   *.rs  functions appended to the engine's WebAssembly entry file
-      # If any patch fails to apply or the patched engine fails to compile,
-      # every phase file is restored and plain phase is built instead, so a
-      # bad patch can never take the site down.
       - name: Build the engine (WebAssembly, release)
         if: steps.engine-cache.outputs.cache-hit != 'true'
         working-directory: phase
         run: |
           unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
-          # phase's script also builds draft-wasm (its draft mode), which the table
-          # never loads: ~10 more minutes of compiling. Build the engine only.
           sed -i 's/^build_wasm_crates engine-wasm draft-wasm$/build_wasm_crates engine-wasm/;/build_wasm_crate draft-wasm/d;/bind_wasm_crate draft-wasm/d;/draft_wasm_bg.wasm/d' scripts/build-wasm.sh
           grep -Eq '^(build_wasm_crate|bind_wasm_crate) engine-wasm' scripts/build-wasm.sh
           ! grep -v '^ *#' scripts/build-wasm.sh | grep -q 'draft-wasm\|draft_wasm' || { grep -n 'draft' scripts/build-wasm.sh; exit 1; }
@@ -166,9 +165,6 @@ jobs:
             "$PHASE_REF" "${{ steps.phase.outputs.sha }}" "$(date -u +%FT%TZ)" > engine-out/version.json
           ls -la engine-out
 
-      # Combo knowledge from Commander Spellbook (commanderspellbook.com), refreshed
-      # on every build. Best effort: if their file can't be fetched, the table
-      # keeps last week's copy or simply runs without combo awareness.
       - name: Fetch Commander Spellbook combos
         continue-on-error: true
         run: |
@@ -179,15 +175,10 @@ jobs:
           S=site/tools/build_combos.py; [ -f "$S" ] || S=site/build_combos.py; python3 "$S" variants.json.gz engine-out/combos.json
           ls -la engine-out/combos.json
 
-      # Token art from Scryfall's token printings, looked up here (the browser
-      # can't always reach Scryfall's search). Best effort, like the combos.
       - name: Fetch token art from Scryfall
         continue-on-error: true
         run: |
           set -euo pipefail
-          # A patch-triggered build reuses the token art already on the live site
-          # (seconds). The full Scryfall lookup (~7 min) only runs on the weekly
-          # build, a manual run, or when there is no copy yet.
           if [ "${{ github.event_name }}" = "push" ] && \
              curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/engine/tokens.json" -o engine-out/tokens.json; then
             echo "Reused token art from the live site"
@@ -197,9 +188,6 @@ jobs:
           fi
           ls -la engine-out/tokens.json
 
-      # The finished engine lives on the "engine-build" branch. site.yml deploys from
-      # it, and tools that can only read raw GitHub files (like Claude's test sandbox)
-      # can run it too. Big files are gzipped to stay well under GitHub's file limit.
       - name: Publish the engine to the engine-build branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -218,8 +206,6 @@ jobs:
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" engine-build
           ls -la
 
-      # Put it live with the newest pages on main (not the pages as they were when
-      # this build started, which could undo a page edit made in the meantime).
       - name: Start the site deploy
         env:
           GH_TOKEN: ${{ github.token }}
