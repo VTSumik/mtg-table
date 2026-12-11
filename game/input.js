@@ -81,7 +81,7 @@ document.addEventListener('keydown',e=>{const k=keyName(e);
  if(k===KEYS.pass){e.preventDefault();const p=passChoice();if(isMine()&&p&&G.waiting_for.type==='Priority')choose(p);return}
  if(k===KEYS.end){e.preventDefault();endTurn(e.shiftKey);return}
  if(k===KEYS.lands&&!e.repeat){const now=Date.now();if(now-lastQ<380){tapLands(null);lastQ=0}else lastQ=now;QHELD=true;return}
- if(k===KEYS.bar){$('phases').classList.toggle('hide');return}});
+ if(k===KEYS.undo&&!e.repeat&&!e.ctrlKey&&!e.metaKey){e.preventDefault();undoLast();return}});
 document.addEventListener('keyup',e=>{if(keyName(e)===KEYS.lands)QHELD=false});
 addEventListener('blur',()=>{fcHold=false;QHELD=false});
 function fcbSync(){const b=$('fcb');b.textContent=FC?'Full control on':'Full control off';b.classList.toggle('on',FC);b.setAttribute('aria-pressed',FC);if(G)refresh()}
@@ -140,7 +140,7 @@ async function undoLast(){if(BUSY||!canUndo())return;
  if(e&&!e.lands.length)UNDO.pop();
  if(midCast())return cancelCast();
  const id=anyUntap();if(id!=null){UNDOING++;try{await choose(untapChoice(id),true,true)}finally{UNDOING--}}}
-function undoSync(){let b=$('ub');if(!b){const box=document.querySelector('.bar .btns');if(!box)return;b=document.createElement('button');b.id='ub';b.className='btn ub';b.type='button';b.title='Undo (Ctrl+Z)';b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span>';b.onclick=e=>{e.stopPropagation();undoLast()};box.prepend(b)}
+function undoSync(){let b=$('ub');if(!b){const box=document.querySelector('.bar .btns');if(!box)return;b=document.createElement('button');b.id='ub';b.className='btn ub';b.type='button';b.title='Undo your last action';b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span>';b.onclick=e=>{e.stopPropagation();undoLast()};box.prepend(b)}
  if(G&&(!isMine()||S.over)&&!midCast())UNDO=[];
  if(G&&UNDOT!==G.turn_number+'|'+G.phase){UNDOT=G.turn_number+'|'+G.phase;if(!midCast())UNDO=UNDO.filter(()=>false)}
  b.style.display=canUndo()?'':'none'}

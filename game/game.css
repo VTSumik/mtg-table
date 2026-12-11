@@ -1089,6 +1089,17 @@ html.vpeek #view,html.vpeek #view *{visibility:hidden!important;pointer-events:n
 #vpk{display:none;position:fixed;left:50%;top:14px;translate:-50% 0;z-index:76;align-items:center;gap:6px;height:40px;padding:0 18px 0 12px;border-radius:999px;background:#ecebe6;color:#111;border:0;font:700 14px Inter,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 0 4px rgba(236,235,230,.14)}
 html.vpeek #vpk{display:inline-flex}
 #vpk .chv{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#emb{position:fixed;left:14px;top:calc(max(64px,41vh - min(13.5vw,22vh)*1.4 - 44px) + 6px);z-index:29;--w:min(6.2vw,10vh);display:flex;flex-direction:column;gap:0;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#emb.away{transform:translateX(calc(-100% - 20px))}
+#emb .eb{flex:none;border-radius:6px;outline:0;box-shadow:0 0 0 2px rgba(80,160,255,.85),0 8px 18px rgba(0,0,0,.55);transition:transform .2s cubic-bezier(.2,.8,.2,1),margin .2s}
+#emb .eb.op{box-shadow:0 0 0 2px rgba(255,120,60,.85),0 8px 18px rgba(0,0,0,.55)}
+#emb .eb+.eb{margin-top:calc(var(--w)*-1.4 + min(var(--w)*.5,(46vh - var(--w)*1.4)/max(1,var(--n) - 1)))}
+#emb .eb:hover{transform:translateX(10px) scale(1.06);z-index:5}
+#emb .eb span{font:700 9px/1.2 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#embT{position:fixed;left:0;top:calc(max(64px,41vh - min(13.5vw,22vh)*1.4 - 44px) + min(6.2vw,10vh)*.5);z-index:30;display:flex;align-items:center;justify-content:center;gap:6px;width:26px;height:44px;padding:0;border-radius:0 12px 12px 0;border:1px solid rgba(200,185,255,.28);border-left:0;background:rgba(13,10,22,.9);color:#d9d0f5;font:700 13px Inter,sans-serif;cursor:pointer;translate:calc(14px + min(6.2vw,10vh) + 6px) 0;transition:translate .35s cubic-bezier(.2,.8,.2,1)}
+#emb.away+#embT{translate:0 0;width:auto;padding:0 8px 0 12px}
+#embT .chv{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+html.stg:not(.g3) :is(#emb,#embT){opacity:0!important}
 .tga{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 #stk .sk .skt{display:flex;align-items:center;justify-content:center;gap:.4em}
 #stk .sk .skt span{min-width:0;overflow:hidden;text-overflow:ellipsis}

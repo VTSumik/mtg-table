@@ -8,7 +8,7 @@ const IMG={},BIG={};
 let imgOK=false,muted=false;
 
 const ST=(()=>{try{return JSON.parse(localStorage.getItem('tt.play')||'{}')}catch{return{}}})();
-let SPEED=ST.speed??1,ORDMODE=ST.order===false?'ask':typeof ST.order==='string'?ST.order:'remember',ORD=ST.ord||{},YIELD=ST.yield||{},autoPass=ST.auto??true,KEYS=Object.assign({pass:'space',end:'enter',fc:'control',lands:'q',bar:'l',menu:'m'},ST.keys||{}),REBIND=null,SLEEVE=ST.sleeve==='classic'?'classic':'noctem',PAYMODE=ST.pay==='hand'?'hand':'auto',HOLD=null,BARV=null,CASTCONF=['free','all','off'].includes(ST.cconf)?ST.cconf:'free',STOPS=ST.stops&&Array.isArray(ST.stops.me)&&Array.isArray(ST.stops.op)?ST.stops:{me:[],op:[]},FC=false,fcHold=false,PASS=null,RA=false,lastEv=[],timer=0;
+let SPEED=ST.speed??1,ORDMODE=ST.order===false?'ask':typeof ST.order==='string'?ST.order:'remember',ORD=ST.ord||{},YIELD=ST.yield||{},autoPass=ST.auto??true,KEYS=Object.assign({pass:'space',end:'enter',fc:'control',lands:'q',undo:'z',menu:'m'},ST.keys||{}),REBIND=null,SLEEVE=ST.sleeve==='classic'?'classic':'noctem',PAYMODE=ST.pay==='hand'?'hand':'auto',HOLD=null,BARV=null,CASTCONF=['free','all','off'].includes(ST.cconf)?ST.cconf:'free',STOPS=ST.stops&&Array.isArray(ST.stops.me)&&Array.isArray(ST.stops.op)?ST.stops:{me:[],op:[]},FC=false,fcHold=false,PASS=null,RA=false,lastEv=[],timer=0;
 function save(){try{localStorage.setItem('tt.play',JSON.stringify({speed:SPEED,order:ORDMODE,ord:ORD,yield:YIELD,auto:autoPass,keys:KEYS,sleeve:SLEEVE,pay:PAYMODE,cconf:CASTCONF,stops:STOPS,perf:PERF.on}))}catch{}}
 
 const P={me:{name:'You',life:40,cd:{},rc:'#b9a3d6',pg:'radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 55%,#1b1220)'},

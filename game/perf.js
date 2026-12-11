@@ -19,7 +19,7 @@ function perfDraw(){const now=performance.now();PERF.longs=PERF.longs.filter(x=>
   +row('Cards on page',document.querySelectorAll('.card').length,'g',`engine objects ${objs} · tokens ${toks}`)
   +(mem?row('Page memory',Math.round(mem/1048576)+' MB',lv(mem/1048576,300,700),'excludes the engine'):'')
   +row('Engine',ENG.failed?'stopped':!ENG.ready?'starting':ENG.mode==='background'?'background':'on page',ENG.failed?'r':!ENG.ready?'a':ENG.mode==='background'?'g':'a',`requests ${ENG.st.calls}${BUSY?' · busy':''}`)}
-const KEYLBL={pass:'Pass priority once',end:'End turn (Shift: no matter what)',fc:'Full control on / off',lands:'Tap all lands (press twice)',bar:'Hide the phase bar',menu:'Open settings'};
+const KEYLBL={pass:'Pass priority once',end:'End turn (Shift: no matter what)',fc:'Full control on / off',lands:'Tap all lands (press twice)',undo:'Undo last action (or Ctrl+Z)',menu:'Open settings'};
 const keyLabel=k=>!k?'Not set':k==='space'?'Space':k==='control'?'Ctrl':k==='enter'?'Enter':k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1);
 let CONC=0;
 function drawMenu(){const root=$('mn'),sc=root.querySelector('.nbody')?.scrollTop||0;root.innerHTML='<div class="nsh"><b>Settings</b><button type="button" data-x aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="nbody"></div>';root.classList.add('nset');root.querySelector('[data-x]').onclick=()=>toggleSettings(false);
@@ -47,10 +47,7 @@ function drawMenu(){const root=$('mn'),sc=root.querySelector('.nbody')?.scrollTo
  add('Performance overlay',PERF.on?'On':'Off',()=>{PERF.on=!PERF.on;PERF.on?perfStart():perfStop()});
  head('Keys',false);{const h=document.createElement('p');h.className='nhint';h.textContent='Tap one, then press the new key';m.append(h)}
  for(const a in KEYLBL)add(KEYLBL[a],REBIND===a?'Press a key…':keyLabel(KEYS[a]),()=>{REBIND=REBIND===a?null:a});
- add('Reset keys','',()=>{KEYS={pass:'space',end:'enter',fc:'control',lands:'q',bar:'l',menu:'m'};REBIND=null});
- head('Go to',false);
- const link=(l,href)=>{const x=document.createElement('a');x.href=href;x.innerHTML=`<span>${l}</span><em>›</em>`;m.append(x)};
- link('Your decks','/decks');link('Ranked','/ranked');link('Home','/');
+ add('Reset keys','',()=>{KEYS={pass:'space',end:'enter',fc:'control',lands:'q',undo:'z',menu:'m'};REBIND=null});
  body.scrollTop=sc}
 function size(){const W=innerWidth,H=innerHeight,ph=H<=540&&W>H;document.documentElement.classList.toggle('ph',ph);let seat,hw,cw;
  if(ph){seat=0;hw=Math.max(64,Math.min(W*.095,H*.24));const rowH=(H+14-hw*.8-46)/4;cw=Math.max(34,Math.min(W*.058,(rowH-10)/1.4))}

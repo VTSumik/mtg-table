@@ -50,9 +50,17 @@ function drawExtras(o,cz){let box=cz.querySelector('.cx');if(!box){box=document.
  if(dp&&dp.current_dungeon){const name=DROOMS[dp.current_dungeon]?.name||DNAME[dp.current_dungeon]||human(dp.current_dungeon),room=DROOMS[dp.current_dungeon]?.rooms?.find(r=>r.i===dp.current_room);
   if(!INFO[name]){INFO[name]={k:'dungeon',t:'Dungeon',c:'',x:'',col:'',pt:null,tok:true,dun:true};tokArt(name,INFO[name])}
   items.push({key:'d|'+name+'|'+dp.current_room,name,cls:'dg',tip:`${name} · ${room?room.n+(room.t?' — '+room.t:''):'room '+(dp.current_room+1)}`,mark:room&&room.x!=null?[room.x/10,room.y/10]:null,label:room?room.n:'Room '+(dp.current_room+1)})}
- for(const c of S.cards)if(c.owner===o&&c.zone==='cmd'&&!c.cmdr)items.push({key:'e|'+c.id+'|'+c.name,name:c.name,cls:'em',tip:c.name,label:'Emblem'});
+ if(oldMid())for(const c of S.cards)if(c.owner===o&&c.zone==='cmd'&&!c.cmdr)items.push({key:'e|'+c.id+'|'+c.name,name:c.name,cls:'em',tip:c.name,label:'Emblem'});
  const k=items.map(i=>i.key).join(',')+'|'+items.map(i=>TOKART[i.name]?1:0).join('');if(box.dataset.k===k)return;box.dataset.k=k;
  box.innerHTML=items.map(i=>`<div class="cxi ${i.cls}" data-name="${esc(i.name)}" data-tip="${esc(i.tip)}" title="${esc(i.tip)}"><div class="f">${faceHTML(i.name)}</div>${i.mark?`<i class="dmk" style="left:${i.mark[0]}%;top:${i.mark[1]}%"></i>`:''}<span>${esc(i.label)}</span></div>`).join('')}
+let EMBAWAY=false;
+function emblems(){let box=$('emb'),tg=$('embT');const list=oldMid()?[]:S.cards.filter(c=>c.zone==='cmd'&&!c.cmdr);
+ if(!list.length){if(box)box.style.display='none';if(tg)tg.style.display='none';return}
+ if(!box){box=document.createElement('div');box.id='emb';document.body.append(box);tg=document.createElement('button');tg.id='embT';tg.type='button';tg.onclick=()=>{EMBAWAY=!EMBAWAY;emblems()};document.body.append(tg)}
+ box.style.display='';tg.style.display='';box.classList.toggle('away',EMBAWAY);const n=list.length,cv=d=>`<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,h=EMBAWAY?`<span>Emblems · ${n}</span>`+cv('M9 5l7 7-7 7'):cv('M15 5l-7 7 7 7');
+ if(tg.dataset.h!==h){tg.dataset.h=h;tg.innerHTML=h;tg.setAttribute('aria-label',EMBAWAY?'Show emblems':'Hide emblems')}
+ const mine=list.filter(c=>c.owner==='me'),theirs=list.filter(c=>c.owner!=='me'),ord=[...theirs,...mine],k=ord.map(c=>c.id+'|'+c.name+'|'+c.owner+'|'+(TOKART[c.name]?1:0)).join(',');if(box.dataset.k===k)return;box.dataset.k=k;
+ box.style.setProperty('--n',ord.length);box.innerHTML=ord.map(c=>{const who=c.owner==='me'?'Your':esc(P[c.owner]?.name||'Opponent')+"'s";return`<div class="cxi em eb ${c.owner==='me'?'me':'op'}" data-name="${esc(c.name)}" data-tip="${esc(c.name)}" title="${who} emblem · ${esc(c.name)}"><div class="f">${faceHTML(c.name)}</div><span>${c.owner==='me'?'Yours':esc(P[c.owner]?.name||'Opponent')}</span></div>`}).join('')}
 function zoneCol(o,pz,cz){
  if(pz.dataset.o!==o){pz.dataset.o=o;pz.innerHTML='<div class="zg"><div class="zi lb"><div class="pile deck" data-z="lib"></div><div class="zl">Library</div></div><div class="zi ex"><div class="pile" data-z="exile"></div><div class="zl">Exile</div></div><div class="zi gy"><div class="pile gyp" data-z="gy"></div><div class="zl">Graveyard</div></div></div>'}
  if(cz.dataset.o!==o){cz.dataset.o=o;cz.innerHTML='<div class="zl">Command zone</div><div class="cmdz"><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax">0</b></div><div class="cw"><div class="cs"></div><b class="txq z" title="Commander tax (partner)">0</b></div></div>'}
@@ -104,7 +112,7 @@ function render(){try{revealFx()}catch{}
  zoneCol('me',$('mL'),$('mR'));zoneCol(S.spot,$('oR'),$('oL'));
  $('spotRing').style.setProperty('--pg',P[S.spot].pg);tickNum($('spotRing').querySelector('b'),P[S.spot].life);shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME);
  $('matO').style.setProperty('--mc',P[S.spot].mc);tickNum($('mLife'),P.me.life);
- seats();ohand();
+ seats();ohand();emblems();
  const h=handOrder(inZ('me','hand')),n=h.length,show=n>HANDCAP?(HS.tail&&HS.tail<HANDCAP-1?[...h.slice(0,HANDCAP-1-HS.tail),...h.slice(n-HS.tail)]:h.slice(0,HANDCAP-1)):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const br=document.querySelector('.bar')?.getBoundingClientRect(),half=br&&br.width>4&&br.left>innerWidth/2?Math.max(hw*1.1,br.left-innerWidth/2-hw*.62):innerWidth*.28;const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1),(2*half)/Math.max(m0-1,1));
  const st=Math.min(6,30/Math.max(m0-1,1)),arc=m=>{const a=m*st*Math.PI/180,R=sp/Math.sin(st*Math.PI/180);return[R*Math.sin(a),R*(1-Math.cos(a))]};
  show.forEach((c,i)=>{const m=i-(m0-1)/2,e=el(c),[x,y]=arc(m);e.style.setProperty('--x',x+'px');e.style.setProperty('--y',y+'px');e.style.setProperty('--r',m*st+'deg')});
