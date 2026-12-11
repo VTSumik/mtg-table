@@ -67,7 +67,9 @@ const FR={W:'linear-gradient(#efe6c8,#c9bd96)',B:'linear-gradient(#4a4150,#221c2
 const ART={W:['#fbefc4','#b89e5f'],B:['#6d4c80','#140c1a'],U:['#6fb6e4','#123a62'],G:['#8bc977','#1d4824'],R:['#ffb07a','#6a1a10'],M:['#f0d58a','#5f3d6a'],C:['#d5dbe0','#4b535a']};
 const GL={creature:'<path d="M50 30a11 11 0 1 1 0 22a11 11 0 1 1 0-22zM26 92c2-20 12-32 24-32s22 12 24 32z"/>',land:'<path d="M0 100L28 52l14 20 20-34 38 62z"/>',artifact:'<circle cx="50" cy="56" r="22" fill="none" stroke="#fff" stroke-width="8"/>',enchantment:'<path d="M50 24l8 22h22l-18 13 7 22-19-13-19 13 7-22-18-13h22z"/>',instant:'<path d="M58 18L30 62h18l-8 36 30-48H52z"/>',sorcery:'<path d="M58 18L30 62h18l-8 36 30-48H52z"/>',planeswalker:'<circle cx="50" cy="50" r="18"/>'};
 const pips=s=>[...(s||'')].map(ch=>`<i class="p p-${ch}">${ch}</i>`).join('');
-const sym=t=>esc(t).replace(/\{(\w)\}/g,(m,a)=>`<i class="p p-${a}">${a==='T'?'⟳':(a==='C'?'◇':a)}</i>`).replace(/\n/g,'<br>');
+const symCls=a=>{const u=a.toUpperCase();return u==='T'?'tap':u==='Q'?'untap':u.replace(/\//g,'').toLowerCase()};
+const sym=t=>esc(t).replace(/\{([\w\/]+)\}/g,(m,a)=>`<i class="ms ms-cost ms-${symCls(a)}${/\//.test(a)&&!/\/P$/i.test(a)?' ms-split':''} sy"></i>`).replace(/\n/g,'<br>');
+const selfName=(t,n)=>n?String(t||'').replace(/~/g,n):String(t||'');
 const TOKART=(()=>{try{const o=JSON.parse(localStorage.getItem('tt-tokart')||'{}');for(const k in o)if(!o[k])delete o[k];return o}catch{return{}}})(),TOKQ=[];let tokBusy=false;
 let TOKDB=null;fetch('../engine/tokens.json').then(r=>r.ok?r.json():null).then(j=>{TOKDB=j?.t||{};let hit=false;for(const n in INFO)if(INFO[n].tok&&!TOKART[n]){delete TOKART[n];tokArt(n,INFO[n]);hit=hit||!!TOKART[n]}if(hit&&G)render()}).catch(()=>{TOKDB={}});
 function tokPick(name,d){const rows=TOKDB&&TOKDB[name];if(!rows||!rows.length)return null;const pt=d.pt?d.pt.map(String):null,col=[...(d.col||'')].sort().join('');
@@ -91,7 +93,7 @@ function faceHTML(name,extra=''){
  `<div class="art" style="background:radial-gradient(circle at 30% 25%,${a[0]},${a[1]})"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" fill="rgba(255,255,255,.28)">${GL[d.k]||GL.artifact}</svg></div>`+
  `<div class="tl">${esc(d.t)}</div><div class="tx">${sym(d.x)}</div>${d.pt?`<div class="pt">${d.pt[0]}/${d.pt[1]}</div>`:''}`+
  `${imgOK?`<img alt="" draggable="false" src="${url(name)}" onload="this.classList.add('ok')" onerror="this.remove()">`:''}</div>${extra}</div>`}
-const abHTML=(name,text)=>faceHTML(name,`<div class="abl"><b>Ability</b><span>${sym(text)}</span></div>`);
+const abHTML=(name,text)=>faceHTML(name,`<div class="abl${String(text||'').length>170?' lg':''}"><b>Ability</b><span>${sym(selfName(text,name))}</span></div>`);
 const BACKURL='https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg';
 const SLV='<div class="face"><div class="back"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.5" fill="none" stroke="#9b82ff" stroke-width="1.8"/><path d="M8 9a7 7 0 0 0 9 9" fill="none" stroke="#ebe6f7" stroke-width="1.8" stroke-linecap="round"/></svg></div></div>';let backHTML=SLV;
 const setBacks=()=>{if(SLEEVE!=='classic'){backHTML=SLV;return}backHTML=`<div class="face"><div class="back"><img class="bkimg" alt="" draggable="false" src="${BACKURL}" onerror="this.remove()"></div></div>`};
