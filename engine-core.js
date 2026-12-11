@@ -251,7 +251,7 @@ function payNext(st, op, mode, used) {
   if (short.length || !plan.length) {
     const what = short.join('');
     return { fin, stop: mode === 'play'
-      ? `Needs ${what || 'more mana'}${cs.some(c => code(c) === 'tapForConvoke') ? ' — tap creatures to convoke, or' : ' —'} pay by hand`
+      ? `Needs ${what || 'more mana'}${cs.some(c => code(c) === 'tapForConvoke' || code(c) === 'tapForImprovise') ? (st.waiting_for?.data?.convoke_mode === 'Improvise' ? ' — tap artifacts to improvise, or' : ' — tap creatures to convoke, or') : ' —'} pay by hand`
       : `out of mana for ${what || 'this cost'}` };
   }
   // pay the most constrained pip first: it's the first entry of the plan
