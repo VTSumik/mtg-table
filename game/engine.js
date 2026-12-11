@@ -59,7 +59,7 @@ function refresh0(){
    if(c){const T=R.data?.spec?.type;timer=setTimeout(()=>ex?choose(c,true):submit(T==='manaGroups'?{type:'manaGroups',data:{choiceIds:[c.id],count:1}}:{type:T,data:{choiceIds:[c.id]}}),0);return}}
   if(op&&t==='ManaSourceSelection'&&op.response.type==='exactChoices'){const ms=op.response.data.choices.filter(c=>surf(c,'action')[0]?.code==='activateManaSource');if(ms.length&&new Set(ms.map(c=>objRef(c)?.name)).size===1){timer=setTimeout(()=>choose(ms[0],true),0);return}}
   if(op&&t==='OrderTriggers'&&op.response.type==='schema'){const ids=trigOrder(op.response.data.candidates);if(ids){timer=setTimeout(()=>submit({type:'sequence',data:{choiceIds:ids}}),0);return}}
-  if(op&&t==='OptionalEffectChoice'){const k=ctxName(),a=k&&YIELD[k];if(a){const c=op.response.data.choices.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value===a));if(c){timer=setTimeout(()=>choose(c,true),40);return}}}
+  if(op&&t==='OptionalEffectChoice'){const k=ctxName(),costs=/\bpay\b|\bsacrifice\b|\bdiscard\b/i.test(G.waiting_for.data?.description||''),a=k&&YIELD[k]&&!(costs&&YIELD[k]==='true')&&YIELD[k];if(a){const c=op.response.data.choices.find(c=>surf(c,'value').some(v=>v.role==='accept'&&v.value===a));if(c){toast(k+': answered '+(a==='true'?'yes':'no')+' from your saved answer');timer=setTimeout(()=>choose(c,true),40);return}}}
   if(op&&t==='ManaPayment'&&PAYHOLD!==VER&&G.pending_cast?.payment_mode?.type!=='Manual'){timer=setTimeout(autoPay,0);return}
   if(op&&op.response.type==='schema'){const sp=op.response.data.spec,cs=op.response.data.candidates,mx=sp.data?.constraint?.data?.max,mn=sp.data?.constraint?.data?.min;
    if(sp.type==='select'&&mx===0){timer=setTimeout(()=>submit({type:'select',data:{choiceIds:[]}}),0);return}
