@@ -202,7 +202,7 @@ jobs:
           done
           cp ../engine-out/LICENSE-MIT ../engine-out/LICENSE-APACHE .
           git add -A
-          git -c user.name="engine-bot" -c user.email="actions@users.noreply.github.com" commit -q -m "engine $(cat version.json)"
+          git -c user.name="engine-bot" -c user.email="211187524+VTSumik@users.noreply.github.com" commit -q -m "engine $(cat version.json)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" engine-build
           ls -la
 
