@@ -1052,3 +1052,8 @@ html.nt .mid.tbn .ml{opacity:0;transition-duration:.15s}
 html.nt:not(.ph) #mn.nset{left:auto!important;right:14px!important}
 html.nt:not(.ph) #stk{top:max(64px,calc(41vh - var(--w)*1.4 - 44px))!important}
 html.nt:not(.ph) #perfHud{right:auto;left:14px;top:132px}
+html.auto #intro .cfg,html.auto #intro #startB,html.auto #intro .lnks{display:none}
+html.auto:not(.bfxr) #intro .bx{visibility:hidden}
+html.stg .table::before{opacity:0;transition:opacity .8s ease}
+html.stg.g3 .table::before{opacity:1}
+html.nt:not(.ph) #stkT{top:calc(max(64px,41vh - min(13.5vw,22vh)*1.4 - 44px) + min(13.5vw,22vh)*.6)!important}

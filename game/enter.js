@@ -42,7 +42,7 @@
     var again=ENT.stage>=1;ENT.sig=sig;ENT.stage=1;ENT.kept=false;root.classList.remove('erdy');
     try{BootFX.traceFade(.15)}catch(e){}
     if(again)cue('back');
-    var wait=again?520:Math.max(60,700-(performance.now()-ENT.t0));
+    var wait=again?140:Math.max(60,700-(performance.now()-ENT.t0));
     later(function(){
       if(!ENT.on||ENT.stage!==1||(R.dataset.sig||'')!==sig)return;
       var vc=[].slice.call(R.querySelectorAll('.vc')),N=vc.length,done=false;
@@ -50,6 +50,7 @@
       R.classList.add('eflat');vc.forEach(function(c){c._r=c.getBoundingClientRect()});R.classList.remove('eflat');
       function ready(){if(done)return;done=true;root.classList.add('erdy');ENT.stage=2}
       function wave(){vc.forEach(function(c,i){later(function(){c.classList.add('elit')},i*85);cue('spark',Math.min(6,Math.round(i*6/Math.max(1,N-1))),-.75+1.5*i/Math.max(1,N-1),i*.085+.1)});cue('ready',0,0,(N-1)*.085+.4);try{BootFX.traceFade(1)}catch(e){}later(ready,(N-1)*85+420)}
+      if(again){wave();return}
       var per=.2,hop=.06,first=.6,tot=first+N*per+(N-1)*hop+.5+.22,okk=false;
       try{okk=BootFX.trace(vc.map(outline).reverse(),{per:per,hop:hop,first:first,wait:.2,back:.5,straight:true,
         start:function(){cue('leave',0,.2);cue('build',tot);for(var q=0;q<N;q++)cue('pluck',Math.min(6,Math.round(q*6/Math.max(1,N-1))),.75-1.5*q/Math.max(1,N-1),first+(q+1)*per+q*hop);cue('home',0,0,tot)},

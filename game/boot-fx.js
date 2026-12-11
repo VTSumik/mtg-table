@@ -767,6 +767,7 @@
       return true;
     }
     window.BootFX = { exit: exit, sound: function (m, o) { try { sweepSound(m, o); } catch (x) {} }, cue: function (n, v, p, at) { try { cue(n, v, p, at); } catch (x) {} }, trace: function (p, o) { try { return trace(p, o); } catch (x) { return false; } }, traceFade: function (t) { try { traceFade(t); } catch (x) {} }, moon: function (m) { MO = m && isFinite(m.x) ? { x: +m.x, y: +m.y, r: +m.r } : null; }, ambient: function (m) { try { return ambient(m); } catch (x) { return false; } }, isAmbient: function () { return AMB; }, set: function (k, v) { if (k === 'lens') EX.lens = v ? 1 : 0; else if (k === 'flash') flash = +v || 0; else if (k === 'arc') ARCV = v == null ? null : Math.max(0, Math.min(1, +v)); } };
+    document.documentElement.classList.add('bfxr');
     function frame(now) {
       if (!running) return;
       raf = requestAnimationFrame(frame);
