@@ -1037,3 +1037,15 @@ html.stg .table{animation:none!important}
 #hand.eflip .card{transition:none!important}
 #hand.eglide .card{transition:translate .62s cubic-bezier(.5,0,.2,1),scale .62s cubic-bezier(.5,0,.2,1),rotate .62s cubic-bezier(.5,0,.2,1)!important}
 html.entd .table{animation:none!important}
+html.nt:not(.ph) #tban.tb2{left:0;right:0;height:0;transform:none;display:block;opacity:1;animation:none!important;z-index:45;pointer-events:none}
+html.nt:not(.ph) #tban.tb2 b{position:absolute;top:0;padding:0!important;background:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;font:800 clamp(20px,2.3vw,34px)/1 Montserrat,Inter,system-ui,sans-serif!important;letter-spacing:.38em;text-transform:uppercase;color:#fff!important;white-space:nowrap;opacity:0;--tc:#6db5ff;text-shadow:0 0 22px var(--tc),0 0 6px var(--tc),0 2px 10px rgba(0,0,0,.8)!important}
+html.nt:not(.ph) #tban.tb2.opp b{--tc:#ff8a66}
+html.nt:not(.ph) #tban.tb2 .tbl{right:calc(50% + var(--mo,30px) + 30px);translate:0 -50%;margin-right:-.38em}
+html.nt:not(.ph) #tban.tb2 .tbr{left:calc(50% + var(--mo,30px) + 30px);translate:0 -50%}
+html.nt:not(.ph) #tban.tb2.go .tbl{animation:tbL 1.5s cubic-bezier(.2,.8,.2,1) both}
+html.nt:not(.ph) #tban.tb2.go .tbr{animation:tbR 1.5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tbL{0%{opacity:0;translate:-60px -50%;letter-spacing:.8em}16%{opacity:1;translate:0 -50%;letter-spacing:.38em}74%{opacity:1;translate:0 -50%;letter-spacing:.38em}100%{opacity:0;translate:14px -50%;letter-spacing:.38em}}
+@keyframes tbR{0%{opacity:0;translate:60px -50%;letter-spacing:.8em}16%{opacity:1;translate:0 -50%;letter-spacing:.38em}74%{opacity:1;translate:0 -50%;letter-spacing:.38em}100%{opacity:0;translate:-14px -50%;letter-spacing:.38em}}
+html.nt .mid .phs{transition:opacity .35s ease}
+html.nt .mid.tbn .phs{opacity:0;transition-duration:.15s}
+html.nt .mid.tbn .ml{opacity:0;transition-duration:.15s}

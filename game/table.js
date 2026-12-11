@@ -299,7 +299,12 @@ function animateDiff(before,quiet){
   flyFace(face,W,from,to,{mode,flip:was===undefined&&c.zone==='hand'}).then(()=>{if(hideEl){hideEl.style.visibility='';if(c.zone==='bf'){const big=D(c).k!=='land';sfx(big?'slam':'land');shock(to,big)}if(c.zone==='stack')sfx('stk')}})}
  if(moves.some(m=>m.c.zone==='hand'))sfx('draw')}
 function lifeFx(){for(const p of ORDER){const v=P[p].life,o=PREVLIFE[p];if(o!=null&&o!==v){const r=ringEl(p);if(!LOOP)pop(r,(v>o?'+':'')+(v-o),v>o);if(v<o){r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');sfx('hit')}}PREVLIFE[p]=v}}
-function turnBanner(t,opp){const b=$('tban');b.querySelector('b').textContent=t;b.classList.toggle('opp',!!opp);b.classList.remove('go');void b.offsetWidth;b.classList.add('go');sfx('slam')}
+function turnBanner(t,opp){const b=$('tban');
+ if(!oldMid()){const i=t.lastIndexOf(' '),l=i>0?t.slice(0,i):'',r=i>0?t.slice(i+1):t,g=$('phg'),mid=document.querySelector('.mid');b.innerHTML=`<b class="tbl">${esc(l)}</b><b class="tbr">${esc(r)}</b>`;b.classList.add('tb2');if(g){const q=g.getBoundingClientRect();b.style.top=(q.top+q.height/2)+'px'}
+  if(mid){mid.classList.add('tbn');mid.classList.toggle('tbo',!!opp);clearTimeout(turnBanner.t);turnBanner.t=setTimeout(()=>mid.classList.remove('tbn','tbo'),1450)}
+  b.classList.toggle('opp',!!opp);b.classList.remove('go');void b.offsetWidth;b.classList.add('go');try{BootFX.set('flash',.6);BootFX.cue('mat',opp?1:0)}catch{sfx('slam')}return}
+ if(b.classList.contains('tb2')){b.classList.remove('tb2');b.style.top='';b.innerHTML='<b></b>'}
+ b.querySelector('b').textContent=t;b.classList.toggle('opp',!!opp);b.classList.remove('go');void b.offsetWidth;b.classList.add('go');sfx('slam')}
 
 
 const PHS=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'],PHX=['Un','Up','Dr','M1','Cmb','M2','End'];
