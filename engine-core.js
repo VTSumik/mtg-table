@@ -90,6 +90,14 @@ export async function bootEngine(progress = () => {}) {
   progress({ stage: 'download', fromCache });
   const bytes = /passArray8/.test(String(E.load_card_database));
   let txt = bytes ? new Uint8Array(await res.arrayBuffer()) : await res.text();
+  try {
+    const fr = await fetch(new URL('card-fixes.json', base).href, { cache: 'no-store' });
+    const fixes = fr.ok ? await fr.json() : null;
+    if (fixes && Object.keys(fixes).length) {
+      const s = applyCardFixes(typeof txt === 'string' ? txt : new TextDecoder().decode(txt), fixes);
+      txt = bytes ? new TextEncoder().encode(s) : s;
+    }
+  } catch {}
   const n = E.load_card_database(txt);
   txt = null;
   progress({ stage: 'cards', n: Number(n), fromCache });
@@ -803,4 +811,34 @@ export function handle(m) {
   } catch (e) {
     return { error: errText(e) };
   }
+}
+
+function jsonEnd(s, at) {
+  let depth = 0, str = false;
+  for (let i = at; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (str) { if (c === 92) i++; else if (c === 34) str = false; continue; }
+    if (c === 34) str = true;
+    else if (c === 123 || c === 91) depth++;
+    else if (c === 125 || c === 93) { if (--depth === 0) return i + 1; }
+  }
+  return -1;
+}
+
+function applyCardFixes(s, fixes) {
+  const cuts = [];
+  for (const key of Object.keys(fixes)) {
+    const mark = JSON.stringify(key) + ':', at = s.indexOf(mark);
+    if (at < 0) continue;
+    const from = at + mark.length, to = s.charCodeAt(from) === 123 ? jsonEnd(s, from) : -1;
+    if (to < 0) continue;
+    try { cuts.push([from, to, JSON.stringify(Object.assign(JSON.parse(s.slice(from, to)), fixes[key]))]); } catch {}
+  }
+  if (!cuts.length) return s;
+  cuts.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  let pos = 0;
+  for (const [from, to, rep] of cuts) { out.push(s.slice(pos, from), rep); pos = to; }
+  out.push(s.slice(pos));
+  return out.join('');
 }
