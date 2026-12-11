@@ -1,12 +1,12 @@
 name: cEDH meta data
 on:
   schedule:
-    - cron: "17 7 * * 1"   # Mondays, early morning UTC
-  workflow_dispatch:        # plus a "Run workflow" button on the Actions tab
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: meta-data   # one run at a time; a second click waits its turn
+  group: meta-data
   cancel-in-progress: false
 jobs:
   fetch:
@@ -34,10 +34,10 @@ jobs:
       - name: Save if anything changed
         run: |
           git config user.name "meta-bot"
-          git config user.email="211187524+VTSumik@users.noreply.github.com"
+          git config user.email "211187524+VTSumik@users.noreply.github.com"
           git rm -q --ignore-unmatch data/meta.json
           git add data/meta-summary.json data/cedh
           git diff --cached --quiet && exit 0
           git commit -m "Update cEDH meta summary from TopDeck.gg"
-          git pull --rebase -X theirs origin main   # pick up commits made while it ran
+          git pull --rebase -X theirs origin main
           git push
