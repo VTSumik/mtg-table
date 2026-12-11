@@ -1050,3 +1050,5 @@ html.nt .mid .phs{transition:opacity .35s ease}
 html.nt .mid.tbn .phs{opacity:0;transition-duration:.15s}
 html.nt .mid.tbn .ml{opacity:0;transition-duration:.15s}
 html.nt:not(.ph) #mn.nset{left:auto!important;right:14px!important}
+html.nt:not(.ph) #stk{top:max(64px,calc(41vh - var(--w)*1.4 - 44px))!important}
+html.nt:not(.ph) #perfHud{right:auto;left:14px;top:132px}
