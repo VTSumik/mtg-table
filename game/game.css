@@ -1049,3 +1049,4 @@ html.nt:not(.ph) #tban.tb2.go .tbr{animation:tbR 1.5s cubic-bezier(.2,.8,.2,1) b
 html.nt .mid .phs{transition:opacity .35s ease}
 html.nt .mid.tbn .phs{opacity:0;transition-duration:.15s}
 html.nt .mid.tbn .ml{opacity:0;transition-duration:.15s}
+html.nt:not(.ph) #mn.nset{left:auto!important;right:14px!important}
