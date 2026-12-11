@@ -926,3 +926,8 @@ html,body{touch-action:manipulation}
 #warn .wbt .btn.dec{border:1px solid #3a3346!important;background:transparent!important;color:#d6d0e2!important;text-decoration:none!important}
 #viewRow .vc.v1{margin-left:0!important}
 #viewRow.scr.fit{justify-content:center!important}
+.dcost.cz{top:-9%;right:-6%;font-size:calc(var(--w)*.17);padding:calc(var(--w)*.03) calc(var(--w)*.05);box-shadow:0 0 0 2px #fbbf24,0 3px 10px rgba(0,0,0,.75)}
+#inspActs .costnow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#99f6e4;font-weight:600}
+#inspActs .costnow.up{color:#fde68a}
+#inspActs .costnow .cp{display:inline-flex;gap:2px;font-size:15px}
+#inspActs .costnow .cp .ms{margin:0}

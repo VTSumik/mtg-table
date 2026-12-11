@@ -158,10 +158,20 @@ function costMarks(){if(typeof S==='undefined'||!S||!S.cards)return;const seen=n
  for(const c of S.cards){if(c.owner!=='me'||(c.zone!=='hand'&&c.zone!=='cmd'))continue;const e=EL[c.id];if(!e||!e.isConnected)continue;const now=window.HCOST[c.oid],was=c.o&&c.o.mana_cost,kn=costKey(now),kw=costKey(was);
   let b=e.querySelector('.dcost');if(kn==null||kw==null||kn===kw){if(b)b.remove();continue}
   const host=e.querySelector('.face')||e;if(!b||b.parentElement!==host){if(b)b.remove();b=document.createElement('span');b.className='dcost';host.append(b)}
-  if(b.dataset.k!==kn){b.dataset.k=kn;b.innerHTML=costPips(now);b.classList.toggle('up',costTotal(now)>costTotal(was));b.setAttribute('aria-label','Costs '+(costTotal(now))+' now')}seen.add(b)}
+  b.classList.toggle('cz',c.zone==='cmd');if(b.dataset.k!==kn){b.dataset.k=kn;b.innerHTML=costPips(now);b.classList.toggle('up',costTotal(now)>costTotal(was));b.setAttribute('aria-label','Costs '+(costTotal(now))+' now')}seen.add(b)}
  document.querySelectorAll('.dcost').forEach(b=>{if(!seen.has(b)&&!b.closest('#viewRow'))b.remove()})}
 function viewCostMarks(){document.querySelectorAll('#viewRow .vc[data-oid]').forEach(e=>{const id=+e.dataset.oid,now=window.HCOST[id],was=G.objects&&G.objects[id]&&G.objects[id].mana_cost,kn=costKey(now),kw=costKey(was);let b=e.querySelector('.dcost');
-  if(kn==null||kw==null||kn===kw){if(b)b.remove();return}const host=e.querySelector('.face')||e;if(!b){b=document.createElement('span');b.className='dcost';host.append(b)}b.innerHTML=costPips(now);b.classList.toggle('up',costTotal(now)>costTotal(was))})}
+  if(kn==null||kw==null||kn===kw||costAlt(id,now,was)){if(b)b.remove();return}const host=e.querySelector('.face')||e;if(!b){b=document.createElement('span');b.className='dcost';host.append(b)}b.innerHTML=costPips(now);b.classList.toggle('up',costTotal(now)>costTotal(costBase(id,now,was)))})}
+const ALTKW={Graveyard:['Flashback','Escape','Disturb','Harmonize','JumpStart','Retrace'],Exile:['Foretell','Warp','Plot']};
+function altMana(v){if(!v||typeof v!=='object')return null;if(v.type==='Cost')return v;if(v.type==='Mana')return v.data||v.cost||null;if(v.type==='NonMana'){const d=v.data||{},m=d.type==='Composite'?(d.costs||[]).find(x=>x.type==='Mana'):null;return m?(m.cost||m.data):{type:'Cost',generic:0,shards:[]}}return null}
+function costBase(id,now,was){const o=G.objects&&G.objects[id],ks=o&&ALTKW[o.zone];if(!ks)return was;let best=was;
+ for(const k of o.keywords||[]){if(!k||typeof k!=='object')continue;for(const n of ks){if(!(n in k))continue;const m=altMana(k[n]);if(!m)continue;if(costKey(m)===costKey(now))return null;best=m}}
+ return best}
+function costAlt(id,now,was){return costBase(id,now,was)===null}
+function inspectCost(c){const A=$('inspActs'),host=$('inspCard').querySelector('.face');if(!c||c.oid==null||!host||c.owner!=='me')return;const now=window.HCOST[c.oid],o=G.objects&&G.objects[c.oid],was=o&&o.mana_cost,kn=costKey(now),kw=costKey(was);
+ if(kn==null||kw==null||kn===kw||costAlt(c.oid,now,was))return;const base=costBase(c.oid,now,was),up=costTotal(now)>costTotal(base),d=Math.abs(costTotal(now)-costTotal(base));
+ const b=document.createElement('span');b.className='dcost'+(up?' up':'');b.innerHTML=costPips(now);host.append(b);
+ const p=document.createElement('p');p.className='sm costnow'+(up?' up':'');p.innerHTML='Costs <span class="cp">'+costPips(now)+'</span> right now'+(d?' · '+d+(up?' more':' less')+(up&&c.zone==='cmd'?' from commander tax':''):'');A.prepend(p)}
 async function zoneCosts(){try{const m=await eng('costs',{wide:true});if(m&&m.costs){Object.assign(window.HCOST,m.costs);viewCostMarks()}}catch(e){}}
 {const mk2=marks;marks=function(){const r=mk2.apply(this,arguments);try{costMarks()}catch(e){}return r}}
 
@@ -231,5 +241,5 @@ function targetWarn(ch,wd,onGo,onBack){if(warnOff()||LOOP)return false;let l=[];
 
 function otherSide(n){return FRONTOF[n]||BACKOF[n]||null}
 function flipAdd(name){const o=otherSide(name);if(!o)return;let cur=name;$('inspActs').prepend(btn('Other side',()=>{cur=cur===name?o:name;$('inspCard').innerHTML=faceHTML(cur)}))}
-{const i0=inspect;inspect=function(c){const r=i0.apply(this,arguments);try{if(c&&c.name&&$('insp').classList.contains('show'))flipAdd(c.name)}catch(e){}return r}}
+{const i0=inspect;inspect=function(c){const r=i0.apply(this,arguments);try{if(c&&c.name&&$('insp').classList.contains('show')){flipAdd(c.name);inspectCost(c)}}catch(e){}return r}}
 {const x0=inspectX;inspectX=function(x){const r=x0.apply(this,arguments);try{if(x&&x.dataset&&x.dataset.name)flipAdd(x.dataset.name)}catch(e){}return r}}
