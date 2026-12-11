@@ -75,7 +75,7 @@ document.addEventListener('keydown',e=>{const k=keyName(e);
  if(REBIND){e.preventDefault();e.stopPropagation();if(k!=='escape'){for(const a in KEYS)if(KEYS[a]===k&&a!==REBIND)KEYS[a]='';KEYS[REBIND]=k;save()}REBIND=null;drawMenu();return}
  if(e.target.closest&&e.target.closest('input,select,textarea'))return;
  if(k===KEYS.fc&&!e.repeat){FC=!FC;fcbSync();fcNote();return}
- if(k==='escape'){if($('mn').style.display==='flex')return toggleSettings(false);if(G&&isMine()&&(G.pending_cast||['TargetSelection','ChooseXValue','ManaPayment'].includes(G.waiting_for.type)))cancelCast();$('insp').classList.remove('show');if(VIEWMODE==='hand'||VIEWMODE==='zone')closeView();return}
+ if(k==='escape'){if(document.documentElement.classList.contains('vpeek'))return viewPeek(false);if($('mn').style.display==='flex')return toggleSettings(false);if(G&&isMine()&&(G.pending_cast||['TargetSelection','ChooseXValue','ManaPayment'].includes(G.waiting_for.type)))cancelCast();$('insp').classList.remove('show');if(VIEWMODE==='hand'||VIEWMODE==='zone')closeView();return}
  if(k===KEYS.menu){toggleSettings();return}
  if(!G||S.over)return;
  if(k===KEYS.pass){e.preventDefault();const p=passChoice();if(isMine()&&p&&G.waiting_for.type==='Priority')choose(p);return}
