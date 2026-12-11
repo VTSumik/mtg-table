@@ -272,17 +272,34 @@ function drawRel(title,spec,cands){
  S.mode=block?'blk':'atk';
  const b1=$('b1'),b2=$('b2');b1.style.display='';b2.style.display='';
  const sync_=()=>{const n=Object.keys(rel).length;b1.className=block?'btn blkb':'btn atkb';b1.textContent=n?(block?`Confirm ${n} block${n>1?'s':''}`:`Attack with ${n}`):(block?'No blocks':'No attacks');
-  setStatus(block?'Declare blockers':'Declare attackers',block?'Click your creature, then the attacker it blocks':'Click creatures to attack — click again to change target');marks();applyRelClasses()};
+  const multi=!block&&d.edges.some(e=>e.targetIds.length>1);setStatus(block?'Declare blockers':'Declare attackers',block?(RL.bsel?'Now click the attacker it blocks':'Click your creature, then the attacker it blocks'):RL.bsel?'Click what it attacks: the player, a planeswalker or a battle':multi?'Click a creature to attack · click it again to aim it somewhere else':'Click creatures to attack');marks();applyRelClasses()};
  b1.onclick=()=>{submit({type:'relations',data:{relations:Object.entries(rel).map(([s,t])=>({sourceId:s,targetId:t,group:null}))}})};
  b2.className='btn';b2.textContent=block?'Clear':'Attack all';b2.onclick=()=>{if(block)rel={};else for(const e of d.edges)rel[e.sourceId]=e.targetIds[0];sync_()};
  RL.sync=sync_;sync_()}
 function relClick(ids,ev){const srcC=id=>(byRef[id]||[]).find(c=>RL.edges.some(e=>e.sourceId===c.id));
  const mine=ids.map(srcC).filter(Boolean);
- if(!RL.block){if(!mine.length)return;const e0=RL.edges.find(e=>e.sourceId===mine[0].id),cur=rel[mine[0].id],i=e0.targetIds.indexOf(cur),nx=i<e0.targetIds.length-1?e0.targetIds[i+1]:null;
-  for(const c of mine){const e=RL.edges.find(x=>x.sourceId===c.id);if(nx&&e.targetIds.includes(nx))rel[c.id]=nx;else delete rel[c.id]}sfx('tap');return RL.sync()}
+ if(!RL.block){
+  if(!mine.length){if(!RL.bsel)return;const e=RL.edges.find(x=>x.sourceId===RL.bsel),tc=ids.flatMap(id=>byRef[id]||[]).find(c=>e&&e.targetIds.includes(c.id));if(tc)return relAim(tc.id);return flash("That can't be attacked")}
+  const c0=mine[0],e0=RL.edges.find(e=>e.sourceId===c0.id),multi=e0.targetIds.length>1,on=rel[c0.id]!=null,armed=RL.bsel&&mine.some(c=>c.id===RL.bsel);
+  if(!on){for(const c of mine){const e=RL.edges.find(x=>x.sourceId===c.id);rel[c.id]=e.targetIds[0]}RL.bsel=multi?c0.id:null;RL.grp=mine.map(c=>c.id)}
+  else if(multi&&!armed){RL.bsel=c0.id;RL.grp=mine.map(c=>c.id)}
+  else{for(const c of mine)delete rel[c.id];RL.bsel=null;RL.grp=null}
+  sfx('tap');return RL.sync()}
  if(mine.length){const c=mine[0];if(rel[c.id]){delete rel[c.id];RL.bsel=null}else{const e=RL.edges.find(x=>x.sourceId===c.id);if(e.targetIds.length===1){rel[c.id]=e.targetIds[0];RL.bsel=null}else RL.bsel=c.id}sfx('tap');return RL.sync()}
  if(RL.bsel){const tc=ids.map(id=>(byRef[id]||[])[0]).find(Boolean);const e=RL.edges.find(x=>x.sourceId===RL.bsel);if(tc&&e.targetIds.includes(tc.id)){rel[RL.bsel]=tc.id;RL.bsel=null;sfx('tap');RL.sync()}else flash("That creature can't block that attacker")}}
-function applyRelClasses(){if(!RL)return;for(const [src,tg] of Object.entries(rel)){const c=RL.byId[src],r=c&&objRef(c),e=r&&cardEl(r.reference);if(e)e.classList.add(RL.block?'blkr':'atk')}}
+function applyRelClasses(){if(!RL)return;for(const [src,tg] of Object.entries(rel)){const c=RL.byId[src],r=c&&objRef(c),e=r&&cardEl(r.reference);if(e)e.classList.add(RL.block?'blkr':'atk')};const ring=typeof ringEl==='function'&&ringEl(KEY(OP));if(ring)ring.classList.toggle('rpick',!!(RL.bsel&&!RL.block&&relPlayerTarget()));relArrows()}
+function relAim(tid){const ids=RL.grp&&RL.grp.includes(RL.bsel)?RL.grp:[RL.bsel];for(const id of ids){const e=RL.edges.find(x=>x.sourceId===id);if(e&&e.targetIds.includes(tid))rel[id]=tid}RL.bsel=null;RL.grp=null;sfx('tap');RL.sync()}
+function relPlayerTarget(){if(!RL||!RL.bsel)return null;const e=RL.edges.find(x=>x.sourceId===RL.bsel);return e&&e.targetIds.find(t=>{const c=RL.byId[t];return c&&!objRef(c)&&surf(c,'player').some(p=>p.seat!==ME)})||null}
+const RELA={};let RELPT=null;
+function relEl(tid){const c=RL.byId[tid];if(!c)return null;const r=objRef(c);if(r){const e=cardEl(r.reference);return e&&e.isConnected&&e.offsetParent?(e.querySelector('.face')||e):null}const p=surf(c,'player')[0];return p&&typeof ringEl==='function'?ringEl(KEY(p.seat)):null}
+function relArrows(){const live=new Set(),pt=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+ if(RL&&G&&isMine()&&/Declare/.test(G.waiting_for.type)){const col=RL.block?'#3b9dff':'#ff5a36';
+  for(const [src,tg] of Object.entries(rel)){if(RL.bsel===src&&RELPT)continue;const a=relEl(src),b=relEl(tg);if(!a||!b)continue;const k=src+'>'+tg,p0=pt(a),p2=pt(b);live.add(k);let g=RELA[k];if(!g){g=RELA[k]=ribbon(p0,p2,col);$('fx').append(g);drawIn(g)}else setRibbon(g,p0,p2)}
+  if(RL.bsel&&RELPT){const a=relEl(RL.bsel);if(a){const h=document.elementFromPoint(RELPT[0],RELPT[1]),tg=h&&(h.closest('.card.pick')||h.closest('.rpick')),p2=tg?pt(tg.querySelector('.face')||tg):RELPT,p0=pt(a);live.add('cur');let g=RELA.cur;if(!g){g=RELA.cur=ribbon(p0,p2,col);g.style.pointerEvents='none';$('fx').append(g)}else setRibbon(g,p0,p2)}}}
+ for(const k in RELA)if(!live.has(k)){RELA[k].remove();delete RELA[k]}}
+document.addEventListener('pointermove',e=>{if(!RL||!RL.bsel){if(RELPT){RELPT=null;relArrows()}return}RELPT=[e.clientX,e.clientY];requestAnimationFrame(relArrows)},{passive:true});
+document.addEventListener('click',e=>{if(!RL||RL.block||!RL.bsel)return;const ring=e.target.closest&&e.target.closest('.rpick');if(!ring)return;const t=relPlayerTarget();if(t){e.stopPropagation();e.preventDefault();relAim(t)}},true);
+
 function drawMana(title,spec,cands){const d=spec.data,ex=d.escape,opts=cands.filter(c=>c.id!==ex),groups=d.groups||[{group:0}],pick={};
  const grp=c=>surf(c,'mana')[0]?.index??0;
  const lab=c=>{const m=surf(c,'mana')[0],v=surf(c,'value')[0];if(v&&v.value==='life')return'Pay 2 life';const sy=m?.symbols||[],s=sy.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost sy"></i>`).join(' ');return sy.length===1&&MNAME[manaCls(sy[0])]?colorLabel(manaCls(sy[0])):s||choiceLabel(c)};

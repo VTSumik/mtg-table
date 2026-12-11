@@ -237,7 +237,8 @@ function targets(){const live=new Set(),now=performance.now();
      const step=()=>{const f=Math.min(1,(performance.now()-t0)/260),ez=1-(1-f)**3,q=tgtPoint(t);setRibbon(g,[a[0]+(p0[0]-a[0])*ez,a[1]+(p0[1]-a[1])*ez],q);if(f<1&&g.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
     else{g=ARW[k]=ribbon(p0,p2,col);$('fx').append(g);drawIn(g,p2)}}
    else if(!(g._tw>now))setRibbon(g,p0,p2)}}
- for(const id in ARW)if(!live.has(id)){const g=ARW[id];delete ARW[id];g.animate([{opacity:1},{opacity:0}],{duration:200}).onfinish=()=>g.remove()}}
+ for(const id in ARW)if(!live.has(id)){const g=ARW[id];delete ARW[id];g.animate([{opacity:1},{opacity:0}],{duration:200}).onfinish=()=>g.remove()}
+ if(typeof relArrows==='function')relArrows()}
 const MC={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g',Colorless:'c'};
 function manaCls(s){s=String(s);return MC[s]||({white:'w',blue:'u',black:'b',red:'r',green:'g',colorless:'c'})[s.toLowerCase()]||s.toLowerCase()}
 function manaNote(m){const TY=['Creature','Artifact','Enchantment','Instant','Sorcery','Planeswalker','Land','Battle','Legendary','Commander'],parts=[];
