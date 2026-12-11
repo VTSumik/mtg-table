@@ -126,7 +126,7 @@ function undoWrap(fn){return async function(actor,x){
  const r=await fn(actor,x);
  if(r&&r.status&&r.status!=='applied')return r;
  const ev=(r?.result?.events||[]).map(e=>e.type),newly=myTappedIds().filter(id=>!pre.has(id));
- if((ev.length&&ev.every(t=>UNDO_SAFE.has(t)))||midCast()){UNDO.forEach(e=>e.ck=false);UNDO.push({ck,json:newly.some(id=>!isLandId(id))?json:null,lands:newly.filter(isLandId)})}else UNDO=[];
+ if((ev.length&&ev.every(t=>UNDO_SAFE.has(t)))||midCast()||(ck&&G.waiting_for.type==='PayCost'&&isMine())){UNDO.forEach(e=>e.ck=false);UNDO.push({ck,json:newly.some(id=>!isLandId(id))?json:null,lands:newly.filter(isLandId)})}else UNDO=[];
  undoSync();return r}}
 doA=undoWrap(doA);doI=undoWrap(doI);
 function canUndo(){if(!G||S.over||!isMine()||LOOP)return false;const e=UNDO.at(-1);return!!(e&&(e.ck||e.json||e.lands.some(id=>untapChoice(id))))||midCast()||anyUntap()!=null}

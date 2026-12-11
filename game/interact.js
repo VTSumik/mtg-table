@@ -215,7 +215,7 @@ function drawPick(title,spec,cands,all){
  const doConf=()=>{const ch=picked.map(id=>cands.find(c=>c.id===id));if(/Target/.test(wf.type)&&!doConf.ok&&typeof targetWarn==='function'&&targetWarn(ch,wd,()=>{doConf.ok=1;doConf()},()=>{picked=[];pkSync()}))return;AIMKEEP=/Target/.test(wf.type);
   if(group>1&&ch.length){TQ={src:wd.source_id,q:ch.slice(1).map(c=>objRef(c)?.reference),left:group-1,sent:curSlot,t:performance.now()};return submit({type:'sequence',data:{choiceIds:[ch[0].id]}})}
   submit(seq?{type:'sequence',data:{choiceIds:picked}}:{type:'select',data:{choiceIds:picked}})};
- PK={seq,min,max,cands,conf:null};if(pre)picked=pre.slice(0,max);const moreB=cands!==allC?[btn('Show all '+allC.length,()=>{closeUI();drawPick(title,spec,allC,true)})]:[];
+ PK={seq,min,max,cands,conf:null,need:wf.type==='PayCost'&&min===0&&wd.count===1};if(pre)picked=pre.slice(0,max);const moreB=cands!==allC?[btn('Show all '+allC.length,()=>{closeUI();drawPick(title,spec,allC,true)})]:[];
  const off=cands.filter(c=>{const r=objRef(c);if(!r||cardEl(r.reference))return false;const o=obj(+r.reference);return!(o&&o.zone==='Battlefield')}),nonObj=cands.filter(c=>!objRef(c));
  {const sn=ctxName();if(sn&&!/Target/.test(wf.type)&&!S.stack.some(x=>x.name===sn)&&!S.cards.some(c=>c.zone==='bf'&&c.name===sn))peekShow(sn)}
  const sub=pre?`Your best ${picked.length} picked · tap to change, then Confirm`:group>1?`Click every target you want (up to ${group}), then Confirm`:(seq?'Click in order':'Choose')+(min===max?` ${min}`:` ${min}–${max}`);
@@ -225,12 +225,12 @@ function drawPick(title,spec,cands,all){
  const handC=cands.filter(c=>{const r=objRef(c),o=r&&obj(+r.reference);return o&&o.zone==='Hand'&&o.owner===ME}).length;
  const browse=off.length>0||handC>8;
  const vTitle=title.split(' · ')[0]==='Search Choice'?'Search your library'+(title.includes(' · ')?' · '+title.split(' · ')[1]:''):title;
- PK.reopen=()=>{const conf=btn('Confirm',doConf,'go');PK.conf=conf;const cx=wf.type==='TargetSelection'?[btn('Cancel cast',cancelCast,'dec')]:[];const nb2=nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b}),all2=!seq&&max>=cands.length&&cands.length>1?[btn('All',()=>{picked=cands.map(c=>c.id);pkSync()})]:[];
+ PK.reopen=()=>{const conf=btn('Confirm',doConf,'go');PK.conf=conf;const cx=wf.type==='TargetSelection'?[btn('Cancel cast',cancelCast,'dec')]:wf.type==='PayCost'&&typeof canUndo==='function'&&canUndo()?[btn('Cancel',()=>undoLast(),'dec')]:[];const nb2=nonObj.map(c=>{const b=btn(choiceLabel(c),()=>togglePick(c.id));b.dataset.cid=c.id;return b}),all2=!seq&&max>=cands.length&&cands.length>1?[btn('All',()=>{picked=cands.map(c=>c.id);pkSync()})]:[];
   openView(vTitle,sub,cands.filter(c=>objRef(c)).map(c=>({name:refName(c),cid:c.id,click:()=>togglePick(c.id)})),[...nb2,...all2,...moreB,...cx,conf],'prompt');pkSync()};
  const by={};for(const c of cands){const r=objRef(c);if(r&&S.stack.some(x=>x.oid===+r.reference))by[+r.reference]=c.id}
  if(Object.keys(by).length&&S.stack.length>1)sxOpen('pick',{by});
  if(browse){$('b1').style.display='none';PK.reopen()}
- else{closeView();const b1=$('b1');b1.style.display='';b1.className='btn go';b1.onclick=doConf;PK.conf=b1;[...nb,...allB,...moreB].forEach(b=>$('pb').append(b));if(wf.type==='TargetSelection')$('pb').append(btn('Cancel cast',cancelCast,'dec'));aimStart();pkSync()}}
+ else{closeView();const b1=$('b1');b1.style.display='';b1.className='btn go';b1.onclick=doConf;PK.conf=b1;[...nb,...allB,...moreB].forEach(b=>$('pb').append(b));if(wf.type==='TargetSelection')$('pb').append(btn('Cancel cast',cancelCast,'dec'));if(wf.type==='PayCost'&&typeof canUndo==='function'&&canUndo())$('pb').append(btn('Cancel',()=>undoLast(),'dec'));aimStart();pkSync()}}
 let AIM=null,AIMKEEP=false,CUR=null,TQ=null;const AIMR={},HANDOFF={},AIMC='#ffb74d';
 function ctxId(){const d=G.waiting_for.data;if(!d||typeof d!=='object')return null;let id=null;
  (function walk(x,depth){if(id!=null||!x||typeof x!=='object'||depth>4)return;for(const [k,v] of Object.entries(x)){if((k==='source_id'||k==='card_id'||k==='object_id')&&typeof v==='number'){id=v;return}walk(v,depth+1)}})(d,0);return id}
@@ -256,7 +256,7 @@ document.addEventListener('pointermove',e=>{if(!AIM)return;AIM.pt={x:e.clientX,y
 function togglePick(id){if(!PK)return;if(PK.cands&&PK.cands.length&&!PK.cands.some(x=>x.id===id))return;const i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else{if(picked.length>=PK.max){if(PK.max===1)picked=[];else return}picked.push(id)}
  if(PK.max===1&&picked.length===1&&PK.conf&&(PK.min===1||/Target/.test(G.waiting_for.type))){pkSync();return PK.conf.click()}pkSync()}
 function pkSync(){document.querySelectorAll('#pb [data-cid],#view [data-cid],#stkx [data-cid]').forEach(x=>{const i=picked.indexOf(x.dataset.cid);x.classList.toggle('sel',i>=0);x.querySelector('em')?.remove();if(i>=0&&PK.seq&&x.classList.contains('vc'))x.insertAdjacentHTML('beforeend',`<em>${i+1}</em>`)});
- if(AIM)requestAnimationFrame(aimDraw);const c=PK.conf;if(!c)return;c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length?'Choose none':`Confirm${PK.max>1?` (${picked.length})`:''}`;marks()}
+ if(AIM)requestAnimationFrame(aimDraw);const c=PK.conf;if(!c)return;c.disabled=picked.length<PK.min||picked.length>PK.max;c.textContent=PK.min===0&&!picked.length&&!PK.need?'Choose none':`Confirm${PK.max>1?` (${picked.length})`:''}`;if(PK.need&&!picked.length)c.disabled=true;marks()}
 function drawRel(title,spec,cands){
  const d=spec.data,byId=Object.fromEntries(cands.map(c=>[c.id,c])),block=/Block/i.test(G.waiting_for.type);RL={edges:d.edges,byId,min:d.min,max:d.max,block,bsel:null};
  S.mode=block?'blk':'atk';
