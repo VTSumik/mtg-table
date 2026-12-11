@@ -12,13 +12,16 @@ function visTop(pi){const v=G.players[pi].library.filter(id=>{const ob=G.objects
 function bordKey(n){if(n.dataset.stack)return n.dataset.stack;const c=S.cards.find(x=>x.id===n.dataset.id);return c&&D(c).k==='land'&&!(c.o.attachments||[]).length&&!Object.keys(c.o.counters||{}).length?'me'+c.name:n.dataset.id}
 function bordApply(o,row,nodes){const ord=o==='me'&&BORD[row];if(!ord)return nodes;const ix=new Map(ord.map((k,i)=>[k,i])),keyed=nodes.map((n,i)=>[n,bordKey(n),i]);
  keyed.sort((a,b)=>(ix.has(a[1])?ix.get(a[1]):1e6+a[2])-(ix.has(b[1])?ix.get(b[1]):1e6+b[2]));nodes.forEach(n=>n.classList.remove('tgap'));return keyed.map(x=>x[0])}
-const HS={mode:(()=>{try{return localStorage.getItem('tt.hsort')||'sorted'}catch(e){return'sorted'}})(),custom:null};
+const HS={mode:(()=>{try{return localStorage.getItem('tt.hsort')||'sorted'}catch(e){return'sorted'}})(),custom:null,seen:new Map(),batch:0,last:0,tail:0};
 function mvOf(o){const mc=o&&o.mana_cost;if(!mc||mc.type==='NoCost')return 0;return(mc.generic||0)+(mc.shards||[]).filter(x=>!/X/.test(typeof x==='string'?x:JSON.stringify(x))).length}
 function handOrder(h){
+ {const cur=new Set(h.map(c=>c.oid));for(const k of[...HS.seen.keys()])if(!cur.has(k))HS.seen.delete(k);const first=HS.seen.size===0,fresh=h.filter(c=>!HS.seen.has(c.oid));
+  if(fresh.length){HS.batch++;for(const c of fresh)HS.seen.set(c.oid,HS.batch);HS.last=!first&&fresh.length<=3?HS.batch:0}HS.tail=0}
  if(HS.custom){const ix=new Map(HS.custom.map((id,i)=>[id,i])),known=h.filter(c=>ix.has(c.oid)).sort((a,b)=>ix.get(a.oid)-ix.get(b.oid)),fresh=h.filter(c=>!ix.has(c.oid)),out=[...known,...fresh];HS.custom=out.map(c=>c.oid);return out}
  if(HS.mode==='drawn')return h;
- return h.map((c,i)=>[c,i]).sort(([a,i],[b,j])=>(D(a).k==='land'?0:1)-(D(b).k==='land'?0:1)||mvOf(a.o)-mvOf(b.o)||(a.name||'').localeCompare(b.name||'')||i-j).map(x=>x[0])}
-function cycleSort(){if(HS.custom)HS.custom=null;else HS.mode=HS.mode==='drawn'?'sorted':'drawn';try{localStorage.setItem('tt.hsort',HS.mode)}catch(e){}toast(HS.mode==='drawn'?'Hand: in the order you drew it':'Hand: lands first, then by mana value');render()}
+ const srt=l=>l.map((c,i)=>[c,i]).sort(([a,i],[b,j])=>(D(a).k==='land'?0:1)-(D(b).k==='land'?0:1)||mvOf(a.o)-mvOf(b.o)||(a.name||'').localeCompare(b.name||'')||i-j).map(x=>x[0]);
+ const isNew=c=>HS.last>0&&HS.seen.get(c.oid)===HS.last,nw=h.filter(isNew);if(!nw.length||nw.length===h.length)return srt(h);HS.tail=nw.length;return[...srt(h.filter(c=>!isNew(c))),...srt(nw)]}
+function cycleSort(){if(HS.custom)HS.custom=null;else HS.mode=HS.mode==='drawn'?'sorted':'drawn';try{localStorage.setItem('tt.hsort',HS.mode)}catch(e){}toast(HS.mode==='drawn'?'Hand: in the order you drew it':'Hand: lands first, then by mana value · newest card last');render()}
 function rows(o,fr,bk){
  const bf=inZ(o,'bf').filter(c=>!c.o.attached_to),front=[],back=[],tg={},groups={};
  const gk=c=>[c.name,c.tapped,c.atk||'',c.sick,c.blocking?1:0,c.o.power,c.o.toughness,JSON.stringify(c.o.counters||{}),c.tok].join('|');
@@ -102,7 +105,7 @@ function render(){try{revealFx()}catch{}
  $('spotRing').style.setProperty('--pg',P[S.spot].pg);tickNum($('spotRing').querySelector('b'),P[S.spot].life);shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME);
  $('matO').style.setProperty('--mc',P[S.spot].mc);tickNum($('mLife'),P.me.life);
  seats();ohand();
- const h=handOrder(inZ('me','hand')),n=h.length,show=n>HANDCAP?h.slice(0,HANDCAP-1):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const br=document.querySelector('.bar')?.getBoundingClientRect(),half=br&&br.width>4&&br.left>innerWidth/2?Math.max(hw*1.1,br.left-innerWidth/2-hw*.62):innerWidth*.28;const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1),(2*half)/Math.max(m0-1,1));
+ const h=handOrder(inZ('me','hand')),n=h.length,show=n>HANDCAP?(HS.tail&&HS.tail<HANDCAP-1?[...h.slice(0,HANDCAP-1-HS.tail),...h.slice(n-HS.tail)]:h.slice(0,HANDCAP-1)):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const br=document.querySelector('.bar')?.getBoundingClientRect(),half=br&&br.width>4&&br.left>innerWidth/2?Math.max(hw*1.1,br.left-innerWidth/2-hw*.62):innerWidth*.28;const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1),(2*half)/Math.max(m0-1,1));
  const st=Math.min(6,30/Math.max(m0-1,1)),arc=m=>{const a=m*st*Math.PI/180,R=sp/Math.sin(st*Math.PI/180);return[R*Math.sin(a),R*(1-Math.cos(a))]};
  show.forEach((c,i)=>{const m=i-(m0-1)/2,e=el(c),[x,y]=arc(m);e.style.setProperty('--x',x+'px');e.style.setProperty('--y',y+'px');e.style.setProperty('--r',m*st+'deg')});
  const nodes=show.map(el);
