@@ -71,10 +71,12 @@ document.addEventListener('mouseout',e=>{if(e.target.closest('.card,.sk')){clear
 const keyName=e=>e.key===' '?'space':String(e.key||'').toLowerCase();
 function fcNote(){let n=$('fcn');if(!n){n=document.createElement('div');n.id='fcn';document.body.append(n)}n.className=FC?'on':'';n.innerHTML=`<b>Full control ${FC?'on':'off'}</b><small>${FC?'The game stops every time you get priority, and asks before each spell':'Smart skip is back in charge'}</small>`;n.classList.add('show');clearTimeout(fcNote.t);fcNote.t=setTimeout(()=>n.classList.remove('show'),1900)}
 function toggleSettings(force){const m=$('mn'),on=force!=null?force:m.style.display!=='flex';m.style.display=on?'flex':'none';if(on)drawMenu();else REBIND=null}
+let FCARM=false;
 document.addEventListener('keydown',e=>{const k=keyName(e);
+ if(k!==KEYS.fc)FCARM=false;
  if(REBIND){e.preventDefault();e.stopPropagation();if(k!=='escape'){for(const a in KEYS)if(KEYS[a]===k&&a!==REBIND)KEYS[a]='';KEYS[REBIND]=k;save()}REBIND=null;drawMenu();return}
  if(e.target.closest&&e.target.closest('input,select,textarea'))return;
- if(k===KEYS.fc&&!e.repeat){FC=!FC;fcbSync();fcNote();return}
+ if(k===KEYS.fc){if(!e.repeat)FCARM=true;return}
  if(k==='escape'){if(document.documentElement.classList.contains('vpeek'))return viewPeek(false);if(typeof RL!=='undefined'&&RL&&RL.bsel){RL.bsel=null;RL.grp=null;RL.sync();return}if($('mn').style.display==='flex')return toggleSettings(false);if(G&&isMine()&&(G.pending_cast||['TargetSelection','ChooseXValue','ManaPayment'].includes(G.waiting_for.type)))cancelCast();$('insp').classList.remove('show');if(VIEWMODE==='hand'||VIEWMODE==='zone')closeView();return}
  if(k===KEYS.menu){toggleSettings();return}
  if(!G||S.over)return;
@@ -82,7 +84,9 @@ document.addEventListener('keydown',e=>{const k=keyName(e);
  if(k===KEYS.end){e.preventDefault();endTurn(e.shiftKey);return}
  if(k===KEYS.lands&&!e.repeat){const now=Date.now();if(now-lastQ<380){tapLands(null);lastQ=0}else lastQ=now;QHELD=true;return}
  if(k===KEYS.undo&&!e.repeat&&!e.ctrlKey&&!e.metaKey){e.preventDefault();undoLast();return}});
-document.addEventListener('keyup',e=>{if(keyName(e)===KEYS.lands)QHELD=false});
+document.addEventListener('keyup',e=>{const k=keyName(e);if(k===KEYS.lands)QHELD=false;if(k===KEYS.fc&&FCARM){FCARM=false;if(!REBIND&&!(e.target.closest&&e.target.closest('input,select,textarea'))){FC=!FC;fcbSync();fcNote()}}});
+window.addEventListener('blur',()=>{FCARM=false});
+document.addEventListener('pointerdown',()=>{FCARM=false},true);document.addEventListener('wheel',()=>{FCARM=false},{passive:true,capture:true});
 addEventListener('blur',()=>{fcHold=false;QHELD=false});
 function fcbSync(){const b=$('fcb');b.textContent=FC?'Full control on':'Full control off';b.classList.toggle('on',FC);b.setAttribute('aria-pressed',FC);if(G)refresh()}
 $('fcb').onclick=()=>{FC=!FC;fcbSync()};
