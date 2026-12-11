@@ -50,17 +50,22 @@ function showCombos(){if(!CB){toast('Combo data arrives with the next weekly bui
  const R=$('viewRow');R.innerHTML=`<div class="cbl">${list.length?list.map(ci=>{const c=CB.combos[ci],ns=comboNames(c),have=ns.filter(n=>on.has(ckey(n))).length;
   return `<div class="cb${have===ns.length?' ready':''}"><b>${ns.map(n=>`<span class="${on.has(ckey(n))?'h':''}">${esc(n)}</span>`).join(' + ')}</b><small>${esc(comboText(c))}${c[4].length?' · also needs '+esc(c[4].map(k=>CB.tpls[k].toLowerCase()).join(', ')):''} · <a href="https://commanderspellbook.com/combo/${esc(c[0])}/" target="_blank" rel="noopener">how it works</a></small></div>`}).join(''):'<p class="vempty">No known combos — this deck may win another way</p>'}</div>`}
 let stuck=0;
-let AIBUSY=false;
+let AIBUSY=false,AIPASS='';
+function aiSig(){try{if(!G||G.waiting_for.type!=='Priority'||!G.stack||!G.stack.length)return '';const top=G.stack.at(-1),o=obj(top.source_id??top.id),pl=G.players.find(x=>x.id===OP)||G.players[OP];if(!pl)return '';
+ const life=pl.life>10?'hi':pl.life,open=(G.battlefield||[]).filter(id=>{const b=G.objects[id]||G.objects[String(id)];return b&&b.controller===OP&&!b.tapped}).length,pool=pl.mana_pool?.mana?.length||0;
+ return [G.turn_number,top.controller,o?.name||top.source_id||'',(pl.hand||[]).length,(pl.hand||[]).join(','),open,pool,life].join('|')}catch{return ''}}
 async function aiStep(){
  if(window.MP_ROOM)return;
  if(AIBUSY||BUSY||!SNAP)return;if(isMine()||G.waiting_for.type==='GameOver')return refresh();
  AIBUSY=true;let soft=0;
  try{
-  if(await aiSteer()){stuck=0;return}
+  const sig=aiSig();
+  if(sig&&AIPASS===sig){let r0=null;try{r0=await doA(OP,{type:'PassPriority'})}catch{}if(r0?.status==='applied'){lastEv=r0.result?.events||[];stuck=0;return}AIPASS=''}
+  if(await aiSteer()){stuck=0;AIPASS='';return}
   soft=setTimeout(()=>{if(!isMine())$('b1').textContent='Opponent is thinking…'},SOFT);
   let p=null;try{p=await propose(AI,OP)}catch(e){toast('AI error: '+(e.message||e))}
   clearTimeout(soft);
   if(!p){if(await aiFallback()){stuck=0;return}if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+').');stuck=0}return}
-  stuck=0;let r=null;try{r=await doA(p.actor??OP,p.action)}catch(e){r={status:'error',rejection:{message:String(e.message||e)}}}
+  stuck=0;AIPASS=sig&&p.action&&p.action.type==='PassPriority'&&(p.actor??OP)===OP?sig:'';let r=null;try{r=await doA(p.actor??OP,p.action)}catch(e){r={status:'error',rejection:{message:String(e.message||e)}}}
   if(r?.status!=='applied'){if(!(await aiFallback()))toast('AI move rejected'+(r?.rejection?.message?': '+r.rejection.message:''))}else lastEv=r.result?.events||[]
  }finally{clearTimeout(soft);AIBUSY=false;refresh()}}
