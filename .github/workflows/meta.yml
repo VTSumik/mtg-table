@@ -34,7 +34,7 @@ jobs:
       - name: Save if anything changed
         run: |
           git config user.name "meta-bot"
-          git config user.email "meta-bot@users.noreply.github.com"
+          git config user.email="211187524+VTSumik@users.noreply.github.com"
           git rm -q --ignore-unmatch data/meta.json
           git add data/meta-summary.json data/cedh
           git diff --cached --quiet && exit 0
