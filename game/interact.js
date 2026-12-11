@@ -3,10 +3,12 @@ let byRef={},picked=[],rel={},PK=null,RL=null,PROMPT=null,VIEWMODE=null;
 const surf=(c,t)=>c.surfaces.filter(s=>s.type===t).map(s=>s.data);
 const objRef=c=>surf(c,'object')[0];
 const opps=()=>VI?.opportunities||[];
+const plName=seat=>+seat===ME?'You':(P[KEY(+seat)]?.name||'Opponent');
+const plTag=seat=>`<i class="pld" style="--pc:${P[KEY(+seat)]?.rc||'#b9a3d6'}"></i><span>${esc(plName(seat))}</span>`;
 const isMine=()=>!!(VI&&VI.canSubmit&&VI.authorizedSubmitters.includes(ME));
-function symHTML(mc){const t=costStr(mc);if(!t)return'{0}';const m=t.match(/^\d+/),rest=m?t.slice(m[0].length):t;return(m?`<i class="ms ms-${m[0]} ms-cost"></i>`:'')+[...rest].map(ch=>`<i class="ms ms-${manaCls(ch)} ms-cost"></i>`).join('')}
+function symHTML(mc){const t=costStr(mc);if(!t)return'{0}';const m=t.match(/^\d+/),rest=m?t.slice(m[0].length):t;return(m?`<i class="ms ms-${m[0]} ms-cost sy"></i>`:'')+[...rest].map(ch=>`<i class="ms ms-${manaCls(ch)} ms-cost sy"></i>`).join('')}
 function qty(q){return q?.type==='Fixed'?q.value:q?.value??'X'}
-function costText(c){if(!c)return'';switch(c.type){case'Mana':return symHTML(c.cost);case'Waterbend':return'Waterbend '+symHTML(c.cost);case'Tap':return'<i class="ms ms-tap ms-cost"></i>';case'Untap':return'<i class="ms ms-untap ms-cost"></i>';
+function costText(c){if(!c)return'';switch(c.type){case'Mana':return symHTML(c.cost);case'Waterbend':return'Waterbend '+symHTML(c.cost);case'Tap':return'<i class="ms ms-tap ms-cost sy"></i>';case'Untap':return'<i class="ms ms-untap ms-cost sy"></i>';
  case'PayLife':return`Pay ${qty(c.amount)} life`;case'PayEnergy':return`Pay ${qty(c.amount)} energy`;case'Loyalty':return(c.amount>0?'+':'')+c.amount;
  case'Sacrifice':{const n=c.count??1,t=c.target||c.filter;return t?.type==='SelfRef'?'Sacrifice this':`Sacrifice ${n>1?n+' ':'a'} ${human((t?.type_filters||[]).filter(x=>typeof x==='string').join(' ')||'permanent').toLowerCase()}`}
  case'Discard':return`Discard ${qty(c.count)} card${qty(c.count)==1?'':'s'}`;case'Exile':return`Exile ${c.count} card${c.count==1?'':'s'}${c.zone?' from your '+String(c.zone).toLowerCase():''}`;
@@ -16,6 +18,14 @@ function optCostInfo(){const w=G.waiting_for;if(w.type!=='OptionalCostChoice')re
  let kind=d.origin&&d.origin!=='Other'?d.origin:'';if(!kind&&src){const ks=(src.keywords||[]).map(k=>typeof k==='string'?k:Object.keys(k)[0]);kind=['Buyback','Kicker','Multikicker','Entwine','Bargain','Casualty','Replicate','Conspire','Gift','Squad','Offspring'].find(k=>ks.includes(k))||''}
  const ac=d.cost||{},costs=ac.type==='Optional'||ac.type==='Required'?[ac.data?.cost??ac.data]:(ac.data?.costs??ac.data??[]);return{kind,costs:Array.isArray(costs)?costs:[costs],src}}
 const CASTV={Normal:'Cast normally',Flashback:'Flashback',Escape:'Escape (exile other cards from graveyard)',Harmonize:'Harmonize',Jumpstart:'Jump-start',Retrace:'Retrace',Disturb:'Disturb',Unearth:'Unearth',Embalm:'Embalm',Eternalize:'Eternalize',Overload:'Overload',Evoke:'Evoke',Dash:'Dash',Blitz:'Blitz',Madness:'Madness',Miracle:'Miracle',Prowl:'Prowl',Spectacle:'Spectacle',Surge:'Surge',Emerge:'Emerge',Foretell:'Foretell',Plot:'Plot',Adventure:'Adventure',Bestow:'Bestow',Morph:'Face down',Disguise:'Disguise',Mutate:'Mutate',Sneak:'Sneak',Warp:'Warp',Freerunning:'Freerunning',Impending:'Impending'};
+const PTITLE={ChooseOneOfBranch:'Choose one',ReplacementChoice:'Use this effect?',DiscardToHandSize:'Discard down to your hand size',TargetSelection:'Choose a target',TriggerTargetSelection:'Choose a target',PayCost:'Pay the cost',OptionalEffectChoice:'Use this effect?',OptionalCostChoice:'Pay the extra cost?'};
+const capFirst=s=>{s=String(s||'');return s?s[0].toUpperCase()+s.slice(1):s};
+function optTexts(){const wd=G.waiting_for.data;if(!wd||typeof wd!=='object')return null;const pick=a=>Array.isArray(a)&&a.length?a.map(x=>typeof x==='string'?x:x&&typeof x==='object'?(x.description||x.name||x.label||x.text||x.source_name||''):''):null;
+ for(const k of Object.keys(wd))if(/descriptions$/i.test(k)){const r=pick(wd[k]);if(r&&r.some(Boolean))return r}
+ for(const k of['branches','options','modes','choices','effects']){const r=pick(wd[k]);if(r&&r.some(Boolean))return r}return null}
+function optTarget(){const pt=G.waiting_for.data?.parent_targets;if(!Array.isArray(pt)||pt.length!==1)return'';const t=pt[0];if(t&&t.Object!=null){const o=obj(t.Object);return o&&!hiddenO(o)?o.name:''}if(t&&t.Player!=null)return plName(t.Player);return''}
+function optLabel(i){const ts=optTexts(),d=ts&&ts[i];if(!d)return'';const tg=d.split(/\s+/).length<=2?optTarget():'';return esc(capFirst(d.replace(/~/g,ctxName()||'this')))+(tg?' '+esc(tg==='You'?'you':tg):'')}
+function promptTitle(t){if(t==='ChooseOneOfBranch'){const ts=optTexts();if(ts&&ts.length>=2&&ts.length<=3&&ts.every(d=>d&&d.split(/\s+/).length<=3))return esc(capFirst(ts.join(' or ')))+'?'}return PTITLE[t]||human(t)}
 function choiceLabel(c,withObj){
  {const oc=optCostInfo(),pv=surf(c,'value').find(v=>v.role==='pay');if(oc&&pv){const i=+pv.value,k=oc.kind||'extra cost';return i<oc.costs.length?`Pay ${k.toLowerCase()} — ${costText(oc.costs[i])}`:`Don't pay ${k.toLowerCase()}`}}
  const a=surf(c,'action')[0],vals=surf(c,'value'),mana=surf(c,'mana')[0],pl=surf(c,'player')[0],ob=objRef(c);let t='';
@@ -26,10 +36,10 @@ function choiceLabel(c,withObj){
  if(a){t={passPriority:'Pass',playLand:'Play land',castSpell:'Cast',tapLandForMana:'Tap for mana',activateAbility:'Activate',cancelCast:'Cancel',mulliganDecision:'',decideOptionalEffect:'',tapForConvoke:'Convoke for',tapForImprovise:'Improvise for',untapLandForMana:'Untap',spendPoolMana:'Use floating mana'}[a.code]??(/^(choose|decide|select)/.test(a.code)&&vals.length?'':human(a.code))}
  for(const v of vals){if(v.role==='paymentMode')t+=v.value==='manual'?' (pay by hand)':'';else if(v.role==='mulligan')t=v.value==='mulligan'?'Mulligan':'Keep hand';else if(v.role==='accept')t=v.value==='true'?'Yes':'No';
   else if(v.role==='abilityIndex'&&ob){const o=obj(+ob.reference),ab=o?.abilities?.[+v.value];t=(ab?.description?esc(ab.description).replace(/~/g,esc(o.name.split(',')[0])):'Ability '+(+v.value+1))}else if(v.role==='mode')t=v.value;else if(v.role==='castingVariant'){t=CASTV[v.value]||human(v.value)}else if(v.role==='face'){if(v.value!=='Current')t+=(t?' · ':'')+human(v.value)+' face'}
-  else if(/index$/i.test(v.role)||v.role==='modeIndex'||v.role==='triggerIndex'){}else if(v.value==='true'||v.value==='false'){t+=(t?' ':'')+(v.value==='true'?'Yes':'No')}else t+=(t?' · ':'')+(/^\d+$/.test(v.value)?human(v.role)+' '+v.value:human(v.value))}
- if(mana)t=(t||'Pay')+' '+(mana.symbols.length?'':'generic')+mana.symbols.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost"></i>`).join('');
- if(pl)t+=(t?' ':'')+(pl.seat===ME?'You':'Opponent');
- if(ob&&(withObj||!t))t+=(t?' ':'')+esc(ob.name);return t||'Choose'}
+  else if(/index$/i.test(v.role)||v.role==='modeIndex'||v.role==='triggerIndex'){if(!t&&/^(option|branch|choice|mode)index$/i.test(v.role))t=optLabel(+v.value)}else if(v.value==='true'||v.value==='false'){t+=(t?' ':'')+(v.value==='true'?'Yes':'No')}else t+=(t?' · ':'')+(/^\d+$/.test(v.value)?human(v.role)+' '+v.value:human(v.value))}
+ if(mana)t=(t||'Pay')+' '+(mana.symbols.length?'':'generic')+mana.symbols.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost sy"></i>`).join('');
+ if(pl)t+=(t?' ':'')+plTag(pl.seat);
+ if(ob&&(withObj||!t))t+=(t?' ':'')+esc(ob.name);if(t)return t;{const o=opps()[0],list=o?(o.response.type==='exactChoices'?o.response.data.choices:o.response.data.candidates)||[]:[],i=list.indexOf(c);return i>=0&&list.length>1?'Option '+(i+1):'Choose'}}
 function ctxName(){const d=G.waiting_for.data;if(!d||typeof d!=='object')return'';let id=null;
  (function walk(x,depth){if(id!=null||!x||typeof x!=='object'||depth>3)return;for(const [k,v] of Object.entries(x)){if((k==='source_id'||k==='object_id'||k==='card_id')&&typeof v==='number'){id=v;return}walk(v,depth+1)}})(d,0);
  const o=id!=null&&obj(id);return o&&!hiddenO(o)?o.name:''}
@@ -56,7 +66,7 @@ async function submit(resp,interactionId){
  if(r&&r.status&&r.status!=='applied'){toast('Not accepted: '+(r.rejection?.message||JSON.stringify(r).slice(0,200)));try{takeView(await eng('view'))}catch(e){}}
  lastEv=r?.result?.events||[];refresh()}
 const COLK={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g',Colorless:'c'};
-function colorLabel(k,name){return `<i class="ms ms-${k} ms-cost"></i> ${esc(name||MNAME[k]||'')}`}
+function colorLabel(k,name){return `<i class="ms ms-${k} ms-cost sy"></i> ${esc(name||MNAME[k]||'')}`}
 let CNAMES=null;function cardNames(){if(!CNAMES)CNAMES=fetch(new URL('../engine/card-names.json',document.baseURI)).then(r=>r.json()).catch(()=>[]);return CNAMES}
 function freeSpell(name){const d=INFO[name];if(!d||!/instant|sorcery/.test(d.k))return false;return !/[1-9WUBRGCSX]/i.test(String(d.c||'').replace(/[{}]/g,''))||/without paying (its|their) mana cost|rather than pay/i.test(d.x||'')}
 function castAsk(c){if(surf(c,'action')[0]?.code!=='castSpell')return false;const r=objRef(c),name=r&&(r.name&&r.name!=='Hidden Card'?r.name:obj(+r.reference)?.name);if(!name)return false;
@@ -117,7 +127,7 @@ function hud(){
  if(S.over){const w=G.waiting_for.data?.winner;setStatus(w===ME?'You win':w==null?'Draw':'You lose');b1.textContent='Game over';b1.disabled=true;return}
  if(!isMine()){setStatus(my?'Your turn':"Opponent's turn",`Round ${S.turn} · ${PH[S.phase]}`);b1.className='btn';b1.textContent=waitLabel();b1.disabled=true;return}
  const op=opps()[0],t=G.waiting_for.type;
- if(!op){setStatus(human(t));b1.textContent='Continue';b1.onclick=engineFor;return}
+ if(!op){setStatus(promptTitle(t));b1.textContent='Continue';b1.onclick=engineFor;return}
  if(t==='Priority'){const p=passChoice(),top=G.stack.at(-1);
   const n=G.stack.length;setStatus(n?`${esc(S.stack.at(-1).name)}${S.stack.at(-1).kind==='ab'?' ability':''} on the stack`:my?'Your turn':"Opponent's turn",n?'You have priority — respond, or resolve':`Round ${S.turn} · ${PH[S.phase]}${FC||fcHold?' · full control':''}`);
   const ph=S.phase;b1.textContent=n?'Resolve':my?(ph===3?'To combat':ph>=5?'End turn':'Next'):'Next';b1.onclick=()=>{if(!n&&my&&ph>=5)return endTurn();p&&choose(p)};
@@ -127,7 +137,7 @@ function hud(){
  b1.className='btn';b1.style.display='';
  drawPrompt(op,t)}
 function drawPrompt(op,t){
- const b1=$('b1'),b2=$('b2'),pb=$('pb'),cz=t==='CommanderZoneChoice'?G.waiting_for.data:null,czn=cz&&obj(cz.commander_id)?.name,src=ctxName()||czn||'',title=cz?`Move ${esc(czn||'your commander')} to the command zone?`+(cz.current_zone?` · it's going to your ${esc(human(String(cz.current_zone)).toLowerCase())}`:''):human(t)+(src?' · '+esc(src):'');
+ const b1=$('b1'),b2=$('b2'),pb=$('pb'),cz=t==='CommanderZoneChoice'?G.waiting_for.data:null,czn=cz&&obj(cz.commander_id)?.name,src=ctxName()||czn||'',title=cz?`Move ${esc(czn||'your commander')} to the command zone?`+(cz.current_zone?` · it's going to your ${esc(human(String(cz.current_zone)).toLowerCase())}`:''):promptTitle(t)+(src?' · '+esc(src):'');
  if(src&&!/Target|Attack|Block|Mulligan|ManaPayment/.test(t)&&!S.stack.some(x=>x.name===src)&&!S.cards.some(c=>(c.zone==='bf'||c.zone==='cmd')&&c.name===src))peekShow(src);
  if(op.response.type==='exactChoices'){const cs=op.response.data.choices;
   if(t==='ManaSourceSelection'){const code=c=>surf(c,'action')[0]?.code,use=cs.filter(c=>code(c)==='activateManaSource'),back=cs.find(c=>code(c)==='backToManaPayment'),pen=(G.waiting_for.data?.options||[]).find(o=>o&&o.penalty)?.penalty;
@@ -153,7 +163,7 @@ function drawPrompt(op,t){
    setStatus(cn?'Copy of '+esc(cn):'Copy',many?`Target ${(wd.current_slot||0)+1} of ${wd.target_slots.length} · click a new one or keep it`:'Click a new target, or keep the same one');
    if(keep||none){b1.style.display='';b1.className='btn go';b1.textContent=many?'Keep all targets':'Keep target';b1.onclick=()=>choose(keep||none)}else b1.style.display='none';
    if(many&&none&&keep)pb.append(btn('Keep this one',()=>choose(none)));
-   pls.forEach(c=>pb.append(btn(surf(c,'player')[0].seat===ME?'Target you':'Target opponent',()=>choose(c))));
+   pls.forEach(c=>pb.append(btn('Target '+plTag(surf(c,'player')[0].seat).replace('>You<','>you<'),()=>choose(c),'pl')));
    if(off.length)pb.append(btn('Other targets…',()=>openView('Choose a new target','',off.map(c=>({name:refName(c),click:()=>choose(c)})),[],'prompt')));
    return}
   const cards=cs.filter(c=>objRef(c)&&!cardEl(objRef(c).reference)),btns=cs.filter(c=>!cards.includes(c));
@@ -161,9 +171,9 @@ function drawPrompt(op,t){
   setStatus(title,btns.some(c=>objRef(c))?'Click a highlighted card':'');b1.style.display='none';btns.filter(c=>!objRef(c)).forEach(c=>pb.append(btn(choiceLabel(c),()=>choose(c))));return}
  const spec=op.response.data.spec,cands=op.response.data.candidates;
  if(spec.type==='text'){const d=spec.data||{},ct=G.waiting_for.data?.choice_type,src=ctxName(),n=Math.max(1,d.count||1),chosen=[];b1.style.display='none';
-  const ctl=typeof ct==='string'?ct:ct&&typeof ct==='object'?(ct.type||Object.keys(ct)[0]||''):'';setStatus(ctl?'Choose '+human(ctl).toLowerCase()+(n>1?` (${n})`:''):title,(src?esc(src)+' · ':'')+(d.allowArbitrary||!cands.length?'type your answer, then Confirm':'pick one'));if(src)peekShow(src);
+  const ctl=typeof ct==='string'?ct:ct&&typeof ct==='object'?(ct.type||Object.keys(ct)[0]||''):'';const noun=human(ctl).toLowerCase();setStatus(ctl?(n>1?`Choose ${n} · ${noun}`:/s$/.test(noun)?'Choose '+noun:`Choose ${/^[aeiou]/.test(noun)?'an':'a'} ${noun}`):title,(src?esc(src)+' · ':'')+(d.allowArbitrary||!cands.length?'type your answer, then Confirm':'pick one'));if(src)peekShow(src);
   const COLS={White:'w',Blue:'u',Black:'b',Red:'r',Green:'g'},send=vals=>submit({type:'text',data:{values:vals}});
-  cands.forEach(c=>{const v=surf(c,'value')[0]?.value??'';const b=btn(COLK[v]?colorLabel(COLK[v],v):esc(v),()=>{if(n===1)return send([v]);const i=chosen.indexOf(v);i>=0?chosen.splice(i,1):chosen.length<n&&chosen.push(v);b.classList.toggle('sel',chosen.includes(v));if(chosen.length===n)send(chosen.slice())},COLK[v]?'mc':'');pb.append(b)});
+  cands.forEach(c=>{const v=surf(c,'value')[0]?.value??'';const isPl=/player|opponent/i.test(ctl)&&/^\d+$/.test(String(v))&&G.players?.[+v];const b=btn(isPl?plTag(v):COLK[v]?colorLabel(COLK[v],v):esc(v),()=>{if(n===1)return send([v]);const i=chosen.indexOf(v);i>=0?chosen.splice(i,1):chosen.length<n&&chosen.push(v);b.classList.toggle('sel',chosen.includes(v));if(chosen.length===n)send(chosen.slice())},isPl?'pl':COLK[v]?'mc':'');pb.append(b)});
   if(d.allowArbitrary||!cands.length){const inp=document.createElement('input');inp.className='tin';inp.maxLength=d.maxLen||256;inp.placeholder=ctl?human(ctl):'Type a name';const isName=/CardName/i.test(ctl);
    if(isName){inp.placeholder='Type a card name';const box=document.createElement('div');box.className='nsug';
     const go=async()=>{const all=await cardNames(),q=inp.value.trim().toLowerCase();const hit=all.find(x=>x.toLowerCase()===q);if(hit)return send([hit]);if(!all.length&&q)return send([inp.value.trim()]);toast('Pick a card from the list so the name is exact')};
@@ -275,7 +285,7 @@ function relClick(ids,ev){const srcC=id=>(byRef[id]||[]).find(c=>RL.edges.some(e
 function applyRelClasses(){if(!RL)return;for(const [src,tg] of Object.entries(rel)){const c=RL.byId[src],r=c&&objRef(c),e=r&&cardEl(r.reference);if(e)e.classList.add(RL.block?'blkr':'atk')}}
 function drawMana(title,spec,cands){const d=spec.data,ex=d.escape,opts=cands.filter(c=>c.id!==ex),groups=d.groups||[{group:0}],pick={};
  const grp=c=>surf(c,'mana')[0]?.index??0;
- const lab=c=>{const m=surf(c,'mana')[0],v=surf(c,'value')[0];if(v&&v.value==='life')return'Pay 2 life';const sy=m?.symbols||[],s=sy.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost"></i>`).join(' ');return sy.length===1&&MNAME[manaCls(sy[0])]?colorLabel(manaCls(sy[0])):s||choiceLabel(c)};
+ const lab=c=>{const m=surf(c,'mana')[0],v=surf(c,'value')[0];if(v&&v.value==='life')return'Pay 2 life';const sy=m?.symbols||[],s=sy.map(s=>`<i class="ms ms-${manaCls(s)} ms-cost sy"></i>`).join(' ');return sy.length===1&&MNAME[manaCls(sy[0])]?colorLabel(manaCls(sy[0])):s||choiceLabel(c)};
  const send=ids=>{submit({type:'manaGroups',data:{choiceIds:ids,count:1}})};
  const bs=opts.map(c=>{const b=btn(lab(c),()=>{if(groups.length<=1)return send([c.id]);pick[grp(c)]=c.id;bs.forEach(x=>x.classList.toggle('go',Object.values(pick).includes(x.dataset.cid)));if(Object.keys(pick).length>=groups.length)send(Object.values(pick))},'mc');b.dataset.cid=c.id;return b});
  setStatus(/Color/.test(G.waiting_for.type)?'Choose a color'+(ctxName()?' · '+esc(ctxName()):''):title,groups.length>1?`One for each of ${groups.length} symbols`:'pick one');

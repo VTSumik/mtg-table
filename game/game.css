@@ -1083,6 +1083,8 @@ html.stg:not(.g3) #hand{pointer-events:none}
 .btn{--sy:.92em}
 .btn .ms.ms-cost.sy{flex:none}
 .btn.mc .ms.ms-cost.sy{margin:0}
+.btn:has(.pld){display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.pld{width:12px;height:12px;flex:none;border-radius:50%;border:2.5px solid var(--pc);box-shadow:0 0 8px color-mix(in srgb,var(--pc) 55%,transparent)}
 .tga{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 #stk .sk .skt{display:flex;align-items:center;justify-content:center;gap:.4em}
 #stk .sk .skt span{min-width:0;overflow:hidden;text-overflow:ellipsis}
