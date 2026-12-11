@@ -289,7 +289,9 @@ function drawLoopOffer(spec){const d=spec.data,c=d.count,fixed=c?.type==='fixed'
  const real=LOOPK?btn('',()=>{const steps=loopSteps();LOOP={orders:loopOrders(),steps,i:0,iter:0,max:v,miss:0};closeUI();drawLoopBtn();refresh()},'go'):null;const updR=()=>{if(real)real.textContent=`▶ Play it out × ${v}`};const upd0=upd;upd=()=>{upd0();updR()};updR();
  $('pb').append(step('−10',-10),step('−',-1),mega,...(real?[real]:[]),step('+',1),step('+10',10),step('Max','max'),btn('Not now',()=>submit({type:'shortcut',data:{decision:{type:'decline'},pins:[]}}),'dec'))}
 
-function openView(title,sub,items,buttons,mode){VIEWMODE=mode||'zone';$('viewT').textContent=title;$('viewS').innerHTML=sub||'';const R=$('viewRow');R.classList.remove('fan','scr','tbr','fit');R.scrollLeft=0;
+function openView(title,sub,items,buttons,mode){const R=$('viewRow'),plain=items.length>0&&items.every(it=>!it.click&&!it.read),sig=plain?(mode||'zone')+'|'+title+'|'+items.map(it=>(it.name||'')+':'+(it.cid||'')+':'+(it.oid??'')+(it.on?'+':'')).join(','):'';
+ if(sig&&R.dataset.sig===sig&&VIEWMODE===(mode||'zone')&&$('view').classList.contains('show')){$('viewS').innerHTML=sub||'';const B=$('viewBtns');B.innerHTML='';buttons.forEach(b=>B.append(b));return}
+ R.dataset.sig=sig;VIEWMODE=mode||'zone';$('viewT').textContent=title;$('viewS').innerHTML=sub||'';R.classList.remove('fan','scr','tbr','fit');R.scrollLeft=0;
  R.innerHTML=items.length?'':'<p class="vempty">Empty</p>';const n=items.length;
  items.forEach((it,i)=>{const d=document.createElement('div');d.className='vc'+(it.on?' on':'');d.style.zIndex=i;if(it.cid)d.dataset.cid=it.cid;if(it.oid!=null)d.dataset.oid=it.oid;
   d.innerHTML=it.name?faceHTML(it.name):backHTML;if(it.name)d.dataset.name=it.name;let held=false,ht=0;
@@ -304,7 +306,7 @@ function openView(title,sub,items,buttons,mode){VIEWMODE=mode||'zone';$('viewT')
 function viewFirst(){let f=false;for(const e of $('viewRow').children){if(!e.classList.contains('vc'))continue;const on=!f&&e.style.display!=='none';e.classList.toggle('v1',on);if(on)f=true}}
 function focusView(){const R=$('viewRow'),c=rect(R),mid=c.left+c.width/2;let best=null,bd=1e9;for(const e of R.children){if(!e.classList.contains('vc'))continue;const r=rect(e),d=Math.abs(r.left+r.width/2-mid);if(d<bd){bd=d;best=e}}
  R.querySelectorAll('.vc.focus').forEach(e=>e!==best&&e.classList.remove('focus'));if(best&&+$('viewSl').max>4)best.classList.add('focus')}
-function closeView(){$('view').classList.remove('show');$('viewBtns').innerHTML='';$('viewRow').innerHTML='';VIEWMODE=null;if(G)render()}
+function closeView(){$('view').classList.remove('show');$('viewBtns').innerHTML='';$('viewRow').innerHTML='';$('viewRow').dataset.sig='';VIEWMODE=null;if(G)render()}
 function viewHand(){if(VIEWMODE==='hand')return closeView();if(PK&&PK.reopen&&isMine()&&G.waiting_for.type!=='Priority'&&opps()[0]?.response?.type==='schema'){return PK.reopen()}const hand=G.players[ME].hand;openView('Your hand',`${hand.length} cards`,hand.map(id=>{const o=obj(id);return{name:o?.name,on:!!(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}),
   click:ev=>{if(!byRef[id])return;closeView();const c=S.cards.find(x=>x.oid===id);onCardClick(c,{clientX:innerWidth/2,clientY:innerHeight*.6})}}}),[btn('Done',closeView,'go')],'hand')}
 function openZone(o,z,ev){if(z==='lib'){const pi=o==='me'?ME:OP,t=visTop(pi),nm=t!=null?G.objects[t].name:KTOP[pi]?.name;if(!nm)return;if(o==='me'&&t!=null&&castable(t))return onCardClick({id:'c'+t,oid:t,o:G.objects[t],name:nm,owner:'me',ctrl:'me',zone:'lib'},ev||{clientX:innerWidth/2,clientY:innerHeight*.6});return inspectX({dataset:{name:nm,tip:'Top card of '+(o==='me'?'your library':whoLabel(o)+"'s library")}})}const cs=inZ(o,z),who=o==='me'?'Your':"Opponent's",nc=cs.filter(c=>castable(c.oid)).length;
