@@ -273,7 +273,7 @@ function shock(r,big){const[x,y]=ctr(r);const g=document.createElement('div');g.
 function pop(target,txt,good){const[x,y]=ctr(rect(target));const p=document.createElement('div');p.className='pop'+(good?' g':'');p.textContent=txt;p.style.left=x+'px';p.style.top=y+'px';document.body.append(p);
  p.animate([{opacity:0,translate:'0 0',scale:.5},{opacity:1,translate:'0 -26px',scale:1.2,offset:.25},{opacity:0,translate:'0 -60px',scale:1}],{duration:900,easing:'ease-out'}).onfinish=()=>p.remove()}
 const FLYQ={},FLYH={};
-const fez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,FK={low:{lf:.1,l0:18,l1:60,bp:.04,d:.85},fall:{lf:0,l0:0,l1:0,bp:0,d:.9,tl:1.7,q:0,ef:t=>.5*t*t+.5*fez(t)},toss:{lf:.1,l0:16,l1:60,bp:0,d:.8,tl:1.5,q:.02},calm:{lf:.08,l0:10,l1:50,bp:0,d:1.15,tl:.4,q:0},hop:{lf:.3,l0:40,l1:90,bp:.05,d:.8,q:.02},mill:{lf:.4,l0:70,l1:120,bp:.14,d:1.7,q:.02,fl:1}};
+const fez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,FK={low:{lf:.1,l0:18,l1:60,bp:.04,d:.85},fall:{lf:0,l0:0,l1:0,bp:0,d:.9,tl:1.7,q:0,ef:t=>.5*t*t+.5*fez(t)},toss:{lf:.1,l0:16,l1:60,bp:0,d:.8,tl:1.5,q:.02},calm:{lf:.08,l0:10,l1:50,bp:0,d:1.15,tl:.4,q:0},hop:{lf:.3,l0:40,l1:90,bp:.05,d:.8,q:.02},mill:{lf:.4,l0:70,l1:120,bp:.14,d:1.7,q:.02,fl:1},search:{lf:.45,l0:80,l1:130,bp:.16,d:1.6,q:.02,fl:1},shove:{lf:.04,l0:0,l1:26,bp:0,d:.6,tl:2.2,q:.02,ef:t=>t*t*(.55+.45*t)}};
 async function flyFaceOld(html,W,fromR,toR,o={}){
  const flip=!!o.flip,mode=o.mode||'arc',dur=(o.dur||({lift:560,direct:430,arc:600,pop:420}[mode]))*Math.max(.5,Math.min(1,SPEED+.3));
  const H=W*1.4,f=document.createElement('div');f.className='fly';f.style.cssText=`width:${W}px;height:${H}px;--w:${W}px`;
@@ -288,13 +288,13 @@ async function flyFaceOld(html,W,fromR,toR,o={}){
  else{k=[{transform:T(x0,y0,s0)},{transform:T((x0+x1)/2,Math.min(y0,y1)-H*.35,Math.max(s0,s1)*1.12),offset:.5},{transform:T(x1,y1,s1)}]}
  return f.animate(k,{duration:dur,easing:ease}).finished.then(()=>f.remove())}
 async function flyFace(html,W,fromR,toR,o={}){if(oldMid())return flyFaceOld(html,W,fromR,toR,o);
- const flip=!!o.flip,K=FK[o.kind]||{},H=W*1.4,f=document.createElement('div'),lim=(v,a,b)=>Math.max(a,Math.min(b,v));f.className='fly'+(o.dim?' dim':'');f.style.cssText=`width:${W}px;height:${H}px;--w:${W}px`;
+ const flip=o.flip,K=FK[o.kind]||{},H=W*1.4,f=document.createElement('div'),lim=(v,a,b)=>Math.max(a,Math.min(b,v));f.className='fly'+(o.dim?' dim':'');f.style.cssText=`width:${W}px;height:${H}px;--w:${W}px`;
  f.innerHTML=`<i class="fsh"></i><div class="in"><div>${html}</div><div class="bk">${backHTML}</div></div>`;
  const im=imgOK?[...f.querySelectorAll('img')]:[];if(im.length){f.style.visibility='hidden';document.body.append(f);await Promise.race([Promise.all(im.map(i=>i.decode().then(()=>i.classList.add('ok')).catch(()=>{}))),sleep(160)]);f.style.visibility=''}else document.body.append(f);
  if(o.id&&FLYH[o.id]){FLYH[o.id].remove();delete FLYH[o.id]}
  const[x0,y0]=ctr(fromR),[x1,y1]=ctr(toR),s0=fromR.width/W,s1=toR.width/W,dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy),lift=lim(d*(K.lf??.24),K.l0??36,K.l1??170),cx=x0+dx*.5,cy=Math.min(y0,y1)-lift+Math.abs(dy)*.12,tilt=lim(dx/55,-7,7)*(K.tl??1),bp=K.bp??.07,q=K.q??.03,ef=K.ef||fez,sp=Math.max(.5,Math.min(1,SPEED+.3)),dur=(o.dur||lim(300+d*.34,380,640)*(K.d??1))*sp,T=(x,y,sc,r=0)=>`translate(${(x-W/2).toFixed(2)}px,${(y-H/2).toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${sc.toFixed(4)})`,k=[],n=40;
  for(let i=0;i<=n;i++){const e=ef(i/n),u=1-e,b=Math.sin(Math.PI*e);k.push({transform:T(u*u*x0+2*u*e*cx+e*e*x1,u*u*y0+2*u*e*cy+e*e*y1,(s0+(s1-s0)*e)*(1+bp*b+q*e),tilt*b)})}
- const inn=f.querySelector('.in');if(flip)inn.animate(K.fl?[{transform:'rotateY(180deg)'},{transform:'rotateY(180deg)',offset:.08},{transform:'rotateY(0)',offset:.62},{transform:'rotateY(0)'}]:[{transform:'rotateY(180deg)'},{transform:'rotateY(0)',offset:.6},{transform:'rotateY(0)'}],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+ const inn=f.querySelector('.in');if(flip==='down')inn.animate([{transform:'rotateY(0)'},{transform:'rotateY(180deg)',offset:.6},{transform:'rotateY(180deg)'}],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});else if(flip)inn.animate(K.fl?[{transform:'rotateY(180deg)'},{transform:'rotateY(180deg)',offset:.08},{transform:'rotateY(0)',offset:.62},{transform:'rotateY(0)'}]:[{transform:'rotateY(180deg)'},{transform:'rotateY(0)',offset:.6},{transform:'rotateY(0)'}],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
  if(lift>30)f.firstChild.animate([{opacity:.3,transform:'translateY(8px)'},{opacity:.55,transform:'translateY(26px) scale(1.06)',offset:.5},{opacity:.3,transform:'translateY(8px)'}],{duration:dur,easing:'ease-in-out'});
  await f.animate(k,{duration:dur,easing:'linear',fill:'forwards'}).finished;
  if(q)await f.animate([{transform:T(x1,y1,s1*(1+q))},{transform:T(x1,y1,s1)}],{duration:170*sp,easing:'cubic-bezier(.3,.6,.3,1)',fill:'forwards'}).finished;
@@ -302,6 +302,20 @@ async function flyFace(html,W,fromR,toR,o={}){if(oldMid())return flyFaceOld(html
 function pileEl(o,z){const col=o==='me'?$('mL'):$('oR');return col.querySelector(`[data-z="${z}"]`)}
 function captureRects(){const R={};for(const c of S.cards){const f=faceOf(c);if(f)R[c.oid]=rect(f)}for(const id in SKE){const e=SKE[id];if(e.isConnected)R['s'+e.dataset.oid]=unrot(e)}return R}
 function ohRect(i){const b=$('ohand'),e=b&&b.querySelector('.oh'),w=e&&e.offsetWidth||px('--cw')*1.25,n=b?b.children.length:0,sp=parseFloat(b&&b.style.getPropertyValue('--sp'))||.44,x=innerWidth/2+(i==null?0:(i-(n-1)/2)*w*sp),h=w*1.4,t=-w*.62;return{left:x-w/2,top:t,width:w,height:h,right:x+w/2,bottom:t+h,x:x-w/2,y:t}}
+const evHas=(id,a,b)=>(typeof lastEv!=='undefined'&&lastEv||[]).some(e=>e&&e.type==='ZoneChanged'&&e.data&&e.data.object_id===id&&e.data.from===a&&e.data.to===b);
+function flashRect(r,delay=0){const d=document.createElement('div');d.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:8px;background:#efe6ff;pointer-events:none;z-index:56;opacity:0`;document.body.append(d);d.animate([{opacity:0},{opacity:.85,offset:.3},{opacity:0}],{duration:460,delay,easing:'ease-out'}).onfinish=()=>d.remove()}
+function pileFly(r,html){const W=r.width,f=document.createElement('div');f.className='fly';f.style.cssText=`width:${W}px;height:${W*1.4}px;--w:${W}px`;f.innerHTML=`<div class="in"><div>${html}</div></div>`;document.body.append(f);return f}
+function shuffleFx(p){const pile=pileEl(p,'lib');if(!pile)return;const r=rect(pile),W=r.width,T=(x,y,ro)=>`translate(${(r.left+x).toFixed(1)}px,${(r.top+y).toFixed(1)}px) rotate(${ro}deg)`;
+ for(let i=0;i<6;i++){const f=pileFly(r,backHTML),sg=i%2?1:-1;f.animate([{transform:T(0,0,0)},{transform:T(sg*W*.42,-6,sg*7),offset:.28},{transform:T(sg*W*.42,-6,sg*7),offset:.4},{transform:T(0,-4,0),offset:.72},{transform:T(0,0,0)}],{duration:760,delay:i*26,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'}).onfinish=()=>f.remove()}}
+function peekFx(p,top,bot){const pile=pileEl(p,'lib');if(!pile)return;const r=rect(pile),W=r.width,H=W*1.4,up=p==='me'?-1:1,T=(x,y,sc)=>`translate(${(r.left+x).toFixed(1)}px,${(r.top+y).toFixed(1)}px) scale(${sc})`,n=Math.min(3,top+bot);
+ for(let i=0;i<n;i++){const f=pileFly(r,backHTML),down=i>=Math.min(top,n);f.animate(down?[{transform:T(0,0,1),opacity:1},{transform:T(W*.9,up*H*.55,1.22),opacity:1,offset:.3},{transform:T(W*.9,up*H*.55,1.22),opacity:1,offset:.6},{transform:T(0,H*.42,.97),opacity:1,offset:.88},{transform:T(0,H*.2,.97),opacity:0}]:[{transform:T(0,0,1)},{transform:T(W*.9,up*H*.55,1.22),offset:.3},{transform:T(W*.9,up*H*.55,1.22),offset:.6},{transform:T(0,-5,1),offset:.92},{transform:T(0,0,1)}],{duration:1150,delay:i*150,easing:'cubic-bezier(.3,0,.2,1)',fill:'both'}).onfinish=()=>f.remove()}}
+function flickerFx(oid){const c=S.cards.find(x=>x.oid===oid),el=c&&EL[c.id];if(!el||!el.isConnected)return;const f=el.querySelector('.face')||el,r=rect(f);f.animate([{opacity:1},{opacity:0,offset:.22},{opacity:0,offset:.72},{opacity:1}],{duration:1150,easing:'ease-in-out'});flashRect(r,0);flashRect(r,740);setTimeout(()=>{try{shock(rect(f),false)}catch{}},830);
+ const pile=pileEl(c.owner,'exile');if(pile&&c.name){const g=pileFly(rect(pile),faceHTML(c.name)),pr=rect(pile);g.style.transform=`translate(${pr.left}px,${pr.top}px)`;g.animate([{opacity:0},{opacity:1,offset:.26},{opacity:1,offset:.7},{opacity:0}],{duration:1150,easing:'ease-in-out',fill:'both'}).onfinish=()=>g.remove()}}
+const MFXSEEN=new WeakSet();
+function motionFx(){const ev=typeof lastEv!=='undefined'&&lastEv||[];if(!ev.length||MFXSEEN.has(ev)||oldMid())return;MFXSEEN.add(ev);const flk=new Set();
+ ev.forEach((e,i)=>{if(!e||!e.data)return;const d=e.data;
+  if(e.type==='PlayerPerformedAction'){const a=String(d.action||''),p=KEY(d.player_id);if(/shuffl/i.test(a))setTimeout(()=>shuffleFx(p),480);else if(/scry/i.test(a))peekFx(p,d.scry_top_count||0,d.scry_bottom_count||0)}
+  else if(e.type==='ZoneChanged'&&d.to==='Exile'){const back=d.from==='Battlefield'&&ev.slice(i+1).some(x=>x&&x.type==='ZoneChanged'&&x.data&&x.data.object_id===d.object_id&&x.data.from==='Exile'&&x.data.to==='Battlefield');if(back){if(!flk.has(d.object_id)){flk.add(d.object_id);flickerFx(d.object_id)}}else{const o=obj(d.object_id),pile=pileEl(KEY(o?.owner??0),'exile');if(pile)flashRect(rect(pile),480)}}})}
 function animateDiff(before,quiet){
  if(quiet){PREV=new Map(S.cards.map(c=>[c.oid,c.zone]));return}
  const moves=[],mills=[],HC=document.documentElement.classList,ob=$('ohand');let od=0;
@@ -316,10 +330,13 @@ function animateDiff(before,quiet){
   else if(c.zone==='hand'&&c.owner!=='me'){if(oldMid()||!ob)to=rect(seatEl(c.owner).querySelector('.ring'));else{const n=ob.children.length,j=Math.max(0,n-1-od++);to=ohRect(j);hideEl=ob.children[j]||null}}
   else{const f=faceOf(c);if(f){to=rect(f);hideEl=EL[c.id]}}
   if(!to)continue;
+  let k2=null;if(!from&&was===undefined&&c.zone==='bf'&&!oldMid()&&evHas(c.oid,'Library','Battlefield')){const lp=pileEl(c.owner,'lib');if(lp){from=rect(lp);k2='search'}}
+  if(c.zone==='hand'&&c.owner==='me'&&was===undefined&&evHas(c.oid,'Library','Hand')&&!(lastEv||[]).some(e=>e&&e.type==='CardDrawn'&&e.data&&e.data.object_id===c.oid))k2='search';
+  if(c.zone==='gy'&&was==='stack'&&(lastEv||[]).some(e=>e&&e.type==='StackResolved'&&e.data&&e.data.object_id===c.oid&&e.data.outcome&&e.data.outcome!=='Resolved'))k2='shove';
   if(!from&&was===undefined&&(c.zone==='gy'||c.zone==='exile')){const lp=pileEl(c.owner,'lib');if(lp){mills.push({c,from:rect(lp),to,lp});continue}}
   if(!from){if(c.zone==='bf'&&hideEl){hideEl.querySelector('.face').animate([{transform:'scale(.4)',opacity:0},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'})}continue}
-  moves.push({c,was,from,to,hideEl})}
- for(const [oid,was] of PREV){if(was==='lib'||S.cards.some(c=>c.oid===oid))continue;const r=before[oid];if(!r)continue;const p=pileEl(KEY(obj(oid)?.owner??0),'lib');if(p)moves.push({c:{name:null,owner:'me'},was,from:r,to:rect(p),hideEl:null})}
+  moves.push({c,was,from,to,hideEl,k2})}
+ for(const [oid,was] of PREV){if(was==='lib'||S.cards.some(c=>c.oid===oid))continue;const r=before[oid];if(!r)continue;const p=pileEl(KEY(obj(oid)?.owner??0),'lib');if(p){const o=obj(oid),nm=!oldMid()&&o&&o.name&&(was!=='hand'||KEY(o.owner??0)==='me')?o.name:null;moves.push({c:{name:nm,owner:'me'},was,from:r,to:rect(p),hideEl:null,down:!!nm})}}
  PREV=new Map(S.cards.map(c=>[c.oid,c.zone]));
  if(mills.length){const by=new Map();for(const m of mills)by.set(m.lp,(by.get(m.lp)||0)+1);for(const[lp,n]of by){try{pop(lp,'−'+n,false)}catch{}}
   const slow=mills.length<=15&&!oldMid(),om=oldMid();mills.slice(0,om?14:slow?15:24).forEach((m,i)=>setTimeout(()=>{flyFace(m.c.name?faceHTML(m.c.name):backHTML,Math.max(m.to.width,40),m.from,m.to,{mode:'arc',kind:slow?'mill':'hop',flip:true});sfx('draw')},i*(om?85:slow?260:45)))}
@@ -327,9 +344,11 @@ function animateDiff(before,quiet){
  const step=moves.length>10?Math.min(48,900/moves.length):0;
  for(const[i,m]of moves.entries()){if(i>=36)break;const {c,was,from,to,hideEl}=m;if(hideEl)hideEl.style.visibility='hidden';
   const W=c.zone==='hand'&&c.owner==='me'?px('--hw'):Math.max(to.width,40),kind=c.zone==='gy'?(was==='bf'?'fall':was==='hand'?'toss':was==='stack'?'calm':undefined):c.zone==='bf'&&was==='hand'&&c.name&&D(c).k==='land'?'low':undefined;
+  const kd=m.k2||kind;
   const face=c.name&&!(c.zone==='hand'&&c.owner!=='me')?faceHTML(c.name):backHTML;
-  const go=()=>sleep(i*step).then(()=>flyFace(face,W,from,to,{mode:c.zone==='stack'?'lift':c.zone==='bf'&&was==='stack'?'direct':'arc',kind,dim:kind==='fall',id:c.id,more:()=>FLYQ[c.id]!==pr,flip:(was===undefined&&c.zone==='hand')||(was==='hand'&&c.owner!=='me'&&!!c.name&&!oldMid())})).then(()=>{if(hideEl){hideEl.style.visibility='';if(c.zone==='bf'){const big=D(c).k!=='land';sfx(big?'slam':'land');shock(to,big)}if(c.zone==='stack')sfx('stk')}}),q=c.id?FLYQ[c.id]:null,pr=q?q.then(go,go):go();if(c.id){FLYQ[c.id]=pr;pr.then(()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]},()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]})}}
- if(moves.some(m=>m.c.zone==='hand'))sfx('draw')}
+  const go=()=>sleep(i*step).then(()=>flyFace(face,W,from,to,{mode:c.zone==='stack'?'lift':c.zone==='bf'&&was==='stack'?'direct':'arc',kind:kd,dim:kd==='fall'||kd==='shove',id:c.id,more:()=>FLYQ[c.id]!==pr,flip:m.down?'down':m.k2==='search'&&c.zone==='bf'?true:(was===undefined&&c.zone==='hand')||(was==='hand'&&c.owner!=='me'&&!!c.name&&!oldMid())})).then(()=>{if(hideEl){hideEl.style.visibility='';if(c.zone==='bf'){const big=D(c).k!=='land';sfx(big?'slam':'land');shock(to,big)}if(c.zone==='stack')sfx('stk')}}),q=c.id?FLYQ[c.id]:null,pr=q?q.then(go,go):go();if(c.id){FLYQ[c.id]=pr;pr.then(()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]},()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]})}}
+ if(moves.some(m=>m.c.zone==='hand'))sfx('draw');
+ motionFx()}
 function lifeFx(){for(const p of ORDER){const v=P[p].life,o=PREVLIFE[p];if(o!=null&&o!==v){const r=ringEl(p);if(!LOOP)pop(r,(v>o?'+':'')+(v-o),v>o);if(v<o){r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');sfx('hit')}}PREVLIFE[p]=v}}
 function turnBanner(t,opp){const b=$('tban');
  if(!oldMid()){const i=t.lastIndexOf(' '),l=i>0?t.slice(0,i):'',r=i>0?t.slice(i+1):t,g=$('phg'),mid=document.querySelector('.mid');b.innerHTML=`<b class="tbl">${esc(l)}</b><b class="tbr">${esc(r)}</b>`;b.classList.add('tb2');if(g){const q=g.getBoundingClientRect();b.style.top=(q.top+q.height/2)+'px'}
