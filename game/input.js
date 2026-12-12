@@ -64,7 +64,7 @@ $('viewRow').addEventListener('wheel',e=>{e.preventDefault();$('viewRow').scroll
 $('vhb').onclick=viewHand;
 $('stkT').onclick=()=>{STKAWAY=!STKAWAY;stackUI()};
 let pt=null;
-document.addEventListener('mouseover',e=>{const c=e.target.closest('.card,.sk,.vc');clearTimeout(pt);if(!c||c.closest('#hand')||c.classList.contains('vc')){$('peek').classList.remove('show');return}
+document.addEventListener('mouseover',e=>{const c=e.target.closest('.card,.sk,.vc');clearTimeout(pt);if(!c||c.closest('#hand')||c.classList.contains('vc')||(c.classList.contains('sk')&&typeof oldMid==='function'&&!oldMid())){$('peek').classList.remove('show');return}
  let name=null;if(c.classList.contains('sk')){const it=S.stack.find(i=>i.oid===+c.dataset.oid);name=it&&!it.hid?it.name:null}else{const k=byEl(c);name=k&&k.name;if(k&&k.zone==='hand'&&k.owner!=='me')return}
  if(!name)return;pt=setTimeout(()=>peekShow(name),300)});
 document.addEventListener('mouseout',e=>{if(e.target.closest('.card,.sk')){clearTimeout(pt);$('peek').classList.remove('show')}});
