@@ -301,17 +301,19 @@ async function flyFace(html,W,fromR,toR,o={}){if(oldMid())return flyFaceOld(html
  if(o.id&&o.more&&o.more()){FLYH[o.id]=f;setTimeout(()=>{if(FLYH[o.id]===f){f.remove();delete FLYH[o.id]}},700)}else f.remove()}
 function pileEl(o,z){const col=o==='me'?$('mL'):$('oR');return col.querySelector(`[data-z="${z}"]`)}
 function captureRects(){const R={};for(const c of S.cards){const f=faceOf(c);if(f)R[c.oid]=rect(f)}for(const id in SKE){const e=SKE[id];if(e.isConnected)R['s'+e.dataset.oid]=unrot(e)}return R}
+function ohRect(i){const b=$('ohand'),e=b&&b.querySelector('.oh'),w=e&&e.offsetWidth||px('--cw')*1.25,n=b?b.children.length:0,sp=parseFloat(b&&b.style.getPropertyValue('--sp'))||.44,x=innerWidth/2+(i==null?0:(i-(n-1)/2)*w*sp),h=w*1.4,t=-w*.62;return{left:x-w/2,top:t,width:w,height:h,right:x+w/2,bottom:t+h,x:x-w/2,y:t}}
 function animateDiff(before,quiet){
  if(quiet){PREV=new Map(S.cards.map(c=>[c.oid,c.zone]));return}
- const moves=[],mills=[];
+ const moves=[],mills=[],HC=document.documentElement.classList,ob=$('ohand');let od=0;
+ if(HC.contains('stg')&&!HC.contains('g3')){PREV=new Map(S.cards.map(c=>[c.oid,c.zone]));return}
  for(const c of S.cards){const was=PREV.get(c.oid);if(was===c.zone)continue;
   if(was===undefined&&!PREV.size)continue;
   let from=before[c.oid]||before['s'+c.oid];
-  if(!from){if(c.zone==='hand'){const p=pileEl(c.owner,'lib');from=p?rect(p):null}else if(was==='hand'&&c.owner!=='me'){from=rect(seatEl(c.owner).querySelector('.ring'))}}
+  if(!from){if(c.zone==='hand'){const p=pileEl(c.owner,'lib');from=p?rect(p):null}else if(was==='hand'&&c.owner!=='me'){from=oldMid()?rect(seatEl(c.owner).querySelector('.ring')):ohRect()}}
   let to=null,hideEl=null;
   if(c.zone==='stack'){const s=SKE['s'+c.oid];if(s){to=unrot(s);hideEl=s}}
   else if(c.zone==='gy'||c.zone==='exile'){const p=pileEl(c.owner,c.zone);to=p?rect(p):null}
-  else if(c.zone==='hand'&&c.owner!=='me'){to=rect(seatEl(c.owner).querySelector('.ring'))}
+  else if(c.zone==='hand'&&c.owner!=='me'){if(oldMid()||!ob)to=rect(seatEl(c.owner).querySelector('.ring'));else{const n=ob.children.length,j=Math.max(0,n-1-od++);to=ohRect(j);hideEl=ob.children[j]||null}}
   else{const f=faceOf(c);if(f){to=rect(f);hideEl=EL[c.id]}}
   if(!to)continue;
   if(!from&&was===undefined&&(c.zone==='gy'||c.zone==='exile')){const lp=pileEl(c.owner,'lib');if(lp){mills.push({c,from:rect(lp),to,lp});continue}}
@@ -326,7 +328,7 @@ function animateDiff(before,quiet){
  for(const[i,m]of moves.entries()){if(i>=36)break;const {c,was,from,to,hideEl}=m;if(hideEl)hideEl.style.visibility='hidden';
   const W=c.zone==='hand'&&c.owner==='me'?px('--hw'):Math.max(to.width,40),kind=c.zone==='gy'?(was==='bf'?'fall':was==='hand'?'toss':was==='stack'?'calm':undefined):c.zone==='bf'&&was==='hand'&&c.name&&D(c).k==='land'?'low':undefined;
   const face=c.name&&!(c.zone==='hand'&&c.owner!=='me')?faceHTML(c.name):backHTML;
-  const go=()=>sleep(i*step).then(()=>flyFace(face,W,from,to,{mode:c.zone==='stack'?'lift':c.zone==='bf'&&was==='stack'?'direct':'arc',kind,dim:kind==='fall',id:c.id,more:()=>FLYQ[c.id]!==pr,flip:was===undefined&&c.zone==='hand'})).then(()=>{if(hideEl){hideEl.style.visibility='';if(c.zone==='bf'){const big=D(c).k!=='land';sfx(big?'slam':'land');shock(to,big)}if(c.zone==='stack')sfx('stk')}}),q=FLYQ[c.id],pr=q?q.then(go,go):go();FLYQ[c.id]=pr;pr.then(()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]},()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]})}
+  const go=()=>sleep(i*step).then(()=>flyFace(face,W,from,to,{mode:c.zone==='stack'?'lift':c.zone==='bf'&&was==='stack'?'direct':'arc',kind,dim:kind==='fall',id:c.id,more:()=>FLYQ[c.id]!==pr,flip:(was===undefined&&c.zone==='hand')||(was==='hand'&&c.owner!=='me'&&!!c.name&&!oldMid())})).then(()=>{if(hideEl){hideEl.style.visibility='';if(c.zone==='bf'){const big=D(c).k!=='land';sfx(big?'slam':'land');shock(to,big)}if(c.zone==='stack')sfx('stk')}}),q=c.id?FLYQ[c.id]:null,pr=q?q.then(go,go):go();if(c.id){FLYQ[c.id]=pr;pr.then(()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]},()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]})}}
  if(moves.some(m=>m.c.zone==='hand'))sfx('draw')}
 function lifeFx(){for(const p of ORDER){const v=P[p].life,o=PREVLIFE[p];if(o!=null&&o!==v){const r=ringEl(p);if(!LOOP)pop(r,(v>o?'+':'')+(v-o),v>o);if(v<o){r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');sfx('hit')}}PREVLIFE[p]=v}}
 function turnBanner(t,opp){const b=$('tban');
