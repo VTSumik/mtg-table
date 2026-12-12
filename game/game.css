@@ -1211,3 +1211,8 @@ html.nt:not(.ph) #stkT:has(span){width:auto;padding:0 12px 0 8px;font:700 13px I
 .fly .fsh{position:absolute;inset:8% 6% 2%;background:#000;border-radius:12px;filter:blur(14px);opacity:.3;transform:translateY(8px)}
 .fly.dim .in{filter:brightness(.55)}
 html.nt:not(.ph) #stk .f img{transition:none!important}
+.vdp{position:fixed;z-index:54;border-radius:8px;background:#030108;overflow:hidden;box-shadow:0 0 0 2px #cdb8ff,0 0 30px 7px rgba(125,92,255,.8);pointer-events:none}
+.vdp canvas{position:absolute;inset:0;width:100%;height:100%}
+.vdp::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 38%,rgba(10,2,30,.6) 100%)}
+.vdp::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 7px 0 12px -5px rgba(214,190,255,.85);z-index:2}
+.wsp{position:fixed;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:#efe6ff;box-shadow:0 0 18px 8px rgba(140,100,255,.9);z-index:57;pointer-events:none}
