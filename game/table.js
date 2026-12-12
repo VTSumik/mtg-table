@@ -272,7 +272,9 @@ function shock(r,big){const[x,y]=ctr(r);const g=document.createElement('div');g.
  if(big)$('board').animate([{translate:'0 0'},{translate:'0 2px'},{translate:'0 0'}],{duration:200,easing:'ease-out'})}
 function pop(target,txt,good){const[x,y]=ctr(rect(target));const p=document.createElement('div');p.className='pop'+(good?' g':'');p.textContent=txt;p.style.left=x+'px';p.style.top=y+'px';document.body.append(p);
  p.animate([{opacity:0,translate:'0 0',scale:.5},{opacity:1,translate:'0 -26px',scale:1.2,offset:.25},{opacity:0,translate:'0 -60px',scale:1}],{duration:900,easing:'ease-out'}).onfinish=()=>p.remove()}
-async function flyFace(html,W,fromR,toR,o={}){
+const FLYQ={},FLYH={};
+const fez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,FK={low:{lf:.1,l0:18,l1:60,bp:.04,d:.85},fall:{lf:0,l0:0,l1:0,bp:0,d:.9,tl:1.7,q:0,ef:t=>.5*t*t+.5*fez(t)},toss:{lf:.1,l0:16,l1:60,bp:0,d:.8,tl:1.5,q:.02},calm:{lf:.08,l0:10,l1:50,bp:0,d:1.15,tl:.4,q:0},hop:{lf:.3,l0:40,l1:90,bp:.05,d:.8,q:.02},mill:{lf:.4,l0:70,l1:120,bp:.14,d:1.7,q:.02,fl:1}};
+async function flyFaceOld(html,W,fromR,toR,o={}){
  const flip=!!o.flip,mode=o.mode||'arc',dur=(o.dur||({lift:560,direct:430,arc:600,pop:420}[mode]))*Math.max(.5,Math.min(1,SPEED+.3));
  const H=W*1.4,f=document.createElement('div');f.className='fly';f.style.cssText=`width:${W}px;height:${H}px;--w:${W}px`;
  f.innerHTML=`<div class="in"><div>${html}</div><div class="bk">${backHTML}</div></div>`;
@@ -285,6 +287,18 @@ async function flyFace(html,W,fromR,toR,o={}){
  else if(mode==='direct'){k=[{transform:T(x0,y0,s0),filter:sh(14,16)},{transform:T(x0+(x1-x0)*.55,y0+(y1-y0)*.5,(s0+s1)/2*1.04),filter:sh(16,18),offset:.5},{transform:T(x1,y1,s1),filter:sh(3,2)}];ease='cubic-bezier(.5,0,.25,1)'}
  else{k=[{transform:T(x0,y0,s0)},{transform:T((x0+x1)/2,Math.min(y0,y1)-H*.35,Math.max(s0,s1)*1.12),offset:.5},{transform:T(x1,y1,s1)}]}
  return f.animate(k,{duration:dur,easing:ease}).finished.then(()=>f.remove())}
+async function flyFace(html,W,fromR,toR,o={}){if(oldMid())return flyFaceOld(html,W,fromR,toR,o);
+ const flip=!!o.flip,K=FK[o.kind]||{},H=W*1.4,f=document.createElement('div'),lim=(v,a,b)=>Math.max(a,Math.min(b,v));f.className='fly'+(o.dim?' dim':'');f.style.cssText=`width:${W}px;height:${H}px;--w:${W}px`;
+ f.innerHTML=`<i class="fsh"></i><div class="in"><div>${html}</div><div class="bk">${backHTML}</div></div>`;
+ const im=imgOK?[...f.querySelectorAll('img')]:[];if(im.length){f.style.visibility='hidden';document.body.append(f);await Promise.race([Promise.all(im.map(i=>i.decode().then(()=>i.classList.add('ok')).catch(()=>{}))),sleep(160)]);f.style.visibility=''}else document.body.append(f);
+ if(o.id&&FLYH[o.id]){FLYH[o.id].remove();delete FLYH[o.id]}
+ const[x0,y0]=ctr(fromR),[x1,y1]=ctr(toR),s0=fromR.width/W,s1=toR.width/W,dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy),lift=lim(d*(K.lf??.24),K.l0??36,K.l1??170),cx=x0+dx*.5,cy=Math.min(y0,y1)-lift+Math.abs(dy)*.12,tilt=lim(dx/55,-7,7)*(K.tl??1),bp=K.bp??.07,q=K.q??.03,ef=K.ef||fez,sp=Math.max(.5,Math.min(1,SPEED+.3)),dur=(o.dur||lim(300+d*.34,380,640)*(K.d??1))*sp,T=(x,y,sc,r=0)=>`translate(${(x-W/2).toFixed(2)}px,${(y-H/2).toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${sc.toFixed(4)})`,k=[],n=40;
+ for(let i=0;i<=n;i++){const e=ef(i/n),u=1-e,b=Math.sin(Math.PI*e);k.push({transform:T(u*u*x0+2*u*e*cx+e*e*x1,u*u*y0+2*u*e*cy+e*e*y1,(s0+(s1-s0)*e)*(1+bp*b+q*e),tilt*b)})}
+ const inn=f.querySelector('.in');if(flip)inn.animate(K.fl?[{transform:'rotateY(180deg)'},{transform:'rotateY(180deg)',offset:.08},{transform:'rotateY(0)',offset:.62},{transform:'rotateY(0)'}]:[{transform:'rotateY(180deg)'},{transform:'rotateY(0)',offset:.6},{transform:'rotateY(0)'}],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+ if(lift>30)f.firstChild.animate([{opacity:.3,transform:'translateY(8px)'},{opacity:.55,transform:'translateY(26px) scale(1.06)',offset:.5},{opacity:.3,transform:'translateY(8px)'}],{duration:dur,easing:'ease-in-out'});
+ await f.animate(k,{duration:dur,easing:'linear',fill:'forwards'}).finished;
+ if(q)await f.animate([{transform:T(x1,y1,s1*(1+q))},{transform:T(x1,y1,s1)}],{duration:170*sp,easing:'cubic-bezier(.3,.6,.3,1)',fill:'forwards'}).finished;
+ if(o.id&&o.more&&o.more()){FLYH[o.id]=f;setTimeout(()=>{if(FLYH[o.id]===f){f.remove();delete FLYH[o.id]}},700)}else f.remove()}
 function pileEl(o,z){const col=o==='me'?$('mL'):$('oR');return col.querySelector(`[data-z="${z}"]`)}
 function captureRects(){const R={};for(const c of S.cards){const f=faceOf(c);if(f)R[c.oid]=rect(f)}for(const id in SKE){const e=SKE[id];if(e.isConnected)R['s'+e.dataset.oid]=unrot(e)}return R}
 function animateDiff(before,quiet){
@@ -306,12 +320,13 @@ function animateDiff(before,quiet){
  for(const [oid,was] of PREV){if(was==='lib'||S.cards.some(c=>c.oid===oid))continue;const r=before[oid];if(!r)continue;const p=pileEl(KEY(obj(oid)?.owner??0),'lib');if(p)moves.push({c:{name:null,owner:'me'},was,from:r,to:rect(p),hideEl:null})}
  PREV=new Map(S.cards.map(c=>[c.oid,c.zone]));
  if(mills.length){const by=new Map();for(const m of mills)by.set(m.lp,(by.get(m.lp)||0)+1);for(const[lp,n]of by){try{pop(lp,'−'+n,false)}catch{}}
-  mills.slice(0,14).forEach((m,i)=>setTimeout(()=>{flyFace(m.c.name?faceHTML(m.c.name):backHTML,Math.max(m.to.width,40),m.from,m.to,{mode:'arc',flip:true});sfx('draw')},i*85))}
- if(moves.length>10)return;
- for(const m of moves){const {c,was,from,to,hideEl}=m;if(hideEl)hideEl.style.visibility='hidden';
-  const W=c.zone==='hand'&&c.owner==='me'?px('--hw'):Math.max(to.width,40),mode=c.zone==='stack'?'lift':c.zone==='bf'&&was==='stack'?'direct':'arc';
+  const slow=mills.length<=15&&!oldMid(),om=oldMid();mills.slice(0,om?14:slow?15:24).forEach((m,i)=>setTimeout(()=>{flyFace(m.c.name?faceHTML(m.c.name):backHTML,Math.max(m.to.width,40),m.from,m.to,{mode:'arc',kind:slow?'mill':'hop',flip:true});sfx('draw')},i*(om?85:slow?260:45)))}
+ if(moves.length>10&&oldMid())return;
+ const step=moves.length>10?Math.min(48,900/moves.length):0;
+ for(const[i,m]of moves.entries()){if(i>=36)break;const {c,was,from,to,hideEl}=m;if(hideEl)hideEl.style.visibility='hidden';
+  const W=c.zone==='hand'&&c.owner==='me'?px('--hw'):Math.max(to.width,40),kind=c.zone==='gy'?(was==='bf'?'fall':was==='hand'?'toss':was==='stack'?'calm':undefined):c.zone==='bf'&&was==='hand'&&c.name&&D(c).k==='land'?'low':undefined;
   const face=c.name&&!(c.zone==='hand'&&c.owner!=='me')?faceHTML(c.name):backHTML;
-  flyFace(face,W,from,to,{mode,flip:was===undefined&&c.zone==='hand'}).then(()=>{if(hideEl){hideEl.style.visibility='';if(c.zone==='bf'){const big=D(c).k!=='land';sfx(big?'slam':'land');shock(to,big)}if(c.zone==='stack')sfx('stk')}})}
+  const go=()=>sleep(i*step).then(()=>flyFace(face,W,from,to,{mode:c.zone==='stack'?'lift':c.zone==='bf'&&was==='stack'?'direct':'arc',kind,dim:kind==='fall',id:c.id,more:()=>FLYQ[c.id]!==pr,flip:was===undefined&&c.zone==='hand'})).then(()=>{if(hideEl){hideEl.style.visibility='';if(c.zone==='bf'){const big=D(c).k!=='land';sfx(big?'slam':'land');shock(to,big)}if(c.zone==='stack')sfx('stk')}}),q=FLYQ[c.id],pr=q?q.then(go,go):go();FLYQ[c.id]=pr;pr.then(()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]},()=>{if(FLYQ[c.id]===pr)delete FLYQ[c.id]})}
  if(moves.some(m=>m.c.zone==='hand'))sfx('draw')}
 function lifeFx(){for(const p of ORDER){const v=P[p].life,o=PREVLIFE[p];if(o!=null&&o!==v){const r=ringEl(p);if(!LOOP)pop(r,(v>o?'+':'')+(v-o),v>o);if(v<o){r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');sfx('hit')}}PREVLIFE[p]=v}}
 function turnBanner(t,opp){const b=$('tban');

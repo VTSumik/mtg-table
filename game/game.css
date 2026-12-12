@@ -1207,3 +1207,6 @@ html.nt:not(.ph) #stkT:has(span){width:auto;padding:0 12px 0 8px;font:700 13px I
 .vc.eop .vcap{border-color:rgba(255,120,60,.6)}
 #viewRow .vc:is(.eme,.eop):not(:first-child){margin-left:16px!important}
 #viewRow .vc:is(.eme,.eop){box-shadow:none!important}
+.fly .f img{transition:none!important}
+.fly .fsh{position:absolute;inset:8% 6% 2%;background:#000;border-radius:12px;filter:blur(14px);opacity:.3;transform:translateY(8px)}
+.fly.dim .in{filter:brightness(.55)}
