@@ -1115,6 +1115,7 @@ function drawCards(n){
 }
 
 function moveCardToZone(cid,dest,laneHint){
+  if(!['bf','hand','gy','exile','top','bot','cmd'].includes(dest))return;
 
   let card=null,fromZone=null;
   const hi=ST.hand.findIndex(c=>c.cid===cid);
@@ -1123,6 +1124,7 @@ function moveCardToZone(cid,dest,laneHint){
   if(!card){const gi=ST.gy.findIndex(c=>c.cid===cid);if(gi>=0){card=ST.gy.splice(gi,1)[0];fromZone='gy'}}
   if(!card){const ei=ST.exile.findIndex(c=>c.cid===cid);if(ei>=0){card=ST.exile.splice(ei,1)[0];fromZone='exile'}}
   if(!card){const ci=ST.cmd.findIndex(c=>c.cid===cid);if(ci>=0){card=ST.cmd[ci];fromZone='cmd'}}
+  if(!card){const li=ST.lib.findIndex(c=>c.cid===cid);if(li>=0){card=ST.lib.splice(li,1)[0];fromZone='lib'}}
   if(!card)return;
   card.att=null;
   if(fromZone==='bf'&&dest!=='bf')releaseAttached(card.cid);
