@@ -16,7 +16,7 @@ function openBulk(start){if(!deck||UI.pub)return;const O=$('prints');let showP=t
  const txt={};BULK_TABS.forEach(([k])=>txt[k]=bulkDeckText(k,showP));
  const count=k=>bulkItems(txt[k],k).reduce((n,i)=>n+(+i.qty||0),0);
  const dirty=()=>BULK_TABS.some(([k])=>txt[k]!==bulkDeckText(k,showP));
- O.innerHTML=`<div class="pbox bulk" role="dialog" aria-label="Bulk edit"><div class="phd"><h2>Bulk edit <span>for ${esc(deck.name||'this deck')}</span></h2><button class="btn sm ghost" data-bkx aria-label="Close">✕</button></div>
+ O.innerHTML=`<div class="pbox bulk" role="dialog" aria-label="Bulk edit"><div class="phd"><h2>Bulk edit<i class="hsep" aria-hidden="true">›</i><span>${esc(deck.name||'Untitled deck')}</span></h2><button class="btn sm ghost" data-bkx aria-label="Close">✕</button></div>
   <div class="bktabs" role="tablist">${BULK_TABS.map(([k,n])=>`<button type="button" role="tab" data-bkt="${k}"><span>${n}</span><b></b></button>`).join('')}<label class="bkopt"><input type="checkbox" id="bkP" checked> Show printings</label></div>
   <textarea id="bkTx" class="bktx" spellcheck="false" autocomplete="off" aria-label="Card list"></textarea>
   <div class="bkerr" id="bkErr" hidden></div>

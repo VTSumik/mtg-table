@@ -196,8 +196,9 @@ async function useDefaults(){const P=window.TTPrints;if(!P||!deck)return;const e
 async function openDefaults(){const P=window.TTPrints,O=$('prints');if(!P||!O)return;let L=P.list();
  const head=()=>`${L.length} card${L.length===1?'':'s'}`;
  O.innerHTML=`<div class="pbox" role="dialog" aria-label="Default printings"><div class="phd"><h2>Default printings <span id="dfN">${head()}</span></h2><button class="btn sm ghost" data-px aria-label="Close">✕</button></div>
+  <div class="hfil"><label class="dfrule">Cards with no default <select class="sel" id="dfRule">${Object.entries(P.rules).map(([k,v])=>`<option value="${k}"${P.rule()===k?' selected':''}>${v}</option>`).join('')}</select></label></div>
   <div class="plist" id="dfL"><p class="sub" style="padding:20px">${L.length?'Loading…':'No defaults yet. Open a card\'s menu and choose Set as default printing, or use the star in Switch printing.'}</p></div>
-  <div class="pft"><label class="dfrule">Cards with no default <select class="sel" id="dfRule">${Object.entries(P.rules).map(([k,v])=>`<option value="${k}"${P.rule()===k?' selected':''}>${v}</option>`).join('')}</select></label><span style="flex:1"></span>${deck&&!UI.pub?'<button class="btn sm go" data-dfuse>Use them in this deck</button>':''}</div></div>`;
+  ${deck&&!UI.pub?'<div class="pft"><span style="flex:1"></span><button class="btn sm go" data-dfuse>Use them in this deck</button></div>':''}</div>`;
  O.classList.add('show');if(typeof upgradeSelects==='function')upgradeSelects(O);
  O.onclick=e=>{const t=e.target;if(t===O||t.closest('[data-px]')){O.classList.remove('show');return}
   if(t.closest('[data-dfuse]')){O.classList.remove('show');useDefaults();return}
