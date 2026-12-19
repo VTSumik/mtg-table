@@ -23,6 +23,7 @@
 <script src="/shared/deck-store.js?v=3"></script>
 <script src="/account/tt-sync.js"></script>
 <script src="/shared/prints.js?v=1"></script>
+<script src="/shared/pairs.js?v=1"></script>
 <script src="/shared/cards-db.js?v=2"></script>
 <script src="/shared/noctem-list.js?v=6"></script>
 <link rel="stylesheet" href="/shared/tt-header.css">
@@ -1897,14 +1898,17 @@ function openAddToDeckModal(sc){
       target=all.find(x=>x.id===sel)||all[0];
     }
     target.cards=target.cards||[];
-    const ex=target.cards.find(e=>e.section===sec&&e.card&&e.card.name===sc.name);
-    if(ex)ex.qty=(+ex.qty||1)+qty;
-    else{const card={...sc};delete card._foil;target.cards.push(sc._foil?{qty,asked:sc.name,section:sec,card,foil:true}:{qty,asked:sc.name,section:sec,card})}
+    let lead='';
+    if(sec==='cmdr'&&window.setCommander){const was=target.cards.find(e=>e.section==='cmdr'&&e.card&&e.card.name===sc.name);if(was){O.classList.remove('show');toast(sc.name.split(' // ')[0]+' is already the commander of '+target.name);return}
+      const card={...sc};delete card._foil;const ent=target.cards.find(e=>e.section!=='cmdr'&&e.card&&e.card.name===sc.name&&(+e.qty||1)===1)||null;const ne=ent||(sc._foil?{qty:1,asked:sc.name,section:'main',card,foil:true}:{qty:1,asked:sc.name,section:'main',card});if(!ent)target.cards.push(ne);lead=setCommander(target.cards,ne).text}
+    if(!lead){const ex=target.cards.find(e=>e.section===sec&&e.card&&e.card.name===sc.name);
+      if(ex)ex.qty=(+ex.qty||1)+qty;
+      else{const card={...sc};delete card._foil;target.cards.push(sc._foil?{qty,asked:sc.name,section:sec,card,foil:true}:{qty,asked:sc.name,section:sec,card})}}
     if(sec==='cmdr'&&!target.art&&sc.art)target.art=sc.art;
     target.at=Date.now();
     saveLocalDecks(all);
     O.classList.remove('show');
-    toast(`Added ${qty}x ${sc.name} to ${target.name}`);
+    toast(lead||`Added ${qty}x ${sc.name} to ${target.name}`);
   };
 }
 $('addDeckModal').addEventListener('click',e=>{if(e.target===$('addDeckModal')||e.target.closest('[data-adx]'))$('addDeckModal').classList.remove('show')});
