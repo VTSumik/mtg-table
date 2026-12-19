@@ -157,7 +157,8 @@ addEventListener('resize',fitSide);
 let SLOCK=false;
 const navH=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tt-nav-h'))||92;
 function snapY(){const t=document.querySelector('.tools');return t?Math.max(0,Math.round(scrollY+t.getBoundingClientRect().top-navH()-4)):scrollY}
-function lockSearch(){const b=$('body'),on=!!(UI.sres&&deck&&UI.tab==='deck'&&b&&b.classList.contains('split')&&!b.classList.contains('gone')&&innerWidth>700);
+function searchLive(){const b=$('body');return !!(UI.sres&&deck&&UI.tab==='deck'&&b&&b.isConnected&&b.classList.contains('split')&&!b.classList.contains('gone')&&innerWidth>700)}
+function lockSearch(){const on=searchLive();
  document.documentElement.classList.toggle('slock',on);
  if(!on){SLOCK=false;backBtn();return}
  if(!SLOCK){SLOCK=true;scrollTo(0,snapY())}
@@ -169,7 +170,9 @@ function backBtn(){let B=$('sback');const on=document.documentElement.classList.
  if(!B){if(!on)return;B=document.createElement('button');B.id='sback';B.type='button';B.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';B.onclick=()=>scrollTo({top:snapY(),behavior:'smooth'});document.body.appendChild(B)}
  const d=on?snapY()-scrollY:0,show=on&&Math.abs(d)>48;
  B.classList.toggle('show',show);B.classList.toggle('down',d>0);B.setAttribute('aria-label',d>0?'Back down to your search':'Back up to your search');B.title=B.getAttribute('aria-label');B.tabIndex=show?0:-1}
-addEventListener('scroll',()=>{if(SLOCK)requestAnimationFrame(backBtn)},{passive:true});
+const slockOn=()=>SLOCK||document.documentElement.classList.contains('slock');
+addEventListener('scroll',()=>{if(slockOn())requestAnimationFrame(()=>{if(!searchLive())lockSearch();else backBtn()})},{passive:true});
+addEventListener('hashchange',()=>setTimeout(()=>{if(slockOn()&&!searchLive())lockSearch()},0));
 addEventListener('resize',()=>{if(UI.sres)lockSearch()});
 const KEYS=[['/','Search for a card'],['Alt+1','Add one copy'],['Alt+2','Remove one copy'],['Alt+3','Move to sideboard'],['Alt+4','Move to Considering'],['Alt+5','Move to main deck'],['Del','Remove the card'],['D','Card details & rulings'],['P','Switch printing'],['F','Flip a double-faced card'],['C','Copy the card name'],['V','Cycle the view'],['ArrowLeft ArrowRight','Previous / next card in details'],['Esc','Close panels and menus'],['?','Show these shortcuts']];
 function kcaps(k){const A={ArrowLeft:'<svg class="arw al" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',ArrowRight:'<svg class="arw ar" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'};return k.split(/\+(?=.)/).map(x=>`<kbd>${A[x]||esc(x)}</kbd>`).join('<i>+</i>')}
