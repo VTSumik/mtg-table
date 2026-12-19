@@ -165,7 +165,7 @@ function lockSearch(){const on=searchLive();
  fitSplit();backBtn()}
 function fitSplit(){const r=$('sres'),bar=document.querySelector('.dls .bar'),t=document.querySelector('.tools');if(!r||!bar||!t||!document.documentElement.classList.contains('slock'))return;
  const off=t.getBoundingClientRect().top-navH()-4;
- const h=r.getBoundingClientRect().height+innerHeight-bar.getBoundingClientRect().bottom+off-6;document.documentElement.style.setProperty('--sph',Math.max(260,Math.round(h))+'px')}
+ const box=bar.closest('.dls')||bar.parentElement,cs=getComputedStyle(box),end=box.getBoundingClientRect().bottom-(parseFloat(cs.paddingBottom)||0)-(parseFloat(cs.borderBottomWidth)||0),h=r.getBoundingClientRect().height+innerHeight-end+off-6;document.documentElement.style.setProperty('--sph',Math.max(260,Math.round(h))+'px')}
 function backBtn(){let B=$('sback');const on=document.documentElement.classList.contains('slock');
  if(!B){if(!on)return;B=document.createElement('button');B.id='sback';B.type='button';B.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';B.onclick=()=>scrollTo({top:snapY(),behavior:'smooth'});document.body.appendChild(B)}
  const d=on?snapY()-scrollY:0,show=on&&Math.abs(d)>48;
