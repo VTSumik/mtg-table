@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Art warm-up · Noctem Tabletop</title>
+<meta name="theme-color" content="#020203">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
+ --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;--green:#6ee7b7;
+ --ui:Inter,system-ui,sans-serif;--disp:Montserrat,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:#020203;color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:#7000ff;color:#fff}
+a{color:var(--lilac);text-decoration:none}a:hover{color:#fff}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid #d1bcff;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:15%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+main,.foot{position:relative;z-index:1}
+
+.wrap{width:100%;max-width:980px;margin:0 auto;padding:0 24px}
+.hero{padding:40px 0 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:#a855f7}
+.eyebrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.h-display{margin:12px 0 10px;font:900 clamp(34px,5vw,56px)/1.02 var(--disp);letter-spacing:-.035em;color:var(--ink)}
+.lead{font-size:16px;line-height:1.65;color:var(--dim);max-width:58ch}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:700 14px/1 var(--ui);white-space:nowrap;transition:transform .2s,filter .2s,border-color .2s,color .2s,box-shadow .2s;background:none}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn-main{background:linear-gradient(180deg,#8a2bff,#7000ff);color:#fff;box-shadow:0 12px 30px -12px rgba(112,0,255,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-main:hover{filter:brightness(1.1);color:#fff}
+.btn-line{border:1px solid rgba(45,45,68,.95);color:var(--sub);background:rgba(8,8,14,.5);font-weight:600}
+.btn-line:hover{border-color:#d1bcff;color:#d1bcff}
+
+.card{border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:26px;display:flex;flex-direction:column;gap:16px;margin-bottom:18px}
+.card h2{font:800 22px/1.15 var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.sub{margin:-8px 0 0;color:var(--dim);font-size:14px;max-width:70ch}
+
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.qcard{position:relative;display:flex;flex-direction:column;gap:7px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:20px;color:var(--ink);text-align:left;transition:transform .2s,border-color .2s,box-shadow .2s,background .2s,opacity .2s}
+.qcard:hover{transform:translateY(-3px);border-color:rgba(209,188,255,.42);box-shadow:0 18px 40px -20px rgba(112,0,255,.45)}
+.qcard[aria-pressed=true]{border-color:rgba(168,85,247,.75);background:linear-gradient(180deg,rgba(112,0,255,.2),rgba(2,2,3,.45));box-shadow:0 18px 44px -22px rgba(112,0,255,.7)}
+.qcard[aria-disabled=true]{cursor:default}.qcard[aria-disabled=true]:hover{transform:none}
+.qcard b{font:800 17px/1.2 var(--disp);color:var(--ink)}
+.qcard p{font-size:13.5px;color:var(--dim);line-height:1.5}
+.qcard .n{font:600 12px/1 var(--mono);color:var(--lilac);margin-top:2px}
+.qcard .tick{position:absolute;top:18px;right:18px;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(209,188,255,.35);display:grid;place-items:center;transition:background .2s,border-color .2s}
+.qcard .tick svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s}
+.qcard[aria-pressed=true] .tick{background:#7000ff;border-color:#a855f7}.qcard[aria-pressed=true] .tick svg{opacity:1}
+.exico{width:40px;height:40px;border-radius:12px;background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.25);display:grid;place-items:center;color:var(--lilac);margin-bottom:4px}
+.exico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.bar{height:10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(45,45,68,.7);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7000ff,#a855f7 70%,#d1bcff);box-shadow:0 0 18px rgba(168,85,247,.6);transition:width .3s}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:16px;background:rgba(8,8,14,.45);padding:14px 16px}
+.tile b{display:block;font:900 26px/1.1 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.tile span{font-size:12.5px;color:var(--dim)}
+.tile.ok b{color:var(--green)}.tile.bad b{color:var(--rose)}
+.now{font-size:14px;color:var(--sub);min-height:22px;overflow-wrap:anywhere}
+.log{margin:0;padding:0;list-style:none;max-height:150px;overflow:auto;font-size:13px;color:var(--rose)}
+.log:empty{display:none}
+.log li.good{color:var(--green)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+
+.foot{margin-top:64px;border-top:1px solid rgba(45,45,68,.7);padding:32px 0 40px}
+.foot-in{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot b{font:900 18px/1 var(--disp);letter-spacing:-.04em;color:var(--ink)}
+.foot p{margin-top:6px;font-size:13px;color:#958da3}
+.foot nav{display:flex;gap:22px;font-size:14px}
+.foot nav a{color:var(--sub)}.foot nav a:hover{color:var(--lilac)}
+
+@media(max-width:767px){.wrap{padding:0 18px}.hero{padding:24px 0 22px}.card{padding:20px}}
+@media(max-width:620px){.pick{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.h-display{font-size:34px}.acts .btn{flex:1}.foot{margin-top:40px}}
+</style>
+</head>
+<body>
+<script src="/shared/tt-header.js" data-active=""></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+
+<main>
+ <div class="wrap">
+  <section class="hero">
+   <span class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg>Studio tools</span>
+   <h1 class="h-display">Art warm-up</h1>
+   <p class="lead">Saves card pictures into the Noctem art server ahead of time, so games keep their art even when Scryfall is down. Stop whenever you like: anything already saved is skipped next time.</p>
+  </section>
+
+  <section class="card" id="lock" aria-labelledby="hLock">
+   <span class="exico"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+   <h2 id="hLock">Studio only</h2>
+   <p class="sub" id="lockMsg">Checking your account…</p>
+   <div class="acts" id="lockActs" hidden><button class="btn btn-main" id="signin" type="button">Sign in</button><a class="btn btn-line" href="/">Back to the table</a></div>
+  </section>
+
+  <div id="tool" hidden>
+  <section class="card" aria-labelledby="hWhich">
+   <h2 id="hWhich">Which cards</h2>
+   <p class="sub">Pick the card lists to save. Cards in more than one list are only saved once.</p>
+   <div class="pick">
+    <button class="qcard" type="button" data-src="sAi" aria-pressed="true">
+     <span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+     <span class="exico"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg></span>
+     <b>AI opponent decks</b><p>Recent tournament lists the bots play.</p><span class="n" data-count="sAi">counting…</span>
+    </button>
+    <button class="qcard" type="button" data-src="sCedh" aria-pressed="true">
+     <span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+     <span class="exico"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span>
+     <b>cEDH lists</b><p>Every card in the Explore cEDH lists.</p><span class="n" data-count="sCedh">counting…</span>
+    </button>
+    <button class="qcard" type="button" data-src="sAnch" aria-pressed="false">
+     <span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+     <span class="exico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg></span>
+     <b>Precons and average decks</b><p>The biggest list. Best saved in a run of its own.</p><span class="n" data-count="sAnch">counting…</span>
+    </button>
+   </div>
+  </section>
+
+  <section class="card" aria-labelledby="hSize">
+   <h2 id="hSize">Sizes</h2>
+   <div class="pick">
+    <button class="qcard" type="button" aria-pressed="true" aria-disabled="true">
+     <span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+     <b>Board size</b><p>What every card on the table uses. Always saved.</p>
+    </button>
+    <button class="qcard" type="button" id="zBig" aria-pressed="true">
+     <span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+     <b>Big size</b><p>The sharper picture for 3D and the inspect view.</p>
+    </button>
+   </div>
+  </section>
+
+  <section class="card" aria-labelledby="hProg">
+   <h2 id="hProg">Progress</h2>
+   <div class="bar" role="progressbar" aria-label="Pictures saved" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barw"><i id="bar"></i></div>
+   <div class="tiles">
+    <div class="tile"><b id="nTotal">0</b><span>pictures to do</span></div>
+    <div class="tile ok"><b id="nDone">0</b><span>saved or already there</span></div>
+    <div class="tile bad"><b id="nBad">0</b><span>couldn't get</span></div>
+    <div class="tile"><b id="nEta">Idle</b><span>time left</span></div>
+   </div>
+   <p class="now" id="now" aria-live="polite">Ready when you are.</p>
+   <ul class="log" id="log"></ul>
+   <div class="acts">
+    <button class="btn btn-main" id="start" type="button"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg><span>Start</span></button>
+    <button class="btn btn-line" id="pause" type="button" disabled><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>Pause</button>
+    <button class="btn btn-line" id="forget" type="button">Start over</button>
+   </div>
+  </section>
+  </div>
+ </div>
+</main>
+
+<footer class="foot"><div class="wrap foot-in">
+ <div><b>NOCTEM</b><p>© 2026 Noctem Studios. Built in the Dark.</p></div>
+ <nav aria-label="Footer"><a href="/help">Help</a><a href="/community">Community</a></nav>
+</div></footer>
+
+<script>
+const ART='https://noctem-art.noctem.workers.dev';
+const $=id=>document.getElementById(id);
+const on=el=>el.getAttribute('aria-pressed')==='true';
+const DONE_KEY='tt-warm-done',MAP_KEY='tt-artmap';
+let done=new Set(),running=false,stopAsked=false;
+try{done=new Set(JSON.parse(localStorage.getItem(DONE_KEY)||'[]'))}catch{}
+const save=()=>{try{localStorage.setItem(DONE_KEY,JSON.stringify([...done]))}catch{}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=n=>n.toLocaleString();
+
+document.querySelectorAll('.qcard:not([aria-disabled=true])').forEach(b=>b.addEventListener('click',()=>{if(running)return;b.setAttribute('aria-pressed',on(b)?'false':'true')}));
+
+async function json(p){const r=await fetch(p,{cache:'no-cache'});if(!r.ok)throw new Error(p+' '+r.status);return r.json()}
+const SRC={sAi:async()=>(await json('/data/ai-decks.json')).cards,sCedh:async()=>json('/data/cedh/cards.json'),sAnch:async()=>(await json('/data/anchors.json')).cards};
+const picked=()=>[...document.querySelectorAll('[data-src]')].filter(on).map(b=>b.dataset.src);
+
+async function names(){const all=new Set();$('now').textContent='Reading card lists…';for(const id of picked())for(const n of await SRC[id]())if(n)all.add(n);return[...all]}
+
+async function resolve(list){let map={};try{map=JSON.parse(localStorage.getItem(MAP_KEY)||'{}')}catch{}
+ const need=list.filter(n=>!map[n]),out={},faces={};
+ for(let i=0;i<need.length&&!stopAsked;i+=75){const part=need.slice(i,i+75);$('now').textContent=`Looking up card pictures on Scryfall… ${fmt(Math.min(i+75,need.length))} of ${fmt(need.length)}`;
+  try{const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({identifiers:part.map(n=>({name:n.split(' // ')[0]}))})});
+   if(r.status===429){await sleep(2000);i-=75;continue}
+   if(r.ok){const j=await r.json(),fr=n=>n.split(' // ')[0].toLowerCase();for(const c of j.data||[]){const f0=c.card_faces&&c.card_faces[0],u=c.image_uris||(f0&&f0.image_uris);if(!u)continue;const k=part.find(n=>fr(n)===fr(c.name))||c.name;map[k]=[u.normal,u.large||u.normal];const f1=c.card_faces&&c.card_faces[1];if(f1&&f1.image_uris&&!c.image_uris)faces[k]=[f1.image_uris.normal,f1.image_uris.large||f1.image_uris.normal]}}}catch{}
+  await sleep(120)}
+ try{localStorage.setItem(MAP_KEY,JSON.stringify(map))}catch{}
+ for(const n of list)if(map[n])out[n]=map[n];return{out,faces}}
+
+const PIC=/^https:\/\/cards\.scryfall\.io\/(normal|large)\/(front|back)\/[0-9a-f]\/[0-9a-f]\/([0-9a-f-]{36})\.jpg/;
+function jobsFor(n,urls,back,big){const j=[];const add=(u,withName)=>{const m=PIC.exec(u||'');if(m)j.push(`${ART}/p/${m[1]}/${m[2]}/${m[3]}.jpg`+(withName?'?n='+encodeURIComponent(n):''))};
+ add(urls[0],1);if(big)add(urls[1],1);if(back){add(back[0],0);if(big)add(back[1],0)}return j}
+
+async function handOver(u){const m=/\/p\/(normal|large)\/(front|back)\/([0-9a-f-]{36})\.jpg/.exec(u);if(!m)return false;let tok='';try{tok=(JSON.parse(localStorage.getItem('tt.session')||'null')||{}).token||''}catch{}if(!tok)return false;
+ try{const s=await fetch(`https://cards.scryfall.io/${m[1]}/${m[2]}/${m[3][0]}/${m[3][1]}/${m[3]}.jpg`,{mode:'cors'});if(!s.ok)return false;const b=await s.blob();
+  const r=await fetch(`${ART}/p/${m[1]}/${m[2]}/${m[3]}.jpg`,{method:'PUT',headers:{Authorization:'Bearer '+tok,'Content-Type':'image/jpeg'},body:b});return r.status===201}catch{return false}}
+
+function stats(total,ok,bad,t0,doneAtStart){$('nTotal').textContent=fmt(total);$('nDone').textContent=fmt(ok);$('nBad').textContent=fmt(bad);const pct=total?100*(ok+bad)/total:0;$('bar').style.width=pct+'%';$('barw').setAttribute('aria-valuenow',Math.round(pct));
+ const did=ok+bad-doneAtStart,sec=(performance.now()-t0)/1000,rate=did/Math.max(sec,1),left=total-ok-bad;$('nEta').textContent=total&&!left?'Done':did>20&&rate>0?(left/rate>3600?Math.round(left/rate/360)/10+' h':Math.ceil(left/rate/60)+' min'):'Working it out'}
+
+function busy(b){running=b;$('start').disabled=b;$('pause').disabled=!b;$('forget').disabled=b;document.querySelectorAll('.qcard').forEach(q=>q.style.opacity=b?.6:'')}
+
+async function run(){if(running||$('tool').hidden)return;if(!picked().length){$('now').textContent='Pick at least one card list first.';return}busy(true);stopAsked=false;$('log').innerHTML='';
+ try{const list=await names();const {out,faces}=await resolve(list);if(stopAsked)return;
+  const missing=list.filter(n=>!out[n]);
+  const jobs=[];for(const n of list)if(out[n])for(const u of jobsFor(n,out[n],faces[n],on($('zBig'))))jobs.push([n,u]);
+  const total=jobs.length;let ok=jobs.filter(([,u])=>done.has(u.split('?')[0])).length,bad=0;const start=ok,t0=performance.now();stats(total,ok,bad,t0,start);
+  if(missing.length){const li=document.createElement('li');li.textContent=`${fmt(missing.length)} names Scryfall didn't recognise were skipped. These are often renamed or digital-only cards.`;$('log').append(li)}
+  const queue=jobs.filter(([,u])=>!done.has(u.split('?')[0]));let k=0,saveAt=0,via=0;
+  async function worker(){while(k<queue.length&&!stopAsked){const[n,u]=queue[k++];$('now').textContent='Saving '+n;
+    let good=false;for(let a=0;a<3&&!good;a++){try{const r=await fetch(u,{mode:'cors'});good=r.ok;if(!good&&r.status===403)break;if(!good)await sleep(800*(a+1))}catch{await sleep(800*(a+1))}}
+    if(!good&&await handOver(u)){good=true;via++}
+    if(good){ok++;done.add(u.split('?')[0]);if(ok-saveAt>=50){saveAt=ok;save()}}else{bad++;if(bad<=200){const li=document.createElement('li');li.textContent='Couldn\u2019t get '+n;$('log').append(li)}}
+    stats(total,ok,bad,t0,start)}}
+  await Promise.all([worker(),worker(),worker(),worker()]);save();
+  if(via){const li=document.createElement('li');li.className='good';li.textContent=`${fmt(via)} picture${via>1?'s':''} the art server couldn\u2019t fetch ${via>1?'were':'was'} saved through your browser instead.`;$('log').prepend(li)}
+  $('now').textContent=stopAsked?'Paused. Press Start to carry on where it left off.':bad?`Finished. ${fmt(bad)} pictures couldn\u2019t be fetched. Start again later to retry just those.`:'Finished. Every picture is saved on the art server.'}
+ catch(e){$('now').textContent='Something went wrong: '+e.message}
+ finally{busy(false)}}
+
+function gate(u){const ok=!!(u&&u.studio);$('tool').hidden=!ok;$('lock').hidden=ok;if(ok)return;$('lockActs').hidden=false;$('signin').hidden=!!u;$('lockMsg').textContent=u?'This page is for the studio. Your account can play and build decks as normal, but studio tools stay with the studio.':'Sign in with the studio account to use this tool.'}
+function check(){const A=window.TTAccount;if(!A){gate(null);return}A.ready.then(u=>{if(!u){gate(null);return}if(u.studio!==undefined){gate(u);return}A.api('GET','/me').then(j=>gate({studio:!!(j&&j.studio)})).catch(()=>gate(u))}).catch(()=>gate(null))}
+document.addEventListener('tt-account',e=>{const A=window.TTAccount,u=e.detail;if(!u){gate(null);return}if(A&&A.api)A.api('GET','/me').then(j=>gate({studio:!!(j&&j.studio)})).catch(()=>gate(u));else gate(u)});
+$('signin').onclick=()=>{try{window.TTAccount.signIn()}catch{}};
+check();
+$('start').onclick=run;
+$('pause').onclick=()=>{stopAsked=true;$('pause').disabled=true;$('now').textContent='Pausing after the current pictures…'};
+$('forget').onclick=()=>{if(!confirm('Forget which pictures this browser already sent? The art server keeps everything it saved. This only makes the page check them again.'))return;done=new Set();save();stats(0,0,0,performance.now(),0);$('nEta').textContent='Idle';$('now').textContent='Cleared. Start runs through everything again.';$('log').innerHTML=''};
+(async()=>{for(const id in SRC){const el=document.querySelector(`[data-count="${id}"]`);try{const l=await SRC[id]();el.textContent=fmt(new Set(l).size)+' cards'}catch{el.textContent='list unavailable'}}})();
+</script>
+</body>
+</html>

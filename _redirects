@@ -1,0 +1,5 @@
+/friends /online 301
+/friends.html /online 301
+/page/ / 301
+/page/* /:splat 301
+/u/:handle /profile 200

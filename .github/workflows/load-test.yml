@@ -1,0 +1,89 @@
+name: Load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Games running at each step, comma separated"
+        default: "5,10,20,40"
+      hold:
+        description: "Seconds to hold each step"
+        default: "600"
+      size:
+        description: "Test server size"
+        type: choice
+        default: standard-3
+        options:
+          - standard-3
+          - standard-2
+          - standard-4
+          - standard-1
+      pace:
+        description: "Bot thinking time between moves in milliseconds, min,max"
+        default: "1500,3500"
+      turns:
+        description: "Bots concede and start a new game after this turn"
+        default: "10"
+      heavy:
+        description: "Percent of games that use the heavy decks (0 to 100)"
+        default: "0"
+      seats:
+        description: "Players in each game"
+        type: choice
+        default: "2"
+        options:
+          - "2"
+          - "3"
+          - "4"
+      spread:
+        description: "Spread test: connections each server takes before the next is used (0 = one server, as before)"
+        default: "0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the bot's one dependency
+        working-directory: tools/loadtest
+        run: npm install --no-audit --no-fund
+
+      - name: Run the bots against the test server
+        working-directory: tools/loadtest
+        env:
+          LOADTEST_KEY: ${{ secrets.LOADTEST_KEY }}
+          STEPS: ${{ inputs.steps }}
+          HOLD: ${{ inputs.hold }}
+          SIZE: ${{ inputs.size }}
+          PACE: ${{ inputs.pace }}
+          TURNS: ${{ inputs.turns }}
+          HEAVY: ${{ inputs.heavy }}
+          POOL: load
+          SEATS: ${{ inputs.seats }}
+          FLEET: ${{ inputs.spread != '0' && 'loadf' || '' }}
+          CAP: ${{ inputs.spread }}
+        run: node run.mjs
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loadtest-report
+          path: |
+            tools/loadtest/loadtest-report.md
+            tools/loadtest/loadtest-results.json
+          if-no-files-found: ignore
+          retention-days: 30

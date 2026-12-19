@@ -1,0 +1,13 @@
+import fs from 'fs';
+import crypto from 'crypto';
+const here=new URL('.',import.meta.url),root=new URL('../',here);
+const post=fs.readFileSync(new URL('post.js',here),'utf8');
+const files=JSON.parse(post.match(/export const CALC_FILES=(\[[^\]]*\])/)[1].replace(/'/g,'"'));
+let s=fs.readFileSync(new URL('pre.js',here),'utf8');
+for(const f of files)s+='\n;\n'+fs.readFileSync(new URL(f,root),'utf8');
+s+='\n;\n'+post;
+const ver=crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
+s+=`\nexport const CALC_VER='${ver}';\n`;
+fs.mkdirSync(new URL('dist/',here),{recursive:true});
+fs.writeFileSync(new URL('dist/calc.mjs',here),s);
+console.log('deck check built',ver,(s.length/1024).toFixed(0)+'KB');

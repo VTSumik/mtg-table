@@ -1,0 +1,58 @@
+name: Rooms server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "rooms/**"
+      - "deckcheck/**"
+      - ".github/workflows/rooms.yml"
+      - "tools/power.js"
+      - "shared/deck-store.js"
+      - "shared/cards-db.js"
+      - "shared/prints.js"
+      - "shared/pairs.js"
+      - "shared/noctem-list.js"
+      - "deck/core.js"
+      - "deck/list.js"
+      - "deck/tools.js"
+      - "deck/practice.js"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rooms-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Deploy the deck checker
+        working-directory: deckcheck
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
+
+      - name: Deploy to Cloudflare
+        working-directory: rooms
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
+
+      - name: Show why Cloudflare refused (only when the deploy fails)
+        if: failure()
+        run: |
+          grep -hiE "status|error|code|message|entitle|permission" ~/.config/.wrangler/logs/*.log 2>/dev/null \
+            | grep -viE "authorization|bearer|token" | tail -40 || true

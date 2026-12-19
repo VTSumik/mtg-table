@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Noctem Brackets · Noctem Tabletop</title>
+<meta name="description" content="The five Noctem brackets, what each one allows, and the card list that says where every powerful card becomes legal.">
+<meta name="theme-color" content="#020203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
+ --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;--green:#6ee7b7;
+ --ui:Inter,system-ui,sans-serif;--disp:Montserrat,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+ --b1:#b9c4ff;--b2:#b4a3ff;--b3:#a855f7;--b4:#f0527a;--b5:#f2c46d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+html,body{margin:0;min-height:100%}
+body{background:#020203;color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:#7000ff;color:#fff}
+a{color:var(--lilac);text-decoration:none}a:hover{color:#fff}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #d1bcff;outline-offset:3px}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:15%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+main{position:relative;z-index:1}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 24px}
+
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:40px 0 30px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:#a855f7}
+.eyebrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.eyebrow .beta{letter-spacing:.1em;font:700 10px/1 var(--mono);padding:4px 8px;border-radius:999px;color:var(--amber);border:1px solid rgba(255,183,131,.4);background:rgba(255,183,131,.08)}
+.h-display{margin:12px 0 10px;font:900 clamp(34px,5vw,56px)/1.02 var(--disp);letter-spacing:-.035em;color:var(--ink)}
+.h-display em{font-style:normal;background:linear-gradient(90deg,var(--b2),var(--b3) 45%,var(--b4));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:16px;line-height:1.65;color:var(--dim);max-width:60ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:700 14px/1 var(--ui);white-space:nowrap;transition:transform .2s,filter .2s,border-color .2s,color .2s}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.97)}
+.btn-main{background:linear-gradient(180deg,#8a2bff,#7000ff);color:#fff;box-shadow:0 12px 30px -12px rgba(112,0,255,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-main:hover{filter:brightness(1.1);color:#fff}
+.btn-line{border:1px solid rgba(45,45,68,.95);color:var(--sub);background:rgba(8,8,14,.5)}
+.btn-line:hover{border-color:#d1bcff;color:#d1bcff}
+.hero-acts{display:flex;gap:10px;flex-wrap:wrap}
+
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;border-radius:16px;background:rgba(255,183,131,.07);border:1px solid rgba(255,183,131,.28);color:var(--sub);font-size:13.5px;margin-bottom:26px}
+.notice b{color:var(--amber)}
+.notice svg{width:18px;height:18px;flex:none;margin-top:2px;stroke:var(--amber);fill:none;stroke-width:2;stroke-linecap:round}
+
+.rail{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;height:74px;margin-bottom:4px}
+.rail::before{content:'';position:absolute;left:10%;right:10%;top:36px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--b1),var(--b2) 25%,var(--b3) 50%,var(--b4) 75%,var(--b5));opacity:.75}
+.rail::after{content:'';position:absolute;left:10%;right:10%;top:30px;height:14px;background:linear-gradient(90deg,var(--b1),var(--b2) 25%,var(--b3) 50%,var(--b4) 75%,var(--b5));filter:blur(14px);opacity:.28}
+.node{position:relative;z-index:1;display:grid;place-items:center}
+.node button{width:50px;height:50px;border-radius:50%;border:2px solid var(--t);background:#020203;color:var(--ink);font:900 20px/1 var(--disp);box-shadow:0 0 0 6px #020203,0 0 26px -4px var(--t);transition:transform .2s,background .2s,color .2s}
+.node button:hover{transform:scale(1.07)}
+.node.on button{background:var(--t);color:#0b0815}
+.diff{position:absolute;z-index:1;top:0;transform:translateX(-50%);width:160px;text-align:center;pointer-events:none}
+.diff small{display:block;font:600 9px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+.diff b{display:block;font:800 11.5px/1.15 var(--disp);letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
+.diff i{display:block;margin:27px auto 0;width:7px;height:7px;border-top:2px solid var(--sub);border-right:2px solid var(--sub);transform:rotate(45deg);opacity:.7}
+
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:stretch;margin-bottom:34px}
+.tier{position:relative;display:flex;flex-direction:column;gap:14px;padding:20px 16px 18px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(26,26,46,.5),rgba(2,2,3,.42));cursor:pointer;transition:transform .25s cubic-bezier(.22,1,.36,1),border-color .2s,box-shadow .25s;overflow:hidden}
+.tier::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--t);opacity:.55;transition:opacity .2s}
+.tier::after{content:'';position:absolute;left:-30%;right:-30%;top:-90px;height:170px;background:radial-gradient(closest-side,var(--t),transparent);opacity:.1;pointer-events:none;transition:opacity .25s}
+.tier:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--t) 45%,transparent)}
+.tier.on{border-color:color-mix(in srgb,var(--t) 70%,transparent);box-shadow:0 22px 50px -26px var(--t)}
+.tier.on::before{opacity:1}.tier.on::after{opacity:.22}
+.tier-h{display:flex;align-items:center;gap:9px}
+.shield{position:relative;flex:none;width:34px;height:34px;color:var(--t)}
+.shield svg{width:100%;height:100%;fill:color-mix(in srgb,var(--t) 14%,transparent);stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.shield b{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:3px;font:900 15px/1 var(--disp);color:var(--ink)}
+.tier h3{font:900 15px/1.1 var(--disp);letter-spacing:-.02em;white-space:nowrap;text-transform:uppercase;color:var(--ink)}
+.tier .was{white-space:nowrap;font:600 10px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-top:4px}
+.lbl{font:700 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--t)}
+.expect{display:flex;flex-direction:column;gap:8px;min-height:108px;font-size:13px;line-height:1.5;color:var(--dim)}
+.expect b{color:var(--ink);font-weight:700}
+.pace{display:flex;align-items:baseline;gap:7px;padding:10px 12px;border-radius:12px;background:rgba(2,2,5,.7);border:1px solid rgba(45,45,68,.85);font-size:12.5px;color:var(--dim)}
+.pace b{font:900 20px/1 var(--disp);color:var(--ink)}
+.rules{display:flex;flex-direction:column;gap:7px;margin-bottom:auto}
+.rules li{display:grid;grid-template-columns:18px 1fr;gap:7px;font-size:12.5px;line-height:1.45;color:var(--sub)}
+.rules li svg{width:15px;height:15px;margin-top:2px;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.rules li.no svg{stroke:#ff8a8a}.rules li.ok svg{stroke:var(--green)}.rules li.lim svg{stroke:var(--amber)}
+.rules li b{color:var(--ink)}
+.tier .see{display:inline-flex;align-items:center;gap:6px;font:700 12px/1 var(--ui);color:var(--t);margin-top:2px}
+.tier .see svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+
+.sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 16px}
+.sec-h h2{font:900 clamp(24px,3vw,32px)/1.1 var(--disp);letter-spacing:-.025em;color:var(--ink)}
+.sec-h p{color:var(--dim);font-size:14.5px;max-width:64ch;margin-top:6px}
+
+.checks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:38px}
+.check{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4))}
+.check .ico{width:40px;height:40px;border-radius:12px;background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.25);display:grid;place-items:center;color:var(--lilac);margin-bottom:4px}
+.check .ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.check b{font:800 15.5px/1.25 var(--disp);color:var(--ink)}
+.check p{font-size:13px;color:var(--dim);line-height:1.55}
+.check .vs{margin-top:auto;padding-top:10px;border-top:1px solid rgba(45,45,68,.7);font-size:12px;color:var(--faint)}
+.check .vs b{font:600 12px/1.4 var(--ui);color:var(--sub)}
+
+.panel{border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:24px;margin-bottom:38px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(45,45,68,.95);background:rgba(8,8,14,.5);font:600 13px/1 var(--ui);color:var(--sub);transition:border-color .15s,color .15s,background .15s}
+.pill:hover{border-color:rgba(209,188,255,.5);color:#fff}
+.pill.on{background:rgba(168,85,247,.2);border-color:rgba(209,188,255,.5);color:#fff}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--t)}
+.pill .n{font:600 11px/1 var(--mono);color:var(--faint)}
+.searchbox{display:flex;align-items:center;gap:9px;height:40px;padding:0 15px;border-radius:999px;background:rgba(8,8,16,.78);border:1px solid rgba(45,45,68,.95);min-width:220px;flex:0 1 300px;margin-left:auto;transition:border-color .15s}
+.searchbox:focus-within{border-color:var(--violet)}
+.searchbox svg{width:16px;height:16px;stroke:var(--dim);fill:none;stroke-width:2;flex:none}
+.searchbox input{flex:1;background:none;border:0;outline:none;color:var(--ink);font:500 13.5px/1.2 var(--ui)}
+.searchbox input::placeholder{color:var(--faint)}
+.count{font:600 12px/1 var(--mono);color:var(--faint);margin:2px 0 14px}
+.group{margin-top:18px}
+.group h3{display:flex;align-items:center;gap:10px;font:800 13px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin-bottom:10px}
+.group h3 span{font:600 11px/1 var(--mono);color:var(--faint);letter-spacing:0}
+.group h3::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(45,45,68,.9),transparent)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stats div{padding:14px 16px;border-radius:14px;background:rgba(2,2,5,.7);border:1px solid rgba(45,45,68,.85)}
+.stats b{display:block;font:900 26px/1 var(--disp);color:var(--ink);margin-bottom:6px}
+.stats span{display:block;font-size:12.5px;line-height:1.4;color:var(--dim)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 16px;font-size:12.5px;color:var(--dim)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend b{color:var(--sub);font-weight:600}
+.chips{flex:none;display:inline-flex;align-items:center;gap:5px}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 6px;border-radius:6px;border:1px solid rgba(45,45,68,.95);font:700 9.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.ecm{flex:none;display:block;width:20px;height:20px}
+.chip.cz{padding:0 4px;color:var(--b5);border-color:rgba(242,196,109,.38)}
+.chip.cz{width:24px;justify-content:center}.chip.cz .ms{font-size:13px;line-height:1;display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:8px}
+.cardrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:8px 10px 8px 14px;border-radius:13px;background:rgba(8,8,16,.68);border:1px solid rgba(45,45,68,.85);text-align:left;transition:border-color .15s,transform .15s,background .15s}
+.cardrow:hover{border-color:color-mix(in srgb,var(--t) 55%,transparent);transform:translateY(-1px)}
+.cardrow.on{border-color:var(--t);background:color-mix(in srgb,var(--t) 9%,rgba(8,8,16,.8))}
+.cardrow .nm{font:600 13.5px/1.25 var(--ui);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.from{flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;font:700 10.5px/1 var(--mono);letter-spacing:.04em;color:var(--t);border:1px solid color-mix(in srgb,var(--t) 45%,transparent);background:color-mix(in srgb,var(--t) 10%,transparent)}
+.from svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
+.from.ban{--t:#ff8a8a}
+.verdict{position:absolute;z-index:30;left:0;top:0;width:min(980px,100%);display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1.5fr);gap:18px;padding:18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--t) 50%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--t) 12%,transparent),transparent 60%),#0a0912;box-shadow:0 24px 60px -18px rgba(0,0,0,.95),0 0 0 1px rgba(0,0,0,.6);animation:vin .28s cubic-bezier(.22,1,.36,1)}
+.verdict::before{content:'';position:absolute;top:-7px;left:var(--cx,40px);width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:#0a0912;border-left:1px solid color-mix(in srgb,var(--t) 50%,transparent);border-top:1px solid color-mix(in srgb,var(--t) 50%,transparent)}
+#groups{position:relative}
+@keyframes vin{from{opacity:0;transform:translateY(-6px)}}
+.vimg{position:relative;width:100%;aspect-ratio:488/680;border-radius:4.75%/3.4%;overflow:hidden;background:linear-gradient(160deg,rgba(45,45,68,.6),rgba(10,10,18,.9));box-shadow:0 14px 34px -14px rgba(0,0,0,.9),0 0 0 1px color-mix(in srgb,var(--t) 35%,transparent);align-self:start}
+.verdict.nowhy{grid-template-columns:132px 300px;width:max-content;max-width:100%;gap:16px;padding:14px;align-items:center}
+.verdict.nowhy h4{font-size:18px}
+.vimg img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.vimg img.ok{opacity:1}
+.verdict h4{margin:0 0 10px;font:900 20px/1.15 var(--disp);letter-spacing:-.01em;color:var(--ink)}
+.vrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(45,45,68,.7);font-size:13px;color:var(--dim)}
+.vrow span{flex:none}
+.vrow b{color:var(--ink);font-weight:600;text-align:right}
+.why{display:flex;flex-direction:column;gap:10px}
+.why .lbl{--t:var(--lilac)}
+.why p{font-size:13.5px;line-height:1.6;color:var(--sub)}
+.watch{padding:12px 14px;border-radius:12px;background:rgba(2,2,5,.6);border:1px solid rgba(45,45,68,.85)}
+.watch .lbl{display:block;margin-bottom:7px}
+.watch.w .lbl{--t:var(--amber)}.watch.n .lbl{--t:var(--b1)}
+.watch p{font-size:13px;line-height:1.55;color:var(--dim)}
+.czs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;margin-bottom:38px}
+.czc{display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(242,196,109,.09),rgba(2,2,3,.45) 60%)}
+.czc .tag{align-self:flex-start;font:700 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;color:var(--amber);border:1px solid rgba(255,183,131,.4);background:rgba(255,183,131,.08)}
+.czc>b{font:900 20px/1.15 var(--disp);letter-spacing:-.015em;color:var(--ink)}
+.czc p{font-size:13.5px;color:var(--dim);line-height:1.6}
+.czlist{display:flex;flex-direction:column;gap:7px}
+.czrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 12px 8px 14px;border-radius:13px;background:rgba(8,8,16,.68);border:1px solid rgba(45,45,68,.85);text-align:left;transition:border-color .15s,transform .15s}
+.czrow:hover{border-color:color-mix(in srgb,var(--t) 55%,transparent);transform:translateY(-1px)}
+.czrow .nm{font:600 13.5px/1.25 var(--ui);color:var(--ink)}
+.czrow .r{flex:none;font:700 10.5px/1.3 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--t);text-align:right}
+.empty{padding:30px 20px;text-align:center;color:var(--dim);background:rgba(8,8,16,.55);border:1px dashed rgba(45,45,68,.95);border-radius:16px;margin-top:14px}
+
+.formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:38px}
+.fmt{position:relative;display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,color-mix(in srgb,var(--t) 12%,transparent),rgba(2,2,3,.45) 60%);overflow:hidden}
+.fmt .tag{align-self:flex-start;font:700 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;color:var(--amber);border:1px solid rgba(255,183,131,.4);background:rgba(255,183,131,.08)}
+.fmt b{font:900 20px/1.15 var(--disp);letter-spacing:-.015em;color:var(--ink)}
+.fmt p{font-size:13.5px;color:var(--dim);line-height:1.6}
+.span{display:flex;gap:5px;margin-top:auto;padding-top:8px}
+.span i{flex:1;height:6px;border-radius:6px;background:rgba(45,45,68,.8)}
+.span i.in{background:var(--c);box-shadow:0 0 12px -2px var(--c)}
+.fmt small{font:600 11px/1.3 var(--mono);color:var(--faint);letter-spacing:.04em;text-transform:uppercase}
+
+.cta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:24px 26px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,rgba(168,85,247,.14),rgba(2,2,3,.45));margin-bottom:10px}
+.cta b{font:800 18px/1.2 var(--disp);color:var(--ink);display:block;margin-bottom:4px}
+.cta p{color:var(--dim);font-size:14px}
+
+@media(max-width:1080px){
+ .rail{display:none}
+ .verdict{grid-template-columns:170px minmax(0,1fr);width:min(760px,100%)}.verdict .why{grid-column:1/-1}.verdict.nowhy{grid-template-columns:132px 300px;width:max-content}
+ .expect{min-height:0}
+ .tiers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tier:last-child{grid-column:1/-1}
+ .checks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .czs{grid-template-columns:1fr}
+}
+@media(max-width:767px){
+ .wrap{padding:0 18px}.hero{padding:24px 0 22px}.panel{padding:18px}
+ .formats{grid-template-columns:1fr}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .czrow{flex-wrap:wrap}
+ .verdict,.verdict.nowhy{grid-template-columns:110px minmax(0,1fr);width:100%;gap:14px;padding:14px}.vimg{width:100%}.verdict .why{grid-column:1/-1}
+ .searchbox{flex:1 1 100%;margin-left:0;height:46px}
+ .pill{height:40px}
+}
+@media(max-width:560px){
+ .tiers,.checks{grid-template-columns:1fr}
+ .h-display{font-size:34px}
+ .hero-acts{width:100%}.hero-acts .btn{flex:1}
+ .cards{grid-template-columns:1fr}
+ .cardrow{min-height:50px}
+ .cardrow .nm{white-space:normal}
+ .cta .btn{width:100%}
+}
+</style>
+</head>
+<body>
+<script src="/shared/tt-header.js" data-active="explore"></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="ec-bg" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#4c1d95"/><stop offset="1" stop-color="#0b0618"/></radialGradient><linearGradient id="ec-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f7c552"/><stop offset="1" stop-color="#dc9424"/></linearGradient><radialGradient id="ec-cor" cx="50%" cy="50%" r="50%"><stop offset=".52" stop-color="#fffbeb"/><stop offset=".66" stop-color="#f8c45a"/><stop offset=".82" stop-color="#a855f7" stop-opacity=".75"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient><clipPath id="ec-clip"><path d="M16 2 26.2 6.5v7.7c0 6.7-4.4 11.6-10.2 13.9C10.2 25.8 5.8 20.9 5.8 14.2V6.5L16 2Z"/></clipPath></defs></svg>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+
+<main>
+ <div class="wrap">
+  <section class="hero">
+   <div>
+    <span class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/><path d="M9 12.2 12 9.5l3 2.7"/></svg>Noctem Brackets <span class="beta">Beta</span></span>
+    <h1 class="h-display">Five brackets. <em>One referee.</em></h1>
+    <p class="lead">Every deck gets scored by the power calculator before it sits down, and the table holds it to its bracket. No more arguing about what bracket a deck really is.</p>
+   </div>
+   <div class="hero-acts">
+    <a class="btn btn-main" href="/decks">Check a Deck<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a class="btn btn-line" href="#list">The Card List</a>
+   </div>
+  </section>
+
+  <div class="notice" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+   <div><b>This is the baseline.</b> I went through every officially banned card and every Game Changer, and yeah, a lot of cards came back. That's on purpose. Starting open shows me where bans and restrictions actually need to be. From here, bans get sorted out with real game data and community feedback, so expect cards to move.</div></div>
+
+  <div class="rail" id="rail" aria-hidden="true"></div>
+  <section class="tiers" id="tiers" aria-label="The five Noctem brackets"></section>
+
+  <div class="sec-h"><div><h2>What the table checks for you</h2><p>The official brackets are more of a conversation starter, and they only work if everyone's honest. Here the site does the checking.</p></div></div>
+  <section class="checks">
+   <div class="check"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-7"/></svg></span>
+    <b>Scored, not self-declared</b><p>The calculator sets each deck's lowest bracket. You can move your deck up, but never down.</p>
+    <div class="vs">Official: <b>players name their own bracket</b></div></div>
+   <div class="check"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8a5 5 0 1 0 0 8c2.5 0 4-2 5-4-1-2-2.5-4-5-4zM7 16a5 5 0 1 1 0-8c2.5 0 4 2 5 4"/></svg></span>
+    <b>Combos judged by what they do</b><p>A two-card combo only counts if it wins, locks the table, or makes infinite mana or damage. Battlecruiser doesn't allow them. Clash does, unless Commander Spellbook rates the combo Ruthless. Locks Spellbook doesn't list, like Narset plus a wheel or Karn plus Mycosynth Lattice, count as Ruthless too.</p>
+    <div class="vs">Official: <b>none below Bracket 4</b></div></div>
+   <div class="check"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20l4-9 3 5 2-3 3 7M14 6l2-2 2 2"/></svg></span>
+    <b>Land denial with real rules</b><p>Cards that slow down lands go on the list one by one, like any other card. Wiping every land is legal from High-Power, same as fast combos. High-Power decks lean on mana rocks and mana dorks, so land destruction hurts less there. If it turns into a problem, the rule changes with it.</p>
+    <div class="vs">Official: <b>all of it barred below Bracket 5</b></div></div>
+   <div class="check"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg></span>
+    <b>cEDH is its own tier</b><p>Strong decks that aren't built for the cEDH meta get Bracket 4 to themselves, instead of getting thrown in with cEDH.</p>
+    <div class="vs">Official: <b>both share Bracket 5</b></div></div>
+  </section>
+
+  <div class="sec-h" id="list"><div><h2>One list. Every card shows where it starts.</h2><p>No separate banlist and Game Changers list to memorize. Every card has a floor, the lowest bracket it's legal in. The strongest ones are Eclipses, and the lower brackets can only hold so many.</p></div></div>
+  <section class="panel">
+   <div class="stats" id="stats"></div>
+   <div class="legend">
+    <span><span class="from" style="--t:var(--b3)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/></svg>B3+</span><b>Floor.</b> Legal from that bracket up.</span>
+    <span><svg class="ecm" viewBox="1.5 .6 29 29" role="img" aria-label="Eclipse"><path d="M16 2 26.2 6.5v7.7c0 6.7-4.4 11.6-10.2 13.9C10.2 25.8 5.8 20.9 5.8 14.2V6.5L16 2Z" fill="url(#ec-bg)"/><circle cx="16" cy="16.6" r="9" fill="url(#ec-cor)" clip-path="url(#ec-clip)"/><circle cx="16" cy="16.6" r="5" fill="#040208" stroke="#fff4c4" stroke-width=".9"/><path fill="#fffbeb" d="M19.9 9.3l1.02 2.38 2.38 1.02-2.38 1.02-1.02 2.38-1.02-2.38-2.38-1.02 2.38-1.02z"/><path d="M16 3.4 18.9 8.6 16 7.3 13.1 8.6Z" fill="url(#ec-gold)"/><path d="M16 2 26.2 6.5v7.7c0 6.7-4.4 11.6-10.2 13.9C10.2 25.8 5.8 20.9 5.8 14.2V6.5L16 2Z" fill="none" stroke="url(#ec-gold)" stroke-width="2" stroke-linejoin="round"/></svg><b>Eclipse.</b> Battlecruiser gets 1 and Clash gets 3, and none of them can be fast mana. High-Power has no limit, but only 3 can be fast mana.</span>
+    <span><span class="chip cz"><i class="ms ms-commander" aria-hidden="true"></i></span><b>Different rule</b> as a commander.</span>
+   </div>
+   <div class="tools">
+    <div class="pills" id="fromPills" role="group" aria-label="Filter by bracket"></div>
+    <label class="searchbox" for="q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+     <input id="q" type="search" placeholder="Search the list" autocomplete="off" aria-label="Search cards on the list"></label>
+   </div>
+   <div class="pills" id="catPills" role="group" aria-label="Filter by category"></div>
+   <div id="groups"></div>
+  </section>
+
+  <div class="sec-h"><div><h2>The command zone has its own rules</h2><p>A card you draw once in a while isn't the same as a card you start every game with. Eight commanders get their own rule.</p></div></div>
+  <section class="czs">
+   <div class="czc"><span class="tag">Soon</span><b>Planeswalkers can lead</b>
+    <p>In Noctem Commander any planeswalker can be your commander. It goes back to the command zone like any other commander.</p>
+    <p>The tax is +1 each time you recast it instead of the usual +2. Planeswalkers already cost a lot and usually take your whole turn, and I don't think people would pick one over a creature commander at full tax.</p>
+    <p>That isn't always the case though. A creature commander usually has to survive a turn to do anything. A planeswalker gets a loyalty activation the second it lands, so every recast is pretty much guaranteed value, and a cheap tax turns the strongest ones into a spell you can keep repeating.</p>
+    <p>That's the part I'm watching, with Tezzeret the Seeker and walkers like him, and Ugin decks too. So +1 is a test run. If it turns into a problem, those walkers get restricted or the tax goes up. Same as the bans, data and community feedback decide the next move.</p>
+    <p>A planeswalker can't deal commander damage unless it becomes a creature, and the calculator still places the deck by what's in it. A commander that's half of a two-card combo counts as a combo.</p></div>
+   <div class="czc"><b>Commanders with a rule</b>
+    <div class="czlist">
+     <button type="button" class="czrow" style="--t:var(--b2)" data-jump="Golos, Tireless Pilgrim"><span class="nm">Golos, Tireless Pilgrim</span><span class="r">Clash up</span></button>
+     <button type="button" class="czrow" style="--t:var(--b3)" data-jump="Karn, the Great Creator"><span class="nm">Karn, the Great Creator</span><span class="r">High-Power up</span></button>
+     <button type="button" class="czrow" style="--t:var(--b3)" data-jump="Oko, Thief of Crowns"><span class="nm">Oko, Thief of Crowns</span><span class="r">High-Power up</span></button>
+     <button type="button" class="czrow" style="--t:var(--b3)" data-jump="Narset, Parter of Veils"><span class="nm">Narset, Parter of Veils</span><span class="r">High-Power up</span></button>
+     <button type="button" class="czrow" style="--t:var(--b4)" data-jump="Erayo, Soratami Ascendant"><span class="nm">Erayo, Soratami Ascendant</span><span class="r">Unlimited up</span></button>
+     <button type="button" class="czrow" style="--t:var(--b4)" data-jump="Nadu, Winged Wisdom"><span class="nm">Nadu, Winged Wisdom</span><span class="r">Unlimited up · cEDH by build</span></button>
+     <button type="button" class="czrow" style="--t:var(--b4)" data-jump="Leovold, Emissary of Trest"><span class="nm">Leovold, Emissary of Trest</span><span class="r">Unlimited up</span></button>
+     <button type="button" class="czrow" style="--t:var(--b5)" data-jump="Dack Fayden, Helping Hand"><span class="nm">Dack Fayden, Helping Hand</span><span class="r">By build</span></button>
+    </div></div>
+  </section>
+
+  <div class="sec-h"><div><h2>How the Noctem formats use the ladder</h2><p>The brackets are the rules. The format decides which part of the ladder you queue into.</p></div></div>
+  <section class="formats">
+   <div class="fmt" style="--t:var(--b3)"><b>Noctem Commander</b>
+    <p>Brackets 1 to 4. You get matched with decks that score about the same as yours, and the table enforces the bracket.</p>
+    <div class="span"><i class="in" style="--c:var(--b1)"></i><i class="in" style="--c:var(--b2)"></i><i class="in" style="--c:var(--b3)"></i><i class="in" style="--c:var(--b4)"></i><i></i></div><small>Brackets 1 to 4</small></div>
+   <div class="fmt" style="--t:var(--b5)"><b>Noctem cEDH</b>
+    <p>Bracket 5 only. Decks the calculator scores as cEDH, with win or lose scoring so nobody gets to play kingmaker.</p>
+    <div class="span"><i></i><i></i><i></i><i></i><i class="in" style="--c:var(--b5)"></i></div><small>Bracket 5</small></div>
+   <div class="fmt" style="--t:var(--b4)"><b>Noctem Anything Goes</b>
+    <p>The list is off. Every card is legal, banned ones included. Only three cards that can't work in a digital game stay out. Decks get a power score instead of a bracket.</p>
+    <div class="span"><i class="in" style="--c:var(--b4)"></i><i class="in" style="--c:var(--b4)"></i><i class="in" style="--c:var(--b4)"></i><i class="in" style="--c:var(--b4)"></i><i class="in" style="--c:var(--b4)"></i></div><small>No list</small></div>
+  </section>
+
+  <section class="cta">
+   <div><b>See where your deck lands</b><p>Open any deck and hit Power. The bracket gets set from the result.</p></div>
+   <a class="btn btn-main" href="/decks">Your Decks<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  </section>
+ </div>
+</main>
+
+<footer class="tt-foot" style="--tt-foot-mt:48px"></footer>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/></svg>';
+const MARK={no:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',lim:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>'};
+const CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const TIERS=[
+ {n:1,name:'Battlecruiser',was:'Official 1 and 2',diff:'More Eclipses',
+  expect:['<b>Low pressure games</b> where every deck gets to show what it does.','<b>Wins you can see coming</b> a few turns out.'],paceP:'About',pace:'8',paceT:'turns a game',
+  rules:[['lim','<b>One</b> Eclipse, not fast mana'],['no','<b>No</b> two-card combos that win or lock'],['lim','<b>One</b> extra turn spell at most'],['no','<b>No</b> mass land destruction']]},
+ {n:2,name:'Clash',was:'Official 3',diff:'Limits come off',
+  expect:['<b>Splashy, consistent decks</b> with regular interaction.','<b>Strong boards</b> that turn into a win in a turn or two.'],paceP:'About',pace:'7',paceT:'turns a game',
+  rules:[['lim','<b>3</b> Eclipses, <b>no</b> fast mana'],['lim','Two-card combos <b>allowed</b> unless rated Ruthless'],['lim','<b>One</b> extra turn spell at most'],['no','<b>No</b> mass land destruction']]},
+ {n:3,name:'High-Power',was:'Official 4',diff:'Fast mana uncapped',
+  expect:['<b>Explosive games</b> full of threats, disruption and protection.','<b>Wins out of nowhere</b> with little or no board.'],paceP:'About',pace:'5',paceT:'turns a game',
+  rules:[['lim','<b>Any</b> number of Eclipses, up to <b>3</b> fast mana'],['ok','Two-card combos <b>allowed</b>'],['ok','Extra turns <b>allowed</b>'],['ok','Mass land destruction <b>allowed</b>']]},
+ {n:4,name:'Unlimited',was:'Official 5',diff:'The metagame',
+  expect:['<b>Every tool allowed</b>, in decks built around what you love.','<b>Games can end on any turn.</b>'],pace:'Any',paceT:'turn can end it',
+  rules:[['ok','<b>No limit</b> on Eclipses'],['ok','<b>Any</b> amount of fast mana'],['ok','Combos and land destruction <b>allowed</b>'],['lim','Scored <b>below cEDH</b> by the calculator']]},
+ {n:5,name:'cEDH',was:'Its own tier',diff:'',
+  expect:['<b>Decks built to beat the cEDH meta</b> with only the best cards.','<b>Thin margins.</b> Winning comes first.'],pace:'Any',paceT:'turn can end it',
+  rules:[['ok','<b>No limit</b> on Eclipses'],['ok','<b>Any</b> amount of fast mana'],['lim','Scored <b>cEDH</b> by the calculator'],['ok','<b>Win or lose</b> scoring, no placements']]}
+];
+const CATS=[['fast','Fast mana'],['tutor','Tutors'],['adv','Resource advantage'],['dis','Disruption'],['combo','Combo pieces'],['cz','Commander rules only'],['ban','Banned']];
+const DEF={
+ fast:[3,'Extra mana in the first turns of the game. High-Power is built for that, and Clash is kept free of it.'],
+ tutor:[1,'Finds the exact card you need for very little mana. The Eclipse limit keeps a deck from being all tutors.'],
+ adv:[1,'Left alone, it pulls far ahead on cards or mana. That is what the Eclipse limit is for.'],
+ dis:[1,'Stops what other players are doing at a rate that is hard to match, so it is an Eclipse.'],
+ combo:[1,'One half of a game-ending combo, so it is an Eclipse. Clash allows the combo unless Commander Spellbook rates it Ruthless.']
+};
+const GC={
+ fast:['Ancient Tomb','Chrome Mox',"Gaea's Cradle",'Gemstone Caverns','Grim Monolith',"Lion's Eye Diamond",'Mana Vault',"Mishra's Workshop",'Mox Diamond',"Serra's Sanctum"],
+ tutor:['Crop Rotation','Demonic Consultation','Demonic Tutor','Enlightened Tutor','Entomb','Gamble','Gifts Ungiven','Imperial Seal','Intuition','Mystical Tutor','Natural Order','Survival of the Fittest','Tainted Pact','Vampiric Tutor','Worldly Tutor'],
+ adv:["Bolas's Citadel",'Field of the Dead','Griselbrand',"Jeska's Will",'Mana Drain','Necropotence','Rhystic Study','Seedborn Muse','Smothering Tithe','Sylvan Primordial','The One Ring'],
+ dis:['Aura Shards','Braids, Cabal Minion','Cyclonic Rift','Drannith Magistrate','Farewell','Fierce Guardianship','Force of Will','Glacial Chasm','Grand Arbiter Augustin IV','Humility','Narset, Parter of Veils','Notion Thief','Opposition Agent','Orcish Bowmasters',"Teferi's Protection",'Tergrid, God of Fright','The Tabernacle at Pendrell Vale'],
+ combo:['Ad Nauseam','Displacer Kitten',"Thassa's Oracle",'Underworld Breach']
+};
+const OVER={
+ 'Rhystic Study':{why:['It\'s the best draw engine in the format for three mana. That\'s exactly what the Eclipse limit is there for.','Honestly I don\'t think it\'s a problem card. It can be answered, and it doesn\'t stop anyone from playing their game.','The table asks "pay 1?" for you, so nobody has to say it on every spell.'],watch:'How often whoever lands it by turn three ends up winning, split by bracket.'},
+ 'Narset, Parter of Veils':{cz:{from:3},why:['Opponents only get one card a turn. Add a wheel and you just stripped three hands.','In the 99 she stays right where the official list has her, but a deck that runs her with a wheel goes to High-Power, since together they\'re a two-card lock.','As a commander every wheel in the deck turns into that, so she waits for High-Power. Mono-blue doesn\'t have many wheels or tutors though, so she sits a step below Leovold.']},
+ 'Notion Thief':{why:['With a wheel it does the same thing Narset and Leovold do, so all three follow the same rule: run one with a wheel and the deck goes to High-Power.']},
+};
+const BANNED=['Black Lotus','Mox Emerald','Mox Jet','Mox Pearl','Mox Ruby','Mox Sapphire','Mana Crypt','Tolarian Academy','Channel','Dockside Extortionist','Hullbreacher','Tinker','Balance','Limited Resources','Iona, Shield of Emeria','Flash','Time Walk','Time Vault','Trade Secrets','Yawgmoth\'s Bargain','Chaos Orb','Falling Star','Shahrazad'];
+const OUT=new Set(['Chaos Orb','Falling Star','Shahrazad']);
+const EXTRA=[
+ {name:'Sol Ring',cat:'fast',from:1,official:'Not listed',why:['Two mana for one on turn one, in any deck. Honestly it\'s stronger than half the fast mana on this list.','It\'s also in every precon, so everyone has it. It adds some luck but doesn\'t favor anyone.','It stays free in every bracket. A turn one Sol Ring still wins some games, and I\'m okay with that.']},
+ {name:'Mox Opal',cat:'fast',from:1,off:1,official:'Game Changer',why:['Does nothing until you have three artifacts out. Outside a real artifact deck it\'s a dead card.','It can\'t take over a game, so I took it off the list.']},
+ {name:'Mox Amber',cat:'fast',from:1,off:1,official:'Game Changer',why:['Does nothing until you have a legendary creature or planeswalker out, and on turn one that almost never happens.','It\'s in the same spot as Lotus Petal, so it\'s off the list.'],watch:'One mana commanders in Clash. That\'s the one deck where it really is a Mox on turn two.'},
+ {name:'Rofellos, Llanowar Emissary',cat:'fast',from:3,slot:1,fm:1,back:1,official:'Banned',why:['Out on turn two, and from turn three he taps for a green for every Forest you control. With a haste enabler like Shang-Chi, Master of Kung Fu, Concordant Crossroads or Lightning Greaves, he taps the turn he lands.','Way too fast below High-Power. At High-Power he\'s a real reason to play mono-green, and I\'d love to see more land-based mono-green up there.','He counts as fast mana whether he\'s your commander or in the 99.']},
+ {name:'Jeweled Lotus',cat:'fast',from:3,slot:1,fm:1,back:1,official:'Banned',cond:'Only in decks where every commander has a mana value of 5 or more',why:['Free mana for your commander is fine when the commander is expensive.','Cheap commanders on turn one were the real problem, so if any of your commanders has a mana value under 5, you can\'t run it. That counts the printed cost, and partners both have to qualify.','The point is letting big commanders keep up with fast tables more often.'],watch:'Commanders that cost 5 or more on paper but come down early through their own discounts, like affinity or convoke. If Lotus starts breaking games in those decks, the condition changes to what the commander actually costs to cast.'},
+ {name:'Fastbond',cat:'fast',from:3,slot:1,fm:1,back:1,official:'Banned',why:['As many land drops as you want, for one mana.','In a normal deck it\'s a one-time burst. You dump the lands in your hand and then it\'s dead.','In a deck built around lands it\'s an engine, and with recursion like Crucible of Worlds plus Zuran Orb it goes infinite. That\'s fast mana, which is why it starts at High-Power.','I want to see more of those decks, so it\'s back.']},
+ {name:'Library of Alexandria',cat:'adv',from:2,back:1,official:'Banned',why:['It only draws while you have seven cards in hand, so it only really matters in slow games, and that\'s exactly where it\'s too good.','Rhystic Study does way more, but it costs an Eclipse spot. Library doesn\'t take one, so it gets a floor instead and stays out of the slowest table.']},
+ {name:'Primeval Titan',cat:'adv',from:3,slot:1,back:1,official:'Banned',why:['It got banned in 2012 for taking over upgraded mid-power tables, and that\'s what Clash is now. Starting there would put him right back where the problem was.','Blink is what still breaks him. Every Ephemerate or Restoration Angel on him is two more lands, and with Field of the Dead or Valakut that gets out of hand fast. People will find that line, and it makes green way too strong in the lower brackets.','Land combos he fetches, like Dark Depths and Thespian\'s Stage, already get judged as combos on their own.','At High-Power a six mana creature that any removal answers is fair.']},
+ {name:'Recurring Nightmare',cat:'adv',from:3,slot:1,back:1,official:'Banned',why:['Sacrifice a creature and pay three to bring a better one back, as often as you have the mana. It returns to your hand as part of the cost, so there\'s no moment to destroy it.','It\'s an engine like Necropotence and Survival of the Fittest, so it\'s an Eclipse like they are.'],watch:'Etali and Griselbrand loops are strong, but every cycle still costs three mana. The ones that go infinite are Great Whale or Palinchron with any other creature, since seven untapped lands pay for both recasts. Peregrine Drake and Priest of Gix come up a bit short alone but go infinite paired with another one. If it turns out too broken at High-Power, it moves up to Unlimited.'},
+ {name:'Prophet of Kruphix',cat:'adv',from:3,slot:1,back:1,official:'Banned',why:['Untaps your creatures and lands on every other player\'s turn and lets you cast creatures whenever you want, so you basically get a turn on each opponent\'s turn. The card is very good, but it\'s five mana, two colors and a 2/3.','High-Power tables kill it, and games there end before it runs away with things.','It\'s basically a better Seedborn Muse, since Seedborn needs a second card to do this.'],watch:'Whether games start revolving around it: every deck with blue and green runs it, and tables spend their removal and clones fighting over it.'},
+ {name:'Emrakul, the Aeons Torn',cat:'adv',from:3,slot:1,back:1,official:'Banned',why:['Banned back in 2010 as the finisher for every ramp deck. Games are a lot faster now.','Fifteen mana for a card that doesn\'t just win is fair, and cheating it in skips the extra turn.','It\'s too hard to deal with for Clash though, and one attack costs a player six permanents.'],watch:'Commanders that cheat it out. The Infamous Cruelclaw can cast it for free on turn three or four and still gets the extra turn. Kona, Rescue Beastie puts it in from your hand. Raph & Mikey decks run only a handful of creatures, so the flip lands on what they want. It comes in attacking for 15, though annihilator waits until its next attack. Tannuk, Steadfast Second gives it haste once it lands.'},
+ {name:'Ancestral Recall',cat:'adv',from:3,slot:1,back:1,official:'Banned',why:['Three cards for one mana is way under rate, so it\'s an Eclipse.','It doesn\'t win or lock anything. I think it stayed banned more for the price tag than for what it does.']},
+ {name:'Nadu, Winged Wisdom',cat:'adv',from:3,slot:1,back:1,cz:{from:4,label:'Unlimited up, but a free-ability build is placed in cEDH'},official:'Banned',why:['Triggers twice a turn for every creature you control, which turns free targeting effects into your whole deck.','In the 99 he\'s an engine like Displacer Kitten, so he\'s an Eclipse.','Free equips like Shuko and Lightning Greaves break him, and so do free targeting abilities, which Bant decks have plenty of. Instead of chasing a list of enablers, he just starts at High-Power.','Nadu was a real problem, but it\'d be cool to see him back. As a commander he starts at Unlimited. A Nadu commander deck with two or more free targeting abilities, like Shuko, Lightning Greaves, any {0} ability that targets, or a cheap equip that Puresteel Paladin or Auriok Steelshaper makes free, is a cEDH build and gets placed in cEDH. If he becomes a problem again, he moves up.']},
+ {name:'Karakas',cat:'dis',from:3,slot:1,back:1,official:'Banned',why:['A land in white decks that taps for white or bounces any legendary creature to its owner\'s hand. It\'s one or the other, once each time it untaps, so the bounce costs you that land\'s mana. Almost nothing removes lands, so it\'s there for good.','It\'s not like Strip Mine. Strip Mine is one use and costs you the land. Karakas never goes away, and every deck\'s commander is a legendary creature, so it always has a target.','The owner can keep a bounced commander in hand and recast it with no tax, so it never gets worse the way repeated removal does. But recasting a six-drop every time is your whole turn, so against big commanders it\'s close to a lock.','On your own legends it\'s more than protection. Bounce one in response to removal, or replay a strong legendary enter-the-battlefield creature every turn for value.','At High-Power commanders are usually cheap engines, so a bounce costs two or three mana instead of a turn, and decks run land destruction to answer it. Drannith Magistrate does a stronger but easier to kill version of this job there.']},
+ {name:'Upheaval',cat:'dis',from:3,slot:1,back:1,official:'Banned',why:['Returns every permanent to its owner\'s hand, lands included. Tokens just disappear, so it wipes out token decks completely.','The trick is floating mana first. You tap everything, cast it, then replay a land and your cheap stuff right away. Everyone else rebuilds from one land, and anything over seven cards gets discarded at the end of their turn, so it\'s not as fair as it looks.','At High-Power everyone replays their zero and one mana rocks right away, so the table recovers faster. At tables without cheap mana it\'s way nastier, which is why it doesn\'t go lower.','Cyclonic Rift is legal lower down, and it\'s one-sided and an instant. Upheaval hits everyone, at sorcery speed. Picking up every land is as punishing as mass land destruction though, so it starts at High-Power with it.'],watch:'Whether games actually end soon after it resolves. If they drag, it moves up to Unlimited, and if they still drag there, it goes back to banned.'},
+ {name:'Sundering Titan',cat:'dis',from:3,slot:1,back:1,official:'Banned',why:['Destroys a land of each basic type when it enters and again when it leaves. You pick the lands, and it only hits lands with basic types.','That makes it lopsided. A mono-color deck loses one land at most, while anyone on typed duals, shocks and triomes can lose several. High-Power decks run exactly those greedy mana bases, which is the real reason it\'s an Eclipse.','High-Power decks lean on mana rocks and mana dorks, so land destruction hurts less there, and Armageddon is already legal for half the mana.','Blinking it or bringing it back from the graveyard makes it trigger again, and reanimating it skips the eight mana entirely. If that turns into a problem, it moves up.']},
+ {name:'Leovold, Emissary of Trest',cat:'dis',from:2,slot:1,back:1,cz:{from:4},official:'Banned',why:['In the 99 he does the same job as Narset. She\'s actually easier to kill, since anyone can just attack her, while he\'s a 3/3 that takes a real removal spell, and that spell draws his controller a card.','With a wheel, your opponents discard their hands and only get to draw one card. That\'s good Sultai control, and in practice it\'s a lock, so a deck that runs him with a wheel goes to High-Power.','In the command zone that\'s there every game, with one card instead of two. Unlimited and cEDH tables have the interaction to deal with it, so as a commander he starts at Unlimited.'],watch:'He got banned in 2017 for the play pattern, not raw power: an early wheel turns into a Mind Twist on every opponent and the game becomes one player locking the rest out of cards. If tables with him in the command zone keep going that way and stop being fun, he goes back to cEDH only.'},
+ {name:'Erayo, Soratami Ascendant',cat:'dis',from:3,slot:1,back:1,cz:{from:4},official:'Banned',why:['Flips on the fourth spell cast in a turn, by any player, then counters the first spell each opponent casts every turn.','That\'s the same job Drannith Magistrate and Opposition Agent do, so it\'s an Eclipse like them.','At Clash, where people cast one or two spells a turn, it counters almost everything. High-Power decks cast enough to play around it with a cheap spell first.','He\'s easy to kill before he flips, even with an Orcish Bowmasters ping. Once he flips he\'s an enchantment and much harder to remove, and a deck built around him can flip him the turn he lands.','With Rule of Law it\'s a hard lock: nobody else resolves a spell. Arcane Laboratory and Eidolon of Rhetoric do the same job, so a deck can run several copies of that second half.','As a commander that lock is always one card away, which is the real danger. But he\'s unfun more than he\'s strong, and Unlimited decks have better options, so he starts there.'],watch:'Erayo decks that lock the table with Rule of Law effects, and whether tables with him in the command zone stop being fun. If they do, he goes back to cEDH only.'},
+ {name:'Paradox Engine',cat:'combo',from:3,slot:1,back:1,official:'Banned',why:['The Rules Committee banned it in 2019 for two things: 25 minute solitaire turns at tables that had no way to finish, and fitting into any deck with mana rocks, not just ones built around it.','It\'s still a solitaire card at High-Power, but there that long turn usually ends with a win. It untaps every nonland permanent, so it needs mana rocks or mana creatures plus a payoff like Aetherflux Reservoir or a big storm turn to do anything.','As for every deck running it, at High-Power it\'s five mana that competes with cards that win faster, so it mostly shows up in decks that actually want it.','It\'s a fun card that adds a lot to decks like Urza, Sisay, Arcum Dagsson and Jhoira. The table resolves the untap triggers for you, so nobody has to untap everything by hand.'],watch:'Arcum Dagsson and Sisay, Weatherlight Captain most of all. Both can fetch it straight from the library, so for them it\'s part of the plan every game, not a card they hope to draw. Long Engine turns that don\'t end the game too. If they keep dragging at High-Power, it moves up to Unlimited.'},
+ {name:'Dack Fayden, Helping Hand',cat:'cz',from:1,cz:{from:1,label:'Any bracket, but a cEDH build is placed in cEDH'},official:'Not listed',why:['As a commander he can win the game by himself in cEDH, with the right creatures in the 99.','I still want casual Dack decks to exist, so he isn\'t banned and has no floor. A Dack deck built like the cEDH list gets placed in cEDH instead.','The calculator checks for that build: four or more of Preston, the Vanisher, Felidar Guardian, Radiant Solar, Fiend Hunter, Flickerwisp and All-Fates Stalker, or a full deck with eight creatures or fewer, so Dack always finds the ones he wants.']},
+ {name:'Golos, Tireless Pilgrim',cat:'cz',from:1,back:1,cz:{from:2},official:'Banned',why:['He got banned for being the best commander for almost any deck: five colors, a land when he enters, and a second ability that\'s the real problem.','For seven mana, two plus one of each color, he exiles your top three cards and you play them free that turn. In a slow game where nobody pressures him, that\'s three free spells every turn from the command zone.','In the 99 he\'s a fair five-drop that ramps once, so he\'s free there and isn\'t an Eclipse.','As a commander he starts at Clash. Battlecruiser games run long and nobody kills a 3/5, which is exactly where that ability takes over.'],watch:'How many Clash decks he leads. If he turns back into the default five-color commander there, he moves up to High-Power as a commander.'},
+ {name:'Karn, the Great Creator',cat:'cz',from:1,cz:{from:3},official:'Not listed',why:['Four mana, colorless, and while he\'s out your opponents can\'t use activated abilities on their artifacts. That includes Sol Ring, Signets and every other mana rock. His +1 also kills zero-cost artifacts like Mox Diamond, Chrome Mox and Lotus Petal, since it turns one into a creature with power and toughness equal to its mana value.','Add Mycosynth Lattice and every permanent is an artifact, so opponents can\'t even tap their lands for mana. That\'s a full table lock with one other card.','In the 99 he\'s free, but a deck that runs him with Mycosynth Lattice goes to High-Power. His -2 can only get an artifact back from exile here, since games on Tabletop have no sideboard to wish from.','As a commander he\'s there every game and the lock is always one card away. Lower brackets run on mana rocks with little artifact removal, so he waits for High-Power, where tables can actually fight it.']},
+ {name:'Oko, Thief of Crowns',cat:'cz',from:1,cz:{from:3},official:'Not listed',why:['Three mana, and every turn his +1 turns an artifact or creature into a plain 3/3 Elk with no abilities. That sticks until the card leaves the battlefield.','His +2 makes a Food, so his loyalty climbs fast and he\'s hard to attack down. He can also turn his own Food into 3/3 blockers.','In the 99 he\'s a strong three-drop that any deck can answer by attacking him, so he\'s free there.','As a commander he\'s there every game, and Clash decks are built around their commander. An elked commander stays on the battlefield as a vanilla 3/3, so its owner can\'t recast it until it dies or leaves, and most Clash decks have no way to get rid of their own commander. That\'s why he waits for High-Power, where decks carry sacrifice outlets and bounce.']}
+];
+const CARDS=[];
+Object.keys(GC).forEach(k=>GC[k].forEach(n=>CARDS.push(Object.assign({name:n,cat:k,from:DEF[k][0],slot:1,fm:k==='fast'?1:0,official:'Game Changer',why:[],kept:OVER[n]?0:1},OVER[n]||{}))));
+EXTRA.forEach(c=>CARDS.push(c));
+BANNED.forEach(n=>CARDS.push({name:n,cat:'ban',from:0,out:OUT.has(n)?1:0,official:'Banned',why:[],kept:1}));
+CARDS.sort((a,b)=>(a.out||0)-(b.out||0)||a.name.localeCompare(b.name));
+const ST={tier:0,from:'all',cat:'all',q:'',open:''};
+const tone=n=>n?'var(--b'+n+')':'#ff8a8a';
+const ECL='<svg class="ecm" viewBox="1.5 .6 29 29" role="img" aria-label="Eclipse"><path d="M16 2 26.2 6.5v7.7c0 6.7-4.4 11.6-10.2 13.9C10.2 25.8 5.8 20.9 5.8 14.2V6.5L16 2Z" fill="url(#ec-bg)"/><circle cx="16" cy="16.6" r="9" fill="url(#ec-cor)" clip-path="url(#ec-clip)"/><circle cx="16" cy="16.6" r="5" fill="#040208" stroke="#fff4c4" stroke-width=".9"/><path fill="#fffbeb" d="M19.9 9.3l1.02 2.38 2.38 1.02-2.38 1.02-1.02 2.38-1.02-2.38-2.38-1.02 2.38-1.02z"/><path d="M16 3.4 18.9 8.6 16 7.3 13.1 8.6Z" fill="url(#ec-gold)"/><path d="M16 2 26.2 6.5v7.7c0 6.7-4.4 11.6-10.2 13.9C10.2 25.8 5.8 20.9 5.8 14.2V6.5L16 2Z" fill="none" stroke="url(#ec-gold)" stroke-width="2" stroke-linejoin="round"/></svg>';
+const CROWN='<i class="ms ms-commander" aria-hidden="true"></i>';
+const fromLabel=c=>c.from===0?(c.out?'Out':'Banned'):c.from===1?'Any':'B'+c.from+'+';
+const tierName=n=>'Bracket '+n+' ('+TIERS[n-1].name+')';
+
+function paintStats(){
+ const back=CARDS.filter(c=>c.back).length,ban=CARDS.filter(c=>c.cat==='ban'&&!c.out).length,out=CARDS.filter(c=>c.out).length,kept=CARDS.filter(c=>c.official==='Game Changer'&&!c.off).length,off=CARDS.filter(c=>c.off).length;
+ $('stats').innerHTML=[[back,'banned cards come back'],[ban,'stay banned, legal in Anything Goes'],[out,'out everywhere'],[kept,'Game Changers kept as Eclipses, '+off+' taken off']].map(([n,t])=>`<div><b>${n}</b><span>${esc(t)}</span></div>`).join('');
+}
+function paintLadder(){
+ $('rail').innerHTML=TIERS.map(t=>`<div class="node${ST.tier===t.n?' on':''}" style="--t:${tone(t.n)}"><button type="button" data-tier="${t.n}" tabindex="-1">${t.n}</button></div>`).join('')+
+  TIERS.slice(0,4).map((t,i)=>`<div class="diff" style="left:${20*(i+1)}%"><small>The difference is</small><b>${esc(t.diff)}</b><i></i></div>`).join('');
+ $('tiers').innerHTML=TIERS.map(t=>`<article class="tier${ST.tier===t.n?' on':''}" style="--t:${tone(t.n)}" data-tier="${t.n}" tabindex="0" role="button" aria-pressed="${ST.tier===t.n}">
+   <div class="tier-h"><span class="shield">${SH}<b>${t.n}</b></span><div><h3>${esc(t.name)}</h3><div class="was">${esc(t.was)}</div></div></div>
+   <div><div class="lbl">Players expect</div></div>
+   <div class="expect">${t.expect.map(x=>`<p>${x}</p>`).join('')}</div>
+   <div class="pace">${t.paceP?esc(t.paceP):''}<b>${t.pace}</b>${esc(t.paceT)}</div>
+   <div><div class="lbl">The table enforces</div></div>
+   <ul class="rules">${t.rules.map(([k,h])=>`<li class="${k}">${MARK[k]}<span>${h}</span></li>`).join('')}</ul>
+   <span class="see">${ST.tier===t.n?'Showing its cards':'See its cards'}${CHEV}</span>
+  </article>`).join('');
+ document.querySelectorAll('[data-tier]').forEach(el=>{
+  const go=()=>{const n=+el.dataset.tier;ST.tier=ST.tier===n?0:n;ST.from=ST.tier?String(ST.tier):'all';ST.open='';paintLadder();paintList();if(ST.tier)$('list').scrollIntoView({behavior:'smooth',block:'start'})};
+  el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+ });
+}
+function legalIn(c,f){return f==='all'?true:f==='ban'?c.from===0:f==='back'?!!c.back:c.from!==0&&c.from<=+f}
+function paintList(){
+ const q=ST.q.trim().toLowerCase();
+ const base=CARDS.filter(c=>legalIn(c,ST.from)&&(!q||c.name.toLowerCase().includes(q)));
+ const F=[['all','All cards',0],['back','Back from the banlist',-2],['2','Legal in Clash',2],['3','Legal in High-Power',3],['4','Legal in Unlimited',4],['ban','Banned',-1]];
+ $('fromPills').innerHTML=F.map(([k,n,t])=>`<button type="button" class="pill${ST.from===k?' on':''}" data-from="${k}"${t?` style="--t:${t>0?tone(t):t===-2?'var(--green)':'#ff8a8a'}"`:''}>${t?'<i></i>':''}${n}</button>`).join('');
+ $('catPills').innerHTML=[['all','Every category']].concat(CATS).map(([k,n])=>{const c=k==='all'?base.length:base.filter(x=>x.cat===k).length;return `<button type="button" class="pill${ST.cat===k?' on':''}" data-cat="${k}">${esc(n)}<span class="n">${c}</span></button>`}).join('');
+ const shown=base.filter(c=>ST.cat==='all'||c.cat===ST.cat);
+ let h='';
+ CATS.forEach(([k,n])=>{
+  const g=shown.filter(c=>c.cat===k);if(!g.length)return;
+  h+=`<div class="group"><h3>${esc(n)}<span>${g.length}</span></h3><div class="cards">`+g.map(c=>{
+   const chips=(c.cz?`<span class="chip cz" title="Different rule as a commander">${CROWN}</span>`:'')+(c.slot?ECL:'');
+   const row=`<button type="button" class="cardrow${ST.open===c.name?' on':''}" style="--t:${tone(c.from)}" data-card="${esc(c.name)}" aria-expanded="${ST.open===c.name}"><span class="nm">${esc(c.name)}</span><span class="chips">${chips}<span class="from${c.from?'':' ban'}">${c.from?SH:''}${fromLabel(c)}</span></span></button>`;
+   return row}).join('')+'</div></div>';
+ });
+ const oc=ST.open&&shown.find(c=>c.name===ST.open);
+ $('groups').innerHTML=(h||'<div class="empty">No cards on the list match that.</div>')+(oc?verdict(oc):'');
+ placeV();
+ document.querySelectorAll('[data-from]').forEach(b=>b.onclick=()=>{ST.from=b.dataset.from;ST.tier=/^[2-4]$/.test(ST.from)?+ST.from:0;ST.open='';paintLadder();paintList()});
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{ST.cat=b.dataset.cat;ST.open='';paintList()});
+ document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{ST.open=ST.open===b.dataset.card?'':b.dataset.card;paintList()});
+}
+function placeV(){const G=$('groups'),v=G.querySelector('.verdict'),r=G.querySelector('.cardrow.on');G.style.paddingBottom='';if(!v||!r)return;const g=G.getBoundingClientRect(),b=r.getBoundingClientRect(),w=v.getBoundingClientRect().width,x=Math.max(0,Math.min(b.left-g.left,g.width-w)),y=b.bottom-g.top+10;v.style.left=x+'px';v.style.top=y+'px';v.style.setProperty('--cx',Math.max(22,Math.min(w-22,b.left-g.left+Math.min(b.width/2,60)-x))+'px');const over=y+v.offsetHeight+16-G.offsetHeight;if(over>0)G.style.paddingBottom=over+'px'}
+addEventListener('resize',placeV);
+const closeV=()=>{if(!ST.open)return;ST.open='';paintList()};
+document.addEventListener('click',e=>{if(ST.open&&!e.target.closest('.verdict,[data-card],[data-jump]'))closeV()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeV()});
+function verdict(c){
+ const where=c.from===0?(c.out?'Banned everywhere':'Banned in Brackets 1 to 5'):c.from===1?'Legal in every bracket'+(c.cz?' in the 99':''):'Legal from '+tierName(c.from)+' up'+(c.cz?' in the 99':'');
+ const slot=c.from===0?'':c.slot?(c.fm?'Yes, fast mana':'Yes'):c.off?'No. Off the list':'No';
+ const cz=c.cz?c.cz.label?c.cz.label:(c.cz.from===5?'cEDH only. The deck is placed there':'Legal from '+tierName(c.cz.from)+' up'+(c.cz.slot?', counts as an Eclipse':'')):'';
+ const rows=[['Noctem',where],slot&&['Eclipse',slot],cz&&['As a commander',cz],c.cond&&['Condition',c.cond],['Official',c.official],['Anything Goes',c.out?'Banned':'Legal']].filter(Boolean);
+ const img='https://noctem-art.noctem.workers.dev/c/normal/'+encodeURIComponent(c.name),alt='https://api.scryfall.com/cards/named?exact='+encodeURIComponent(c.name)+'&format=image&version=normal';
+ return `<div class="verdict${c.kept?' nowhy':''}" style="--t:${tone(c.from)}"><div class="vimg"><img alt="${esc(c.name)}" src="${img}" data-alt="${alt}" onload="this.classList.add('ok')" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}"></div><div><h4>${esc(c.name)}</h4>
+   ${rows.map(([k,v])=>`<div class="vrow"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  ${c.kept?'':`<div class="why"><div class="lbl">Why it sits here</div>
+   ${c.why.map(p=>`<p>${esc(p)}</p>`).join('')}
+   ${c.watch?`<div class="watch w"><span class="lbl">What we watch</span><p>${esc(c.watch)}</p></div>`:''}</div>`}</div>`;
+}
+$('q').oninput=e=>{ST.q=e.target.value;ST.open='';paintList()};
+document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{ST.from='all';ST.tier=0;ST.cat='all';ST.q='';$('q').value='';ST.open=b.dataset.jump;paintLadder();paintList();const el=document.querySelector('.cardrow.on');(el||$('list')).scrollIntoView({behavior:'smooth',block:'center'})});
+paintStats();paintLadder();paintList();
+})();
+</script>
+</body>
+</html>

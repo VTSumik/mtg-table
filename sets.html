@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Sets · Noctem Tabletop</title>
+<meta name="description" content="New and upcoming Magic sets: release dates, previewed cards, and reprints.">
+<meta name="theme-color" content="#020203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
+ --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;--green:#6ee7b7;
+ --ui:Inter,system-ui,sans-serif;--disp:Montserrat,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+html,body{margin:0;min-height:100%}
+body{background:#020203;color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:#7000ff;color:#fff}
+a{color:var(--lilac);text-decoration:none}a:hover{color:#fff}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #d1bcff;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:15%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+main{position:relative;z-index:1}
+
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 24px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:40px 0 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:#a855f7}
+.eyebrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.h-display{margin:12px 0 10px;font:900 clamp(34px,5vw,56px)/1.02 var(--disp);letter-spacing:-.035em;color:var(--ink)}
+.lead{font-size:16px;line-height:1.65;color:var(--dim);max-width:58ch}
+.muted{color:var(--dim);font-size:14px;line-height:1.65}
+
+.searchbox{display:flex;align-items:center;gap:9px;height:42px;padding:0 15px;border-radius:999px;background:rgba(8,8,16,.78);border:1px solid rgba(45,45,68,.95);min-width:260px;flex:0 1 360px;transition:border-color .15s}
+.searchbox:focus-within{border-color:var(--violet)}
+.searchbox svg{width:16px;height:16px;stroke:var(--dim);fill:none;stroke-width:2;flex:none}
+.searchbox input{flex:1;background:none;border:0;outline:none;color:var(--ink);font:500 13.5px/1.2 var(--ui)}
+.searchbox input::placeholder{color:var(--faint)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 14px/1 var(--ui);white-space:nowrap;transition:transform .2s,filter .2s,border-color .2s,color .2s,box-shadow .2s}
+.btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.97)}
+.btn-main{background:linear-gradient(180deg,#8a2bff,#7000ff);color:#fff;box-shadow:0 12px 30px -12px rgba(112,0,255,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-main:hover{filter:brightness(1.1);color:#fff}
+.btn-line{border:1px solid rgba(45,45,68,.95);color:var(--sub);background:rgba(8,8,14,.5)}
+.btn-line:hover{border-color:#d1bcff;color:#d1bcff}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.fchip{height:34px;padding:0 15px;border-radius:999px;border:1px solid rgba(45,45,68,.95);background:rgba(8,8,14,.5);color:var(--sub);font:600 13px/1 var(--ui);transition:border-color .2s,color .2s,background .2s}
+.fchip:hover{border-color:rgba(209,188,255,.5);color:var(--ink)}
+.fchip[aria-pressed="true"]{background:rgba(112,0,255,.18);border-color:rgba(168,85,247,.7);color:#fff}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 14px;margin:0 -2px 22px;scrollbar-width:thin;scrollbar-color:rgba(168,85,247,.4) transparent}
+.rlab{flex:none;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);font:700 10.5px/1 var(--ui);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);padding:0 2px}
+.rlab+.scard{margin-left:-2px}
+.rsep{flex:none;width:1px;margin:6px 6px;background:rgba(200,185,255,.12)}
+.scard{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:184px;padding:14px 15px 13px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(22,16,42,.8),rgba(7,5,16,.9));text-align:left;transition:border-color .2s,transform .2s,box-shadow .2s}
+.scard:hover{border-color:rgba(168,85,247,.55);transform:translateY(-2px)}
+.scard[aria-current="true"]{border-color:#a855f7;box-shadow:0 0 0 1px #a855f7,0 18px 40px -20px rgba(130,80,255,.7);background:linear-gradient(160deg,rgba(54,26,110,.75),rgba(12,8,28,.92))}
+.scard .ic{width:26px;height:26px;object-fit:contain;filter:invert(1);opacity:.9}
+.scard b{font:700 13.5px/1.3 var(--ui);color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.scard small{display:flex;align-items:center;gap:7px;font:500 12px/1 var(--ui);color:var(--dim)}
+.pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font:700 10.5px/1 var(--ui);letter-spacing:.05em;text-transform:uppercase;background:rgba(255,255,255,.06);color:var(--sub)}
+.pill.soon{background:rgba(112,0,255,.2);color:#e9ddff}
+.pill.new{background:rgba(110,231,183,.14);color:#a7f3d0}
+.detail{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:22px;padding:26px 28px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(22,16,42,.84),rgba(7,5,16,.92));margin-bottom:18px}
+.detail .art{position:absolute;inset:0 0 0 40%;z-index:-1;background-size:cover;background-position:center 30%;opacity:.22;-webkit-mask-image:linear-gradient(90deg,transparent,#000 50%);mask-image:linear-gradient(90deg,transparent,#000 50%)}
+.detail .bigic{flex:none;width:64px;height:64px;display:grid;place-items:center;border-radius:18px;background:rgba(112,0,255,.14);border:1px solid rgba(168,85,247,.35)}
+.detail .bigic img{width:38px;height:38px;object-fit:contain;filter:invert(1)}
+.detail h2{font:800 clamp(24px,3vw,34px)/1.1 var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.detail .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px;font-size:14px;color:var(--dim)}
+.detail .meta a{display:inline-flex;align-items:center;gap:4px}
+.detail .meta a.po{height:30px;padding:0 13px;border-radius:999px;background:rgba(112,0,255,.2);border:1px solid rgba(168,85,247,.55);color:#efe6ff;font:600 13px/1 var(--ui);transition:background .2s,border-color .2s}
+.detail .meta a.po:hover{background:rgba(112,0,255,.34);border-color:#a855f7;color:#fff}
+.detail .meta a.po svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid rgba(200,185,255,.12)}
+.tab{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--dim);font:600 14px/1 var(--ui);margin-bottom:-1px}
+.tab b{font:600 11.5px/1 var(--mono);padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--dim)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:#fff;border-bottom-color:#a855f7}
+.tab[aria-selected="true"] b{background:rgba(168,85,247,.2);color:#ede9fe}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px 14px}
+.cc{display:flex;flex-direction:column;gap:7px;padding:0;border:0;background:none;text-align:left}
+.cc img,.cc .ph{width:100%;aspect-ratio:488/680;border-radius:4.75%/3.5%;background:#0b0918;box-shadow:0 12px 26px -14px rgba(0,0,0,.9);transition:transform .2s,box-shadow .2s}
+.cc:hover img{transform:translateY(-3px);box-shadow:0 20px 34px -16px rgba(130,80,255,.55)}
+.cc span{font:600 12.5px/1.35 var(--ui);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc em{margin-top:-5px;font:700 10.5px/1.2 var(--ui);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#c4a8ff}
+.empty{padding:46px 20px;text-align:center;color:var(--dim);border:1px dashed rgba(200,185,255,.16);border-radius:18px}
+.more-row{display:flex;justify-content:center;margin:22px 0 10px}
+.ov{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(2,2,6,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ov.show{display:flex}
+.ovbox{position:relative;display:flex;gap:26px;max-width:860px;width:100%;max-height:calc(100dvh - 48px);overflow:auto;padding:24px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(24,18,46,.97),rgba(8,6,18,.98))}
+.ovbox img{flex:none;width:min(320px,42vw);aspect-ratio:488/680;border-radius:4.75%/3.5%;background:#0b0918}
+.ovbox h3{font:800 24px/1.15 var(--disp);color:var(--ink);padding-right:30px}
+.ovbox .ty{margin-top:6px;color:var(--sub);font-size:14px}
+.ovbox .tx{margin-top:14px;white-space:pre-line;color:var(--text);font-size:14.5px;line-height:1.6}
+.ovbox .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.ovx{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:999px;border:1px solid rgba(45,45,68,.95);background:rgba(8,8,14,.6);color:var(--sub);display:grid;place-items:center}
+.ovx svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+.note{margin:30px 0 50px;font-size:12.5px;color:var(--faint)}
+@media(max-width:700px){.detail{padding:20px;gap:16px}.detail .bigic{width:52px;height:52px}.grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px 10px}.ovbox{flex-direction:column;align-items:center}.ovbox img{width:min(300px,80vw)}.scard{width:164px}}
+</style>
+</head>
+<body>
+<script src="/shared/tt-header.js" data-active="explore"></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+<main>
+ <div class="wrap">
+  <section class="hero">
+   <div>
+    <span class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>Sets</span>
+    <h1 class="h-display">New &amp; upcoming sets</h1>
+    <p class="lead">Release dates, every previewed card as it lands, and what came back as a reprint.</p>
+   </div>
+  </section>
+  <div class="filters" role="group" aria-label="Kind of set">
+   <button type="button" class="fchip" data-k="" aria-pressed="true">All</button>
+   <button type="button" class="fchip" data-k="main" aria-pressed="false">Expansions</button>
+   <button type="button" class="fchip" data-k="cmdr" aria-pressed="false">Commander</button>
+   <button type="button" class="fchip" data-k="special" aria-pressed="false">Special</button>
+  </div>
+  <div class="rail" id="rail" aria-label="Sets"></div>
+  <section class="detail" id="detail" hidden>
+   <span class="art" id="dArt" aria-hidden="true"></span>
+   <span class="bigic"><img id="dIco" alt=""></span>
+   <div>
+    <h2 id="dName"></h2>
+    <div class="meta" id="dMeta"></div>
+   </div>
+  </section>
+  <div class="tabs" role="tablist" id="tabs" hidden>
+   <button type="button" class="tab" role="tab" data-t="new" aria-selected="true">New cards <b id="nNew">·</b></button>
+   <button type="button" class="tab" role="tab" data-t="reprint" aria-selected="false">Reprints <b id="nRep">·</b></button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="more-row" id="moreRow" hidden><button type="button" class="btn btn-line" id="moreB">Load more cards</button></div>
+  <p class="note">Set data and card images come from Scryfall. Newest previews show first.</p>
+ </div>
+</main>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovN">
+ <div class="ovbox">
+  <button type="button" class="ovx" id="ovX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <img id="ovI" alt="">
+  <div>
+   <h3 id="ovN"></h3>
+   <p class="ty" id="ovT"></p>
+   <p class="tx" id="ovX2"></p>
+   <div class="row">
+    <a class="btn btn-main" id="ovE" href="/explore">Find in Explore</a>
+    <a class="btn btn-line" id="ovS" href="#" target="_blank" rel="noopener noreferrer">Scryfall</a>
+   </div>
+  </div>
+ </div>
+</div>
+<script src="/shared/sets.js?v=2"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ALL=[],KIND='',CUR=null,TAB='new',PAGE=1,CARDS=[],MORE=false,TOK=0;
+const params=new URLSearchParams(location.search);
+function shown(){const list=TTSets.recent(ALL,90).filter(s=>!KIND||s.kind===KIND);
+ const rank={main:0,special:1,cmdr:2},tie=(a,b)=>rank[a.kind]-rank[b.kind];
+ const soon=list.filter(s=>TTSets.daysTo(s.date)>0).sort((a,b)=>TTSets.day(a.date)-TTSets.day(b.date)||tie(a,b)),out=list.filter(s=>TTSets.daysTo(s.date)<=0).sort((a,b)=>TTSets.day(b.date)-TTSets.day(a.date)||tie(a,b));return {soon,out}}
+function setCard(s){const n=TTSets.daysTo(s.date),d=TTSets.day(s.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});const tag=n>1?n+' days':n===1?'Tomorrow':n===0?'Today':n>-21?'New':TTSets.KIND_NAME[s.kind];
+ return `<button type="button" class="scard" data-c="${esc(s.code)}" aria-current="${CUR&&CUR.code===s.code}"><img class="ic" alt="" src="${esc(s.icon)}"><b>${esc(s.name)}</b><small><span class="pill ${n>0?'soon':n>-21?'new':''}">${esc(tag)}</span>${esc(d)}</small></button>`}
+function paintRail(){const {soon,out}=shown();let h='';if(soon.length)h+=`<span class="rlab">Coming</span>`+soon.map(setCard).join('');if(soon.length&&out.length)h+=`<span class="rsep"></span>`;if(out.length)h+=`<span class="rlab">Out now</span>`+out.map(setCard).join('');
+ $('rail').innerHTML=h||'<p class="empty" style="flex:1">No sets of this kind in the last 90 days or coming up.</p>'}
+function reveal(el,smooth){const r=$('rail'),rr=r.getBoundingClientRect(),lab=el.previousElementSibling&&el.previousElementSibling.classList.contains('rlab')?el.previousElementSibling:el,l=lab.getBoundingClientRect().left,rt=el.getBoundingClientRect().right;
+ let d=0;if(l<rr.left)d=l-rr.left-2;else if(rt>rr.right)d=rt-rr.right+2;if(d)r.scrollBy({left:d,behavior:smooth?'smooth':'auto'})}
+function pick(code,push){const s=ALL.find(x=>x.code===code);if(!s)return;CUR=s;TAB='new';paintRail();const el=document.querySelector(`.scard[data-c="${CSS.escape(code)}"]`);el&&reveal(el,push);
+ if(push){const u=new URL(location.href);u.searchParams.set('s',code);history.replaceState(null,'',u)}
+ const w=TTSets.when(s.date);$('detail').hidden=false;$('tabs').hidden=false;$('dName').textContent=s.name;$('dIco').src=s.icon||'';$('dArt').style.backgroundImage='';
+ $('dMeta').innerHTML=`<span class="pill ${w.soon?'soon':''}">${esc(w.soon?w.count:TTSets.KIND_NAME[s.kind])}</span><span>${esc(w.text)}</span><span>${s.count?esc(s.count)+' cards in the set':''}</span><a href="https://scryfall.com/sets/${esc(s.code)}" target="_blank" rel="noopener noreferrer">Scryfall ›</a>${w.soon?`<a class="po" href="https://locator.wizards.com/" target="_blank" rel="noopener noreferrer" title="Find a Wizards Play Network store near you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>Preorder at a local store</a>`:''}`;
+ $('nNew').textContent='·';$('nRep').textContent='·';syncTabs();load(true);
+ TTSets.count(s.code,'new').then(n=>{if(CUR===s)$('nNew').textContent=n}).catch(()=>{});
+ TTSets.count(s.code,'reprint').then(n=>{if(CUR===s)$('nRep').textContent=n}).catch(()=>{})}
+function syncTabs(){document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.t===TAB))}
+function load(reset){const s=CUR,my=++TOK;if(reset){PAGE=1;CARDS=[];$('grid').innerHTML=Array.from({length:12},()=>'<div class="cc"><div class="ph"></div></div>').join('');$('moreRow').hidden=true}
+ TTSets.cards(s.code,TAB,PAGE).then(r=>{if(my!==TOK)return;CARDS=group(CARDS.concat(r.cards));MORE=r.more;
+  if(reset&&TAB==='new'&&r.cards[0]&&r.cards[0].art)$('dArt').style.backgroundImage=`url("${r.cards[0].art.replace(/"/g,'%22')}")`;
+  paintGrid()}).catch(()=>{if(my===TOK)$('grid').innerHTML='<p class="empty" style="grid-column:1/-1">Scryfall did not answer. Try again in a moment.</p>'})}
+function group(list){const at={},out=[];list.forEach(c=>{if(!(c.oracle in at)){at[c.oracle]=out.length;out.push([])}out[at[c.oracle]].push(c)});
+ return out.flatMap(g=>g.sort((a,b)=>(parseInt(a.num)||0)-(parseInt(b.num)||0)).map((c,i)=>i&&!c.tag?{...c,tag:'Alt art'}:c))}
+function paintGrid(){const w=TTSets.when(CUR.date);$('grid').innerHTML=CARDS.length?CARDS.map((c,i)=>`<button type="button" class="cc" data-i="${i}"><img loading="lazy" decoding="async" alt="${esc(c.name)}" src="${esc(c.img)}"><span title="${esc(c.name)}">${esc(c.name)}</span>${c.tag?`<em>${esc(c.tag)}</em>`:''}</button>`).join(''):`<p class="empty" style="grid-column:1/-1">${TAB==='new'?(w.soon?'No new cards previewed yet. Check back as previews roll in.':'No new cards in this set.'):'No reprints '+(w.soon?'previewed yet.':'in this set.')}</p>`;$('moreRow').hidden=!MORE}
+function openCard(c){$('ovI').src=c.img;$('ovI').alt=c.name;$('ovN').textContent=c.name;$('ovT').textContent=[c.cost?c.cost.replace(/[{}]/g,''):'',c.type,c.tag].filter(Boolean).join(' · ');$('ovX2').textContent=c.text;
+ $('ovE').href='/explore?tab=cards&q='+encodeURIComponent('!"'+c.name+'"');$('ovS').href=c.uri||'https://scryfall.com';$('ov').classList.add('show');$('ovX').focus()}
+const close=()=>$('ov').classList.remove('show');
+$('ov').onclick=e=>{if(e.target===$('ov')||e.target.closest('#ovX'))close()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('show'))close()});
+$('rail').onclick=e=>{const b=e.target.closest('.scard');if(b)pick(b.dataset.c,true)};
+$('grid').onclick=e=>{const b=e.target.closest('.cc[data-i]');if(b)openCard(CARDS[+b.dataset.i])};
+$('tabs').onclick=e=>{const t=e.target.closest('.tab');if(!t||t.dataset.t===TAB)return;TAB=t.dataset.t;syncTabs();load(true)};
+$('moreB').onclick=()=>{PAGE++;load(false)};
+document.querySelector('.filters').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;KIND=b.dataset.k;document.querySelectorAll('.fchip').forEach(x=>x.setAttribute('aria-pressed',x===b));paintRail();const {soon,out}=shown();if(!CUR||(KIND&&CUR.kind!==KIND)){const n=soon[0]||out[0];if(n)pick(n.code,true)}};
+TTSets.sets().then(list=>{ALL=list;paintRail();const want=params.get('s'),f=TTSets.featured(list);const code=want&&list.some(s=>s.code===want)?want:f&&f.set.code;if(code)pick(code,false)})
+ .catch(()=>{$('rail').innerHTML='<p class="empty" style="flex:1">Could not load sets from Scryfall. Try again in a moment.</p>'});
+})();
+</script>
+</body>
+</html>
