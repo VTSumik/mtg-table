@@ -1,0 +1,19 @@
+name = "noctem-art"
+main = "worker.js"
+compatibility_date = "2026-11-09"
+workers_dev = true
+
+[vars]
+ROUNDS = "4"
+ALLOWED = "noctem.cc,noctem.workers.dev,vtsumik.github.io,localhost,127.0.0.1"
+
+[[r2_buckets]]
+binding = "ART"
+bucket_name = "noctem-art"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[services]]
+binding = "API"
+service = "tabletop-api"

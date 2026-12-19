@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Game server test · Noctem Tabletop</title>
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#020203;color:#e5e2e1;font:15px/1.6 Inter,system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:32px 22px}
+h1{font:800 26px/1.2 Montserrat,Inter,sans-serif;margin:0 0 6px}
+p{color:#a39cb2;margin:0 0 16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+input{flex:1 1 360px;background:#0c0b12;border:1px solid #2d2d44;border-radius:10px;color:#e5e2e1;padding:10px 12px;font:14px 'JetBrains Mono',monospace}
+button{background:linear-gradient(180deg,#8b6cff,#5b3fd1);border:1px solid #a690ff;color:#fff;border-radius:10px;padding:10px 16px;font:600 14px Inter,sans-serif;cursor:pointer}
+button.ghost{background:#0c0b12;border-color:#2d2d44}
+button:disabled{opacity:.4;cursor:default}
+.checks{display:grid;gap:8px;margin:18px 0}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #2d2d44;border-radius:10px;background:#0a0910}
+.ck b{min-width:22px;text-align:center}
+.ck.ok b{color:#6ee7b7}.ck.bad b{color:#ffb4ab}.ck.wait b{color:#a39cb2}
+.ck span{color:#ccc3da}
+pre{background:#07060c;border:1px solid #2d2d44;border-radius:10px;padding:12px;max-height:420px;overflow:auto;font:12.5px/1.5 'JetBrains Mono',monospace;color:#cfc8de;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Game server test</h1>
+<p>Signs in, connects to the game server, starts a game against an AI seat and checks that hidden cards stay hidden. Nothing here touches real games.</p>
+<div class="row"><input id="url" value="https://noctem-game.noctem.workers.dev" aria-label="Game server address"><button id="go">Run test</button><button id="pass" class="ghost" disabled>Pass priority</button><button id="stop" class="ghost" disabled>Concede and close</button></div>
+<div class="checks" id="checks"></div>
+<pre id="log"></pre>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),L=$('log');
+const STEPS=[['signin','Signed in and got a game ticket'],['open','Connected to the game server'],['hello','Handshake accepted (protocol versions match)'],['create','Game created with an AI opponent'],['state','Received a game state update'],['hidden','Opponent hand and libraries are hidden from you'],['prompt','Received your prompt data (viewer interaction)']];
+const st={};
+function draw(){$('checks').innerHTML=STEPS.map(([k,t])=>{const s=st[k]||'wait';return `<div class="ck ${s}"><b>${s==='ok'?'✓':s==='bad'?'✕':'·'}</b><span>${t}${typeof st[k+'_m']==='string'?' · '+esc(st[k+'_m']):''}</span></div>`}).join('')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function mark(k,ok,m){st[k]=ok?'ok':'bad';if(m!=null)st[k+'_m']=m;draw()}
+function log(...a){L.textContent+=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ')+'\n';L.scrollTop=L.scrollHeight}
+draw();
+const DECK={main_deck:[...Array(24).fill('Mountain'),...Array(4).fill('Lightning Bolt'),...Array(4).fill('Goblin Guide'),...Array(4).fill('Monastery Swiftspear'),...Array(4).fill('Lava Spike'),...Array(4).fill('Rift Bolt'),...Array(4).fill('Chain Lightning'),...Array(4).fill('Skewer the Critics'),...Array(4).fill('Searing Blaze'),...Array(4).fill('Eidolon of the Great Revel')],sideboard:[],commander:[]};
+let ws=null,me=null,last=null;
+function send(type,data){const m=data===undefined?{type}:{type,data};log('→',type);ws.send(JSON.stringify(m))}
+function summarize(s){const w=s.waiting_for||{};return `rev ${last?.state_revision} · turn ${s.turn_number??'?'} · waiting for ${w.type||'?'}`}
+function checkHidden(s){try{const objs=s.objects||{},leaks=[];(s.players||[]).forEach((p,i)=>{const mine=i===me;(mine?[]:p.hand||[]).forEach(id=>{const o=objs[id];if(o&&o.name&&!/hidden/i.test(o.name))leaks.push('their hand: '+o.name)});(p.library||[]).forEach(id=>{const o=objs[id];if(o&&o.name&&!/hidden/i.test(o.name))leaks.push((mine?'your':'their')+' library: '+o.name)})});const hand=(s.players?.[me]?.hand||[]).length;mark('hidden',!leaks.length,leaks.length?leaks.slice(0,4).join(', '):`you hold ${hand} cards; no hidden names came through`)}catch(e){mark('hidden',false,'could not read the state: '+e.message)}}
+async function run(){
+ Object.keys(st).forEach(k=>delete st[k]);draw();L.textContent='';$('go').disabled=true;
+ let ticket;try{await TTAccount.ready;if(!(TTAccount.user&&TTAccount.user()))throw new Error('not signed in');const t=await TTAccount.api('GET','/ranked/ticket');ticket=t&&t.ticket;if(!ticket)throw new Error('no ticket in the reply');mark('signin',true)}catch(e){mark('signin',false,'sign in on this site first ('+e.message+')');$('go').disabled=false;return}
+ const base=$('url').value.trim().replace(/\/$/,'').replace(/^http/,'ws');
+ ws=new WebSocket(base+'/ws?ticket='+encodeURIComponent(ticket));
+ ws.onopen=()=>mark('open',true);
+ ws.onerror=()=>{mark('open',false,'the socket reported an error');};
+ ws.onclose=e=>{log('closed',e.code,e.reason||'');$('pass').disabled=$('stop').disabled=true;$('go').disabled=false};
+ ws.onmessage=ev=>{let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:'')}catch(e){log('← (binary or unreadable message)');return}
+  const t=m.type,d=m.data||{};log('←',t);
+  if(t==='ServerHello'){log('  server',d.server_version,'protocol',d.protocol_version,'mode',d.mode);send('ClientHello',{client_version:'noctem-server-test',build_commit:'',protocol_version:d.protocol_version,lobby_protocol_version:d.lobby_protocol_version??null,wire_formats:[],state_codecs:[]});
+   setTimeout(()=>{if(!st.hello){mark('hello',true,'no error after hello');send('CreateGameWithSettings',{deck:DECK,display_name:'Server test',public:false,password:null,timer_seconds:null,player_count:2,ai_seats:[{seatIndex:1,difficulty:'Medium',deckName:null}],format_config:null,room_name:null,host_peer_id:null,draft_metadata:null,start_when_full:true,ranked:false,requested_code:null})}},800);return}
+  if(t==='GameCreated'||t==='SessionAttached'){if(d.player_id!=null)me=+d.player_id;mark('create',true,'game '+d.game_code);log('   game',d.game_code,'(player token received, not shown)');return}
+  if(t==='GameStarted'||t==='StateUpdate'){if(d.your_player!=null)me=+d.your_player;if(t==='GameStarted'&&!st.create)mark('create',true,'started');last=d;const s=d.state||{};if(me==null)me=0;mark('state',true,summarize(s));checkHidden(s);const vi=d.viewer_interaction;mark('prompt',!!vi,vi?('keys: '+Object.keys(vi).slice(0,6).join(', ')):'missing');$('pass').disabled=$('stop').disabled=false;return}
+  if(/Rejected|Failed|Error|Abandoned/.test(t)){log('  ',JSON.stringify(d).slice(0,500));if(!st.create)mark('create',false,t)}
+  else log('  ',JSON.stringify(d).slice(0,200))};
+}
+$('go').onclick=run;
+$('pass').onclick=()=>{const la=last?.legal_actions||[];const p=la.find(a=>a&&a.type==='PassPriority')||la[0];if(p)send('Action',{action:p});else log('no legal action to send')};
+$('stop').onclick=()=>{try{send('Concede')}catch(e){}setTimeout(()=>ws&&ws.close(),300)};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the table
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Get the newest engine build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! git clone -q --depth 1 --branch engine-build \
+               "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" eb; then
+            echo "::error::There is no engine build yet. Run it once: Actions -> Build engine -> Run workflow."
+            exit 1
+          fi
+          mkdir -p engine
+          for f in eb/*; do
+            case "$f" in
+              *.gz) gunzip -c "$f" > "engine/$(basename "${f%.gz}")" ;;
+              *) cp "$f" engine/ ;;
+            esac
+          done
+          # engine builds made before this workflow existed didn't store the token
+          # art: keep the copy that's already live until the next engine build
+          if [ ! -f engine/tokens.json ]; then
+            curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/engine/tokens.json" -o engine/tokens.json \
+              && echo "Token art kept from the live site" || echo "::warning::No token art yet; the next engine build adds it"
+          fi
+          cat engine/version.json
+          ls -la engine
+
+      - name: Assemble the site
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          rsync -a --exclude '.git' --exclude '.github' site/ _site/
+          mkdir -p _site/engine
+          cp -r engine/. _site/engine/
+          touch _site/.nojekyll
+          du -sh _site _site/engine/*
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

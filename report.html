@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabletop">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}))</script>
+<title>Report · Noctem Tabletop</title>
+<meta name="description" content="Report a player or a bug to the Noctem Tabletop studio.">
+<meta name="theme-color" content="#020203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/tt-header.css">
+<script src="/shared/account.js"></script>
+<script src="/account/tt-account.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
+ --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;--green:#6ee7b7;
+ --ui:Inter,system-ui,sans-serif;--disp:Montserrat,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:#020203;color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:#7000ff;color:#fff}
+a{color:var(--lilac);text-decoration:none}a:hover{color:#fff}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid #d1bcff;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glow .a{top:15%;right:-8%;width:700px;height:700px;background:rgba(168,85,247,.1)}
+.glow .b{top:-5%;left:-10%;width:650px;height:650px;background:rgba(112,0,255,.09)}
+main{position:relative;z-index:1}
+
+.wrap{width:100%;max-width:980px;margin:0 auto;padding:0 24px}
+.hero{padding:40px 0 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:#a855f7}
+.eyebrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.h-display{margin:12px 0 10px;font:900 clamp(34px,5vw,56px)/1.02 var(--disp);letter-spacing:-.035em;color:var(--ink)}
+.lead{font-size:16px;line-height:1.65;color:var(--dim);max-width:58ch}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:700 14px/1 var(--ui);white-space:nowrap;transition:transform .2s,filter .2s,border-color .2s,color .2s,box-shadow .2s;background:none}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn-main{background:linear-gradient(180deg,#8a2bff,#7000ff);color:#fff;box-shadow:0 12px 30px -12px rgba(112,0,255,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-main:hover{filter:brightness(1.1);color:#fff}
+.btn-line{border:1px solid rgba(45,45,68,.95);color:var(--sub);background:rgba(8,8,14,.5);font-weight:600}
+.btn-line:hover{border-color:#d1bcff;color:#d1bcff}
+
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:22px}
+@media(max-width:620px){.pick{grid-template-columns:1fr}}
+.qcard{position:relative;display:flex;flex-direction:column;gap:7px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:20px;color:var(--ink);text-align:left;transition:transform .2s,border-color .2s,box-shadow .2s,background .2s}
+.qcard:hover{transform:translateY(-3px);border-color:rgba(209,188,255,.42);box-shadow:0 18px 40px -20px rgba(112,0,255,.45)}
+.qcard[aria-pressed=true]{border-color:rgba(168,85,247,.75);background:linear-gradient(180deg,rgba(112,0,255,.2),rgba(2,2,3,.45));box-shadow:0 18px 44px -22px rgba(112,0,255,.7)}
+.qcard[aria-pressed=true]::after{content:'';position:absolute;top:18px;right:18px;width:10px;height:10px;border-radius:50%;background:#a855f7;box-shadow:0 0 14px #a855f7}
+.exico{width:40px;height:40px;border-radius:12px;background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.25);display:grid;place-items:center;color:var(--lilac);margin-bottom:4px}
+.exico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qcard b{font:800 17px/1.2 var(--disp);color:var(--ink)}
+.qcard p{font-size:13.5px;color:var(--dim);line-height:1.5}
+
+.card{border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(26,26,46,.48),rgba(2,2,3,.4));padding:26px;display:flex;flex-direction:column;gap:16px;margin-bottom:18px}
+.card h2{font:800 22px/1.15 var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.card .sub{margin:-8px 0 0;color:var(--dim);font-size:14px;max-width:70ch}
+.lb{font:700 11px/1 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:4px 0 -6px}
+
+.searchbox{display:flex;align-items:center;gap:9px;height:46px;padding:0 16px;border-radius:999px;background:rgba(8,8,16,.78);border:1px solid rgba(45,45,68,.95);transition:border-color .15s}
+.searchbox:focus-within{border-color:var(--violet)}
+.searchbox svg{width:16px;height:16px;stroke:var(--dim);fill:none;stroke-width:2;flex:none}
+.searchbox input{flex:1;background:none;border:0;outline:none;color:var(--ink);font:500 14.5px/1.2 var(--ui)}
+.searchbox input::placeholder{color:var(--faint)}
+
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.pt{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid rgba(45,45,68,.85);background:rgba(8,8,16,.6);color:var(--ink);text-align:left;transition:border-color .15s,background .15s,transform .15s}
+.pt:hover{border-color:rgba(209,188,255,.45);background:rgba(168,85,247,.08);transform:translateY(-1px)}
+.pt b{display:block;font:600 14.5px/1.25 var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt small{display:block;color:var(--dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt .w{flex:1}
+.av{position:relative;width:42px;height:42px;border-radius:50%;flex:none;background:#2a2340 center/cover;display:grid;place-items:center;font:700 13px var(--disp);color:var(--ink);border:1px solid rgba(209,188,255,.16)}
+.av.lg{width:56px;height:56px;font-size:17px}
+.tagx{display:inline-flex;align-items:center;font:700 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid rgba(45,45,68,.95);color:var(--lilac)}
+.tagx.amber{color:var(--amber);border-color:rgba(255,183,131,.4);background:rgba(255,183,131,.08)}
+.tagx.green{color:var(--green);border-color:rgba(110,231,183,.35);background:rgba(110,231,183,.07)}
+.tagx.dim{color:var(--dim)}
+
+.who{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:1px solid rgba(168,85,247,.45);background:rgba(112,0,255,.08)}
+.who .w{flex:1}
+.who b{display:block;font:800 18px/1.2 var(--disp);color:var(--ink)}
+.who small{color:var(--dim);font-size:13px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(45,45,68,.95);background:rgba(8,8,14,.5);color:var(--sub);font:600 13.5px var(--ui);transition:border-color .15s,background .15s,color .15s}
+.chips button:hover{border-color:rgba(209,188,255,.45)}
+.chips button.on{border-color:#a855f7;background:rgba(168,85,247,.2);color:#fff}
+
+.kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.kind{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;border:1px solid rgba(45,45,68,.85);background:rgba(8,8,16,.6);text-align:left;color:var(--ink);transition:border-color .15s,background .15s}
+.kind:hover{border-color:rgba(209,188,255,.45)}
+.kind.on{border-color:#a855f7;background:rgba(168,85,247,.14)}
+.kind svg{width:18px;height:18px;fill:none;stroke:var(--lilac);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kind b{font:700 14px/1.3 var(--ui)}
+.kind small{color:var(--dim);font-size:12.5px;line-height:1.45}
+
+.area{display:block;width:100%;min-height:130px;padding:14px 16px;border-radius:16px;border:1px solid rgba(45,45,68,.95);background:rgba(8,8,16,.78);color:var(--ink);font:15px/1.6 var(--ui);resize:vertical;outline:none;transition:border-color .15s}
+.area:focus{border-color:var(--violet)}
+.area::placeholder{color:var(--faint)}
+
+.drop{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1px dashed rgba(45,45,68,.95);background:rgba(8,8,16,.45);color:var(--dim);font-size:13.5px;transition:border-color .15s,background .15s;cursor:pointer}
+.drop:hover,.drop.over{border-color:rgba(209,188,255,.55);background:rgba(168,85,247,.07)}
+.drop svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--lilac);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.drop b{color:var(--ink);font-weight:600}
+.drop img{max-height:84px;max-width:160px;border-radius:10px;border:1px solid rgba(209,188,255,.2)}
+.drop .x{margin-left:auto;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(45,45,68,.95);background:none;color:var(--sub);font:600 12.5px var(--ui)}
+
+.ctx{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.2);color:var(--sub);font-size:13px;line-height:1.55}
+.ctx svg{width:16px;height:16px;flex:none;margin-top:2px;fill:none;stroke:var(--lilac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.err{min-height:18px;color:#f87171;font-size:13px}
+.foot-row{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+
+.done{align-items:center;text-align:center;padding:40px 26px}
+.done .exico{width:56px;height:56px;border-radius:16px;margin:0 auto 4px}
+.done .exico svg{width:26px;height:26px}
+.done p{color:var(--dim);max-width:46ch;margin:0 auto}
+
+.mine{display:flex;flex-direction:column;gap:10px}
+.mr{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:16px;border:1px solid rgba(45,45,68,.85);background:rgba(8,8,16,.6)}
+.mr .top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.mr .top span{color:var(--faint);font-size:12.5px}
+.mr p{color:var(--sub);font-size:14px}
+.mr .rep{color:var(--ink);font-size:13.5px;padding:10px 12px;border-radius:12px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.2)}
+.mr .rep b{color:var(--lilac);font-weight:600}
+.empty{padding:28px 20px;text-align:center;color:var(--dim);background:rgba(8,8,16,.55);border:1px dashed rgba(45,45,68,.95);border-radius:18px;font-size:14px}
+.sk{height:68px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.07),rgba(255,255,255,.03));background-size:200% 100%;animation:skm 1.4s linear infinite}
+@keyframes skm{to{background-position:-200% 0}}
+
+
+
+
+
+
+
+
+@media(max-width:767px){.wrap{padding:0 18px}.hero{padding:24px 0 22px}.card{padding:20px}}
+@media(max-width:560px){.kinds{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kind{padding:12px;gap:4px}.kind b{font-size:13px}.kind small{font-size:11.5px}.kind:last-child{grid-column:1/-1}.ptiles{grid-template-columns:1fr}.h-display{font-size:34px}.foot-row .btn{flex:1}.area{font-size:16px}.searchbox input{font-size:16px}}
+</style>
+</head>
+<body>
+<script src="/shared/tt-header.js" data-active="help"></script>
+<div class="glow" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+
+<main>
+ <div class="wrap">
+  <section class="hero">
+   <span class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>Support</span>
+   <h1 class="h-display">Report Center</h1>
+   <p class="lead">Tell the studio about a player who ruined a game or a bug that broke one. Reports go straight to the studio, and nobody else sees them.</p>
+  </section>
+
+  <section class="pick" aria-label="What are you reporting">
+   <button class="qcard" type="button" data-mode="player" aria-pressed="false">
+    <span class="exico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M17 8v5M17 16v.01"/></svg></span>
+    <b>Report a player</b><p>Cheating, leaving games, stalling, harassment, or an offensive name or picture.</p>
+   </button>
+   <button class="qcard" type="button" data-mode="bug" aria-pressed="false">
+    <span class="exico"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M12 11v9M4 12h3M17 12h3M5 7l2.5 2M19 7l-2.5 2M5 18l2.5-2M19 18l-2.5-2"/></svg></span>
+    <b>Report a bug</b><p>A card that worked wrong, something broken on screen, lag, or trouble with your account.</p>
+   </button>
+  </section>
+
+  <section class="card" id="signin" hidden>
+   <h2>Sign in to send a report</h2>
+   <p class="sub">Reports are tied to your account so one person can't flood the studio, and so you can see when a bug you reported gets fixed.</p>
+   <div><button class="btn btn-main" type="button" id="signinBtn">Sign in with Google</button></div>
+  </section>
+
+  <section class="card" id="player" hidden>
+   <div id="pChoose">
+    <h2>Who do you want to report?</h2>
+    <p class="sub" style="margin-top:8px">Pick someone you played with, or search for them by name or handle.</p>
+    <label class="searchbox" style="margin-top:16px">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+     <input id="pq" type="search" placeholder="Search players by name or handle" autocomplete="off" spellcheck="false" aria-label="Search players">
+    </label>
+    <div id="plist" style="margin-top:16px;display:flex;flex-direction:column;gap:14px"></div>
+   </div>
+   <div id="pForm" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div class="who" id="pWho"></div>
+    <div class="lb">What happened</div>
+    <div class="chips" id="pReasons"></div>
+    <div class="lb">Details</div>
+    <textarea class="area" id="pNote" maxlength="1000" placeholder="What did they do? Turn numbers and what you saw help the most."></textarea>
+    <div class="ctx" id="pCtx"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span></span></div>
+    <div class="err" id="pErr" role="alert"></div>
+    <div class="foot-row"><button class="btn btn-line" type="button" id="pBack">Pick someone else</button><button class="btn btn-main" type="button" id="pSend">Send report</button></div>
+   </div>
+  </section>
+
+  <section class="card" id="bug" hidden>
+   <h2>What went wrong?</h2>
+   <p class="sub">The more exact you are, the faster it gets fixed.</p>
+   <div class="kinds" id="bKinds"></div>
+   <div class="lb">What happened</div>
+   <textarea class="area" id="bNote" maxlength="2000" placeholder="What happened, and what you expected instead."></textarea>
+   <div class="lb">Screenshot</div>
+   <label class="drop" id="bDrop" tabindex="0">
+    <input type="file" id="bFile" accept="image/*" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>
+    <span id="bDropTx"><b>Add a screenshot</b> · tap to pick one, or paste or drop it here</span>
+   </label>
+   <div class="ctx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg><span id="bCtx"></span></div>
+   <div class="err" id="bErr" role="alert"></div>
+   <div class="foot-row"><button class="btn btn-main" type="button" id="bSend">Send bug report</button></div>
+  </section>
+
+  <section class="card done" id="sent" hidden>
+   <span class="exico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+   <h2 id="sentT">Report sent</h2>
+   <p id="sentP"></p>
+   <div class="foot-row" style="justify-content:center"><button class="btn btn-line" type="button" id="again">Send another</button><a class="btn btn-main" href="/">Back to Tabletop</a></div>
+  </section>
+
+  <section class="card" id="mineCard" hidden>
+   <h2>Your bug reports</h2>
+   <p class="sub">Where each one stands. Player reports stay private, so they don't show here.</p>
+   <div class="mine" id="mine"></div>
+  </section>
+ </div>
+</main>
+
+<footer class="tt-foot"></footer>
+
+<script>
+(function(){
+ const $=id=>document.getElementById(id),esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const REASONS=[['leaving','Left the game'],['stalling','Stalling'],['abuse','Abuse or harassment'],['cheating','Cheating'],['name','Offensive name or picture'],['other','Something else']];
+ const KINDS=[
+  ['rules','A card or rule worked wrong','A trigger, cost or rule did the wrong thing.','<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h3"/>','Which card, what you expected, and what happened instead.'],
+  ['display','Something looks broken','Overlapping, missing or glitchy on screen.','<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9l3 3M14 8l2 2"/>','Where on the page, and what it looked like.'],
+  ['connection','Connection or lag','Dropped from a room, freezing or slow moves.','<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 20h.01"/>','What you were doing when it happened, and how long it lasted.'],
+  ['account','My account or decks','Sign-in, profile, decks or ranked rating.','<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>','What went wrong with your account, profile or decks.'],
+  ['other','Something else','Anything that doesn’t fit above.','<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.8v.5M12 17.5v.01"/>','What happened, and what you expected instead.']];
+ const ST={new:['Received','dim'],confirmed:['Confirmed','amber'],fixed:['Fixed','green'],wontfix:['Won’t fix','dim']};
+ let mode=/bug/.test(location.hash)?'bug':'player',target=null,reason='',kind='',shot=null,recent=[],qn=0,qt=null;
+ const A=()=>window.TTAccount,K=()=>window.TTSocial&&TTSocial.kit,user=()=>A()&&A().user();
+ const when=t=>{const s=(Date.now()-new Date(t))/1e3;return s<90?'just now':s<3600?Math.round(s/60)+'m ago':s<86400?Math.round(s/3600)+'h ago':s<86400*7?Math.round(s/86400)+'d ago':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+ const av=(p,cls)=>'<span class="av'+(cls?' '+cls:'')+'"'+(p.avatar?' style="background-image:url(\''+esc(p.avatar)+'\')"':'')+'>'+(p.avatar?'':esc(String(p.name||p.handle||'P').trim().slice(0,2).toUpperCase()))+'</span>';
+ const tile=(p,line)=>'<button class="pt" type="button" data-h="'+esc(p.handle)+'" data-n="'+esc(p.name||p.handle)+'" data-a="'+esc(p.avatar||'')+'" data-r="'+esc(p.room||'')+'">'+av(p)+'<span class="w"><b>'+esc(p.name||p.handle)+'</b><small>'+esc(line)+'</small></span></button>';
+
+ function show(){
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  const signed=!!user();
+  $('signin').hidden=signed; $('sent').hidden=true;
+  $('player').hidden=!signed||mode!=='player'; $('bug').hidden=!signed||mode!=='bug';
+  if(signed&&mode==='player'&&!target)loadRecent();
+  if(signed&&mode==='bug')bugCtx();
+  if(signed)mine();
+ }
+ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;history.replaceState(null,'','#'+mode);show();const c=$(mode);if(c&&!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})}));
+ $('signinBtn').onclick=()=>A()&&A().signIn();
+
+ function paintPlayers(list){
+  const d=window.TTFriends&&TTFriends.data,fr=((d&&d.friends)||[]).filter(f=>!list.some(r=>r.handle===String(f.handle).toLowerCase()));
+  let h='';
+  if(list.length)h+='<div class="lb">Played with recently</div><div class="ptiles">'+list.map(r=>tile(r,(r.ranked?'Ranked · ':'')+'Played '+when(r.at))).join('')+'</div>';
+  if(fr.length)h+='<div class="lb">Friends</div><div class="ptiles">'+fr.map(f=>tile(f,'@'+f.handle)).join('')+'</div>';
+  $('plist').innerHTML=h||'<div class="empty">Nobody you’ve played with yet. Search for them by name or handle above.</div>';
+ }
+ function loadRecent(){
+  if($('pq').value.trim().length>=2)return;
+  const loc=(K()?K().recent():[]).map(x=>({handle:x.handle,name:x.name,avatar:x.avatar,at:x.at,room:x.room}));
+  recent=loc; if(!recent.length)$('plist').innerHTML='<div class="sk"></div><div class="sk"></div>'; else paintPlayers(recent);
+  A().api('GET','/recent-players').then(j=>{
+   const m={};loc.concat((j.players||[]).map(x=>({handle:String(x.handle).toLowerCase(),name:x.name,avatar:x.avatar,at:x.at,room:x.room,ranked:x.ranked}))).forEach(x=>{const o=m[x.handle];if(!o||new Date(x.at)>new Date(o.at))m[x.handle]=Object.assign({},o||{},x,{ranked:(o&&o.ranked)||x.ranked})});
+   recent=Object.values(m).sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,12);
+   if($('pq').value.trim().length<2)paintPlayers(recent);
+  },()=>{if($('pq').value.trim().length<2)paintPlayers(recent)});
+ }
+ addEventListener('tt-friends',()=>{if(mode==='player'&&!target&&$('pq').value.trim().length<2)paintPlayers(recent)});
+ $('pq').addEventListener('input',()=>{
+  clearTimeout(qt);const v=$('pq').value.trim().replace(/^@/,'');
+  if(v.length<2){paintPlayers(recent);return}
+  const n=++qn;qt=setTimeout(()=>A().api('GET','/people?q='+encodeURIComponent(v)).then(j=>{if(n!==qn)return;const l=j.players||[];$('plist').innerHTML=l.length?'<div class="lb">Players</div><div class="ptiles">'+l.map(x=>tile(x,'@'+x.handle)).join('')+'</div>':'<div class="empty">Nobody matches “'+esc(v)+'”.</div>'},e=>{if(n===qn)$('plist').innerHTML='<div class="empty">'+esc(e.message||'Search isn’t working right now')+'</div>'}),250);
+ });
+ $('plist').addEventListener('click',e=>{const t=e.target.closest('.pt');if(!t)return;choose({handle:t.dataset.h,name:t.dataset.n,avatar:t.dataset.a,room:t.dataset.r})});
+ function choose(p){
+  target=p;reason='';$('pNote').value='';$('pErr').textContent='';
+  $('pWho').innerHTML=av(p,'lg')+'<span class="w"><b>'+esc(p.name||p.handle)+'</b><small>@'+esc(p.handle)+'</small></span>';
+  $('pReasons').innerHTML=REASONS.map(r=>'<button type="button" data-r="'+r[0]+'">'+r[1]+'</button>').join('');
+  $('pCtx').querySelector('span').textContent='Only the studio sees this, and @'+p.handle+' won’t know it was you.'+(p.room?' Room '+p.room+' is attached so the studio can check the game.':'');
+  $('pChoose').hidden=true;$('pForm').hidden=false;$('pForm').style.display='flex';
+  $('player').scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ $('pReasons').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;reason=b.dataset.r;$('pReasons').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('pErr').textContent=''});
+ $('pBack').onclick=()=>{target=null;$('pForm').hidden=true;$('pForm').style.display='';$('pChoose').hidden=false;loadRecent()};
+ $('pSend').onclick=()=>{
+  if(!reason){$('pErr').textContent='Pick what happened first.';return}
+  if(reason==='other'&&!$('pNote').value.trim()){$('pErr').textContent='Tell the studio what happened.';$('pNote').focus();return}
+  const b=$('pSend');b.disabled=true;b.textContent='Sending…';
+  A().api('POST','/report',{handle:target.handle,reason,note:$('pNote').value.trim(),context:target.room?'room':'report-page',ref:target.room||''}).then(()=>{
+   done('Report sent','Thanks for looking out for the table. The studio will look at @'+target.handle+'’s games.');
+   target=null;$('pForm').hidden=true;$('pForm').style.display='';$('pChoose').hidden=false;
+  },x=>{$('pErr').textContent=x.message||'Couldn’t send that. Try again in a moment.'}).then(()=>{b.disabled=false;b.textContent='Send report'});
+ };
+
+ $('bKinds').innerHTML=KINDS.map(k=>'<button class="kind" type="button" data-k="'+k[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+k[3]+'</svg><b>'+k[1]+'</b><small>'+k[2]+'</small></button>').join('');
+ $('bKinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('bKinds').querySelectorAll('.kind').forEach(x=>x.classList.toggle('on',x===b));$('bNote').placeholder=KINDS.find(k=>k[0]===kind)[4];$('bErr').textContent=''});
+ function bugCtx(){const er=A()&&A().errors?A().errors():[];$('bCtx').textContent='Sent with it: this page, your device ('+(K()?K().device():'browser')+')'+(er.length?', and the errors this page hit':'')+', so the studio can reproduce it. For a bug in a game, report it from the game itself and its last few steps come along too.'}
+ function setShot(f){
+  if(!f||!/^image\//.test(f.type)){$('bErr').textContent='That file isn’t an image.';return}
+  $('bErr').textContent='';
+  (K()?K().shrink(f):Promise.resolve(f)).then(b=>{shot=b;$('bDropTx').innerHTML='<img alt="Your screenshot" src="'+URL.createObjectURL(b)+'"> <b>Screenshot added</b><button class="x" type="button" id="bRm">Remove</button>'},x=>{$('bErr').textContent=x.message});
+ }
+ $('bFile').onchange=()=>{const f=$('bFile').files[0];$('bFile').value='';if(f)setShot(f)};
+ $('bDrop').addEventListener('click',e=>{if(e.target.id==='bRm'){e.preventDefault();shot=null;$('bDropTx').innerHTML='<b>Add a screenshot</b> · tap to pick one, or paste or drop it here'}});
+ $('bDrop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('bFile').click()}});
+ ['dragenter','dragover'].forEach(n=>$('bDrop').addEventListener(n,e=>{e.preventDefault();$('bDrop').classList.add('over')}));
+ ['dragleave','drop'].forEach(n=>$('bDrop').addEventListener(n,e=>{e.preventDefault();$('bDrop').classList.remove('over')}));
+ $('bDrop').addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)setShot(f)});
+ addEventListener('paste',e=>{if(mode!=='bug'||$('bug').hidden)return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>/^image\//.test(i.type));if(it){e.preventDefault();setShot(it.getAsFile())}});
+ $('bSend').onclick=()=>{
+  if(!kind){$('bErr').textContent='Pick what kind of bug it is first.';return}
+  if($('bNote').value.trim().length<4){$('bErr').textContent='Tell the studio what happened.';$('bNote').focus();return}
+  const b=$('bSend');b.disabled=true;b.textContent='Sending…';$('bErr').textContent='';
+  (shot?A().api('POST','/bug/shot',shot,true).then(j=>j.shot):Promise.resolve(null)).then(key=>A().api('POST','/bug',{category:kind,note:$('bNote').value.trim(),page:document.referrer?new URL(document.referrer).pathname:'/report',device:K()?K().device():'',room:'',log:K()?K().bugLog():'',shot:key})).then(()=>{
+   kind='';shot=null;$('bNote').value='';$('bKinds').querySelectorAll('.kind').forEach(x=>x.classList.remove('on'));$('bDropTx').innerHTML='<b>Add a screenshot</b> · tap to pick one, or paste or drop it here';
+   done('Bug report sent','Thank you. You’ll see where it stands below, and you’ll get a note on the site when it’s fixed.');mine();
+  },x=>{$('bErr').textContent=x.message||'Couldn’t send that. Try again in a moment.'}).then(()=>{b.disabled=false;b.textContent='Send bug report'});
+ };
+
+ function done(t,p){$('sentT').textContent=t;$('sentP').textContent=p;$('player').hidden=true;$('bug').hidden=true;$('sent').hidden=false;$('sent').scrollIntoView({behavior:'smooth',block:'center'})}
+ $('again').onclick=show;
+
+ function mine(){
+  A().api('GET','/bugs/mine').then(j=>{
+   const l=j.bugs||[];$('mineCard').hidden=!l.length;if(!l.length)return;
+   const KN=Object.fromEntries(KINDS.map(k=>[k[0],k[1]]));
+   $('mine').innerHTML=l.map(b=>'<div class="mr"><div class="top"><span class="tagx '+(ST[b.status]||ST.new)[1]+'">'+(ST[b.status]||ST.new)[0]+'</span><span>'+esc(KN[b.category]||'')+' · '+when(b.at)+'</span></div><p>'+esc(b.note)+'</p>'+(b.reply?'<div class="rep"><b>From the studio:</b> '+esc(b.reply)+'</div>':'')+'</div>').join('');
+   if(l.some(b=>!b.seen))A().api('POST','/bugs/seen',{}).catch(()=>{});
+  }).catch(()=>{});
+ }
+
+ function boot(){show()}
+ const go=()=>{if(window.TTAccount)TTAccount.ready.then(boot);else setTimeout(go,50)};
+ go();
+ document.addEventListener('tt-account',()=>{target=null;show()});
+ addEventListener('hashchange',()=>{const m=/bug/.test(location.hash)?'bug':/player/.test(location.hash)?'player':mode;if(m!==mode){mode=m;show()}});
+ addEventListener('tt-social',()=>{if(user()&&mode==='player'&&!target)loadRecent()});
+})();
+</script>
+</body>
+</html>
