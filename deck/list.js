@@ -65,16 +65,6 @@ function groups(){const list=deck.cards.map((e,i)=>({e,i})).filter(x=>inPlay(x.e
  return order.filter(k=>G.has(k)).map(k=>({k,items:G.get(k).sort(sorter()),n:G.get(k).reduce((n,x)=>n+x.e.qty,0)}))}
 function cardName(e){return e.card?e.card.name:e.asked}
 let LCI=null;
-function pairKind(c){const o=String(c.oracle||''),t=String(c.type||''),nm=String(c.name||'').split(' // ')[0];
- const pw=(o.match(/(?:^|\n)Partner with ([^\n(]+?)\s*(?:\(|\n|$)/)||[])[1],pg=pw?null:(o.match(/(?:^|\n)Partner(?:\u2014([^\n(]+?))?\s*(?:\(|\n|$)/)||null);
- return{nm,pw:pw?pw.trim().toLowerCase():null,pg:pg?(pg[1]||'').trim().toLowerCase():null,ff:/(?:^|\n)Friends forever\b/.test(o),bgc:/(?:^|\n)Choose a Background\b/i.test(o),bg:/\bBackground\b/.test(t)&&/\bEnchantment\b/.test(t),dc:/(?:^|\n)Doctor's companion\b/.test(o),doc:/\bTime Lord\b/.test(t)&&/\bDoctor\b/.test(t)}}
-function pairOk(a,b){const A=pairKind(a),B=pairKind(b),bare=c=>!String(c.oracle||'').trim()&&!/\bBackground\b/.test(String(c.type||''));if(bare(a)||bare(b))return true;
- if(A.pw||B.pw)return !!(A.pw&&B.pw&&A.pw===B.nm.toLowerCase()&&B.pw===A.nm.toLowerCase());
- if(A.pg!==null&&B.pg!==null&&A.pg===B.pg)return true;
- if(A.ff&&B.ff)return true;
- if((A.bgc&&B.bg)||(B.bgc&&A.bg))return true;
- if((A.dc&&B.doc)||(B.dc&&A.doc))return true;
- return false}
 function pairIssue(d){const cm=(d&&d.cards||[]).filter(e=>e.section==='cmdr'&&e.card);if(cm.length<2)return '';if(cm.length>2)return 'A deck can have two commanders at most.';
  return pairOk(cm[0].card,cm[1].card)?'':`${cm[0].card.name} and ${cm[1].card.name} can't lead together. Two commanders need Partner, Friends forever, Choose a Background with a Background, or Doctor's companion with a Doctor.`}
 function noctemIssue(d,e){if(!d||fmtOf(d)!=='noctem'||!window.NOCTEM||!e||!e.card)return '';const c=e.card,k=ckey(c.name);

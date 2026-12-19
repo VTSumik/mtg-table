@@ -114,7 +114,7 @@ document.addEventListener('click',e=>{if(!deck)return;const t=e.target;
  const row=t.closest('[data-i]');if(row&&$('list')?.contains(row)){const i=+row.dataset.i;UI.sel=UI.sel===i?-1:i;rerenderList();return}
  const a=t.closest('button[data-a]');if(a){const s=deck.cards[UI.sel];if(!s)return;const k=a.dataset.a;
   if(k==='plus')s.qty++;else if(k==='minus'){s.qty--;if(s.qty<=0){deck.cards.splice(UI.sel,1);UI.sel=-1}}else if(k==='del'){deck.cards.splice(UI.sel,1);UI.sel=-1}
-  else if(k==='cmdr'){if(s.section==='cmdr')s.section='main';else{if(deck.cards.filter(x=>x.section==='cmdr').length>=2){toast('Two commanders at most');return}s.section='cmdr'}}
+  else if(k==='cmdr'){if(s.section==='cmdr')s.section='main';else toast(setCommander(deck.cards,s).text)}
   else if(k==='art'){openPrints(s);return}
   change();return}
  const ut=t.closest('#side [data-untag]');if(ut){const s=deck.cards[UI.sel],[kind,...rest]=ut.dataset.untag.split(':');dropTag(s,kind,rest.join(':'));change();return}

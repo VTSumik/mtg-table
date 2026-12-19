@@ -31,15 +31,15 @@ async function ctxAct(k){const m=CTX;if(UI.pub&&!['copy','gcopy','gck','details'
   if(k==='copy'){navigator.clipboard.writeText(n).then(()=>toast('Copied '+n));return}
   if(k==='pr'&&m.kind==='s'&&UI.sres?.cards){const i=UI.sres.cards.indexOf(c);if(i<0)return;openPrints({card:c,foil:!!c._foil},(nc,foil)=>{if(UI.sres?.cards?.[i]&&dedupe(UI.sres.cards[i].name)===n){UI.sres.cards[i]={...nc,_foil:!!foil};paintSearch()}});return}
   if(k.startsWith('rm:')){const i=+k.slice(3);if(deck.cards[i]){deck.cards.splice(i,1);UI.sel=-1;UI.flip=new Set();toast('Removed '+n);change()}return}
-  if(k.startsWith('to:')){const to=k.slice(3);if(m.kind==='n'){await addCard(n,to==='cmdr'?'main':to);if(to==='cmdr'){const e=deck.cards.find(x=>x.card?.name===n);if(e){e.section='cmdr';change()}}return}
-   if(to==='cmdr'){if(deck.cards.filter(x=>x.section==='cmdr').length>=2){toast('Two commanders at most');return}addEntry(c,n,'main',1);const e=deck.cards.find(x=>x.card?.name===n&&x.section==='main');if(e){e.section='cmdr';change()}return}
+  if(k.startsWith('to:')){const to=k.slice(3);if(m.kind==='n'){await addCard(n,to==='cmdr'?'main':to);if(to==='cmdr'){const e=deck.cards.find(x=>x.card?.name===n&&x.section!=='cmdr');if(e){toast(setCommander(deck.cards,e).text);change()}}return}
+   if(to==='cmdr'){if(deck.cards.some(x=>x.section==='cmdr'&&x.card?.name===n)){toast(n.split(' // ')[0]+' is already your commander');return}addEntry(c,n,'main',1);const e=deck.cards.find(x=>x.card?.name===n&&x.section==='main');if(e){if(e.qty>1){e.qty--;const ne={...e,qty:1};deck.cards.push(ne);toast(setCommander(deck.cards,ne).text)}else toast(setCommander(deck.cards,e).text);change()}return}
    addEntry(c,n,to,UI.sres?.qty||1)}return}
  if(m.kind==='g'){const es=m.items.map(x=>x.e);if(k==='gcopy')navigator.clipboard.writeText(es.map(e=>`${e.qty} ${cardName(e)}`).join('\n')).then(()=>toast(`Copied ${m.k}`));if(k==='gck')ckBuy(es);return}
  const e=deck.cards[m.i];if(!e)return;
  if(m.kind==='q'&&(k==='plus'||k==='minus')){if(k==='plus')e.qty++;else e.qty--;if(e.qty<=0){deck.cards.splice(m.i,1);UI.sel=-1;change();return}CTX=m;$('ctx').classList.add('show');$('ctx').querySelector('output').textContent=e.qty;saveSoon();document.querySelectorAll(`#list [data-i="${m.i}"] .qb`).forEach(b=>b.textContent='x'+e.qty);document.querySelectorAll(`#list .rw[data-i="${m.i}"] .q`).forEach(b=>b.textContent=e.qty);return}
  if(k==='plus')e.qty++;else if(k==='minus'){e.qty--;if(e.qty<=0){deck.cards.splice(m.i,1);UI.sel=-1}}else if(k==='del'){deck.cards.splice(m.i,1);UI.sel=-1}
  else if(k.startsWith('mv:'))e.section=k.slice(3);
- else if(k==='cmdr'){if(e.section==='cmdr')e.section='main';else{if(deck.cards.filter(x=>x.section==='cmdr').length>=2){toast('Two commanders at most');return}e.section='cmdr'}}
+ else if(k==='cmdr'){if(e.section==='cmdr')e.section='main';else toast(setCommander(deck.cards,e).text)}
  else if(k==='qty'){const r=$('ctx').getBoundingClientRect();setTimeout(()=>ctxShow(r.left,r.top,{kind:'q',i:m.i}),0);return}
  else if(k==='foil'){e.foil=!e.foil;e.card.usd=(e.foil?e.card.usdF:e.card.usdN)||e.card.usd;toast(e.foil?'Foil':'Non-foil')}
  else if(k==='cheap'){useCheapest(e);return}
