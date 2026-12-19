@@ -112,7 +112,7 @@ main{position:relative;z-index:1}
 .ov{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(2,2,6,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .ov.show{display:flex}
 .ovbox{position:relative;display:flex;gap:26px;max-width:860px;width:100%;max-height:calc(100dvh - 48px);overflow:auto;padding:24px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(24,18,46,.97),rgba(8,6,18,.98))}
-.ovbox img{flex:none;width:min(320px,42vw);aspect-ratio:488/680;border-radius:4.75%/3.5%;background:#0b0918}
+.ovbox img{flex:none;align-self:flex-start;height:auto;width:min(320px,42vw);aspect-ratio:488/680;border-radius:4.75%/3.5%;background:#0b0918}
 .ovbox h3{font:800 24px/1.15 var(--disp);color:var(--ink);padding-right:30px}
 .ovbox .ty{margin-top:6px;color:var(--sub);font-size:14px}
 .ovbox .tx{margin-top:14px;white-space:pre-line;color:var(--text);font-size:14.5px;line-height:1.6}
@@ -151,7 +151,7 @@ main{position:relative;z-index:1}
 @media(max-width:560px){.adh{flex-direction:column;align-items:stretch}.seg{display:flex}.seg button{flex:1;padding:0 6px;white-space:nowrap;font-size:12px}.nd{flex-direction:column}.nd input{flex:none}.nd .btn{width:100%}}
 .adk .err{margin-top:10px;font-size:12.5px;color:var(--rose)}
 .note{margin:30px 0 50px;font-size:12.5px;color:var(--faint)}
-@media(max-width:700px){.detail{padding:20px;gap:16px}.detail .bigic{width:52px;height:52px}.grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px 10px}.ovbox{flex-direction:column;align-items:center}.ovbox img{width:min(300px,80vw)}.scard{width:164px}}
+@media(max-width:700px){.ovbox img{align-self:center}.detail{padding:20px;gap:16px}.detail .bigic{width:52px;height:52px}.grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px 10px}.ovbox{flex-direction:column;align-items:center}.ovbox img{width:min(300px,80vw)}.scard{width:164px}}
 </style>
 </head>
 <body>
@@ -246,6 +246,7 @@ const OKI='<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 let ADD=null;
 const leads=c=>/legendary/i.test(c.type||'')&&/creature/i.test(c.type||'')||/can be your commander/i.test(c.text||'');
 const fmtName=d=>FMTN[String(d.format||'').toLowerCase()]||(d.cards||[]).some(e=>e.section==='cmdr')&&'Commander'||'Deck';
+const dart=d=>d.art||((d.cards||[]).find(e=>e.section==='cmdr'&&e.card&&e.card.art)||(d.cards||[]).find(e=>e.card&&e.card.art)||{card:{}}).card.art||'';
 function decks(){try{return (TTDecks.list()||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0))}catch(e){return[]}}
 function inDeck(d,c){return (d.cards||[]).some(e=>(e.card&&e.card.name===c.name)||e.asked===c.name)}
 function startAdd(c){const soon=CUR&&TTSets.when(CUR.date).soon;ADD={card:c,sec:soon?'maybe':'main',done:{},busy:'',full:null,err:''};$('adk').hidden=false;$('ovAdd').setAttribute('aria-expanded','true');
@@ -254,7 +255,7 @@ function stopAdd(){ADD=null;$('adk').hidden=true;$('adk').innerHTML='';$('ovAdd'
 function paintAdd(){const c=ADD.card,list=decks(),secs=[['main','Main deck'],['maybe','Considering']].concat(leads(c)?[['cmdr','Commander']]:[]);
  if(!secs.some(s=>s[0]===ADD.sec))ADD.sec='main';
  const row=d=>{const done=ADD.done[d.id],busy=ADD.busy===d.id,st=done?`<span class="st">${OKI}${esc(done)}</span>`:busy?'<span class="st">Adding</span>':inDeck(d,c)?'<span class="st">In deck</span>':'';
-  return `<button type="button" class="dk${done?' done':''}${busy?' busy':''}" data-dk="${esc(d.id)}"${busy?' disabled':''}><span class="th"${d.art?` style="background-image:url('${esc(d.art)}')"`:''}></span><span class="nm"><b>${esc(d.name||'Untitled Deck')}</b><small>${esc(fmtName(d))} · ${(d.cards||[]).reduce((a,e)=>a+(+e.qty||1),0)} cards</small></span>${st}</button>`};
+  return `<button type="button" class="dk${done?' done':''}${busy?' busy':''}" data-dk="${esc(d.id)}"${busy?' disabled':''}><span class="th"${dart(d)?` style="background-image:url('${esc(dart(d))}')"`:''}></span><span class="nm"><b>${esc(d.name||'Untitled Deck')}</b><small>${esc(fmtName(d))} · ${(d.cards||[]).reduce((a,e)=>a+(+e.qty||1),0)} cards</small></span>${st}</button>`};
  $('adk').innerHTML=`<div class="adh"><b>Add to a deck</b><div class="seg" role="group" aria-label="Section">${secs.map(([k,n])=>`<button type="button" data-sec="${k}" aria-pressed="${ADD.sec===k}">${n}</button>`).join('')}</div></div>
   <div class="dl">${list.map(row).join('')||'<p class="none">You have no decks yet. Name one below and the card goes straight in.</p>'}</div>
   <form class="nd" id="adNew"><input id="adName" placeholder="New deck name" maxlength="60" autocomplete="off" aria-label="New deck name"><button type="submit" class="btn btn-line">Create and add</button></form>
