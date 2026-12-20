@@ -1,8 +1,8 @@
 (function () {
   'use strict';
   var BASE = '/db/', API = 'https://api.scryfall.com', ART = 'https://noctem-art.noctem.workers.dev';
-  var DB = null, PR = null, SETS = null, RUL = null, ready = null, rulP = null, loaded = false;
-  var LOCAL = /^\/cards\/(search|autocomplete)\?/;
+  var DB = null, PR = null, SETS = null, ready = null, loaded = false;
+  var LOCAL = /^\/cards\/((search|autocomplete|named)\?|[0-9a-f-]{36}(\/rulings)?(\?|$))/;
   var RAR = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic', s: 'special', b: 'bonus' };
   var RORD = { c: 0, u: 1, r: 2, m: 3, s: 4, b: 5 };
   var BORD = { b: 'black', w: 'white', l: 'borderless', s: 'silver', g: 'gold', y: 'yellow' };
@@ -50,8 +50,20 @@
     }).catch(function (e) { ready = null; throw e; });
     return ready;
   }
-  function rulings() {
-    return rulP || (rulP = getJSON('rulings.json').then(function (j) { RUL = j.rulings || {}; return RUL; }).catch(function (e) { rulP = null; throw e; }));
+  var XS = {};
+  function extra(oid) {
+    var k = String(oid || '').slice(0, 2).toLowerCase();
+    if (!/^[0-9a-f]{2}$/.test(k)) return Promise.resolve(null);
+    return XS[k] || (XS[k] = getJSON('x/' + k + '.json').catch(function () { delete XS[k]; return null; }));
+  }
+  function withFlavor(o) {
+    if (!o || o.object !== 'card') return o;
+    return extra(o.oracle_id).then(function (x) {
+      var fl = x && x.f && x.f[o.id];
+      if (typeof fl === 'string') o.flavor_text = fl;
+      else if (Array.isArray(fl) && o.card_faces) o.card_faces.forEach(function (f, i) { if (fl[i]) f.flavor_text = fl[i]; });
+      return o;
+    });
   }
 
   function imgs(id, face, name) {
@@ -482,17 +494,20 @@
     return load().then(function () {
       if (u.pathname === '/cards/search') return search(p);
       if (u.pathname === '/cards/autocomplete') return autocomplete(p.q || '');
-      if (u.pathname === '/cards/named') return named(p);
+      if (u.pathname === '/cards/named') return withFlavor(named(p));
       if (u.pathname === '/cards/collection') return collection(body);
       if (u.pathname === '/sets') return setsList();
       if ((m = /^\/cards\/([0-9a-f-]{36})\/rulings$/.exec(u.pathname))) {
         var pi = PR.byId[m[1]]; if (pi == null) return err('No card with that id.', 404);
         var ci = PR.prints[pi][0], oid = DB.cards[ci][19];
-        return rulings().then(function (R) { return { object: 'list', has_more: false, data: (R[String(ci)] || []).map(function (r) { return { object: 'ruling', oracle_id: oid, published_at: r[0], source: r[1], comment: r[2] }; }) }; }).catch(function () { return { object: 'list', has_more: false, data: [] }; });
+        return extra(oid).then(function (x) {
+          if (!x) return err('The rulings aren\u2019t available right now.', 503);
+          return { object: 'list', has_more: false, data: ((x.r && x.r[oid]) || []).map(function (r) { return { object: 'ruling', oracle_id: oid, published_at: r[0], source: r[1], comment: r[2] }; }) };
+        });
       }
       if ((m = /^\/cards\/([0-9a-f-]{36})$/.exec(u.pathname))) {
         var pj = PR.byId[m[1]]; if (pj == null) return err('No card with that id.', 404);
-        return card(PR.prints[pj][0], pj);
+        return withFlavor(card(PR.prints[pj][0], pj));
       }
       return err('The backup card copy can\u2019t answer that.', 404);
     });
@@ -524,7 +539,7 @@
     var t0 = Date.now();
     return answer(path, opt).then(function (j) {
       if (!j || j.object === 'error') return null;
-      if (j.object === 'list' && !j.total_cards) return null;
+      if (j.object === 'list' && path.indexOf('/cards/search') === 0 && !j.total_cards) return null;
       if (j.object === 'catalog' && !(j.data && j.data.length)) return null;
       delete j.noctem_backup;
       j.noctem_local = true;
