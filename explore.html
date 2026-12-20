@@ -24,7 +24,7 @@
 <script src="/account/tt-sync.js"></script>
 <script src="/shared/prints.js?v=1"></script>
 <script src="/shared/pairs.js?v=1"></script>
-<script src="/shared/cards-db.js?v=3" data-warm></script>
+<script src="/shared/cards-db.js?v=4" data-warm></script>
 <script src="/shared/noctem-list.js?v=12"></script>
 <link rel="stylesheet" href="/shared/tt-header.css">
 <link rel="stylesheet" href="/shared/tt-scroll.css">
@@ -1237,7 +1237,7 @@ async function openCardDetails(idx){
   if(!MV.deck||!MV.deck.cards[idx])return;
   const e=MV.deck.cards[idx],c=e.card||{};
   const O=$('cdetModal'),dlg=$('cdetDlg');
-  dlg.innerHTML=`<div class="cdh"><b>Loading ${esc(c.name||'card')}…</b><button type="button" class="btn sm" data-cdx>✕</button></div><div style="padding:40px;text-align:center;color:var(--mute)">Loading rules &amp; rulings from Scryfall…</div>`;
+  dlg.innerHTML=`<div class="cdh"><b>Loading ${esc(c.name||'card')}…</b><button type="button" class="btn sm" data-cdx>✕</button></div><div style="padding:40px;text-align:center;color:var(--mute)">Loading card…</div>`;
   O.classList.add('show');
   try{
     const key=c.id&&!c.id.startsWith('mj-')?c.id:c.name;
@@ -1251,7 +1251,7 @@ async function openCardDetails(idx){
       data={full,rulings};
       CD_CACHE[key]=data;
     }
-    const f=data.full,face=f.card_faces&&!f.image_uris?f.card_faces[0]:f;
+    const f=data.full,face=f.card_faces&&!f.image_uris?f.card_faces[0]:f,fsides=face===f&&!f.oracle_text&&Array.isArray(f.card_faces)?f.card_faces:[],flav=face.flavor_text||fsides.map(x=>x.flavor_text).filter(Boolean).join('\n\n');
     const imgUrl=(face.image_uris||f.image_uris||{}).large||(face.image_uris||f.image_uris||{}).normal||c.img||'';
     const artUrl=(face.image_uris||f.image_uris||{}).art_crop||'';
     const usd=f.prices?.usd||f.prices?.usd_foil||'';
@@ -1278,8 +1278,8 @@ async function openCardDetails(idx){
       <div class="cdr">
         <div class="cdtitle"><h2>${esc(face.name||f.name)}</h2><span>${manaHTML(face.mana_cost||f.mana_cost||'')}</span></div>
         <div class="cdtype">${esc(face.type_line||f.type_line||'')}</div>
-        ${(face.oracle_text||f.oracle_text)?`<div class="cdoracle"><p>${symText(face.oracle_text||f.oracle_text)}</p></div>`:''}
-        ${face.flavor_text?`<div class="cdflav">${esc(face.flavor_text).replace(/\n/g,'<br>')}</div>`:''}
+        ${(face.oracle_text||f.oracle_text)?`<div class="cdoracle"><p>${symText(face.oracle_text||f.oracle_text)}</p></div>`:fsides.length?`<div class="cdoracle">${fsides.map((x,k)=>`<div${k?' style="margin-top:12px;padding-top:12px;border-top:1px solid var(--edge)"':''}><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="color:var(--ink)">${esc(x.name||'')}</b>${x.mana_cost?`<span>${manaHTML(x.mana_cost)}</span>`:''}<span style="color:var(--mute);font-size:12.5px">${esc(x.type_line||'')}</span></div>${x.oracle_text?`<p>${symText(x.oracle_text)}</p>`:''}</div>`).join('')}</div>`:''}
+        ${flav?`<div class="cdflav">${esc(flav).replace(/\n/g,'<br>')}</div>`:''}
         <div>
           <div class="eyebrow" style="margin-bottom:8px">Rulings (${data.rulings.length})</div>
           ${data.rulings.length?`<ol class="rulings">${data.rulings.map(r=>`<li><time>${esc(r.published_at)}</time><p>${symText(r.comment)}</p></li>`).join('')}</ol>`:'<div style="color:var(--mute);font-size:13px">No official rulings for this card.</div>'}
@@ -1289,7 +1289,7 @@ async function openCardDetails(idx){
     if($('cdPrev'))$('cdPrev').onclick=()=>openCardDetails(idx-1);
     if($('cdNext'))$('cdNext').onclick=()=>openCardDetails(idx+1);
   }catch(err){
-    dlg.innerHTML=`<div class="cdh"><b>${esc(c.name||'Card')}</b><button type="button" class="btn sm" data-cdx>✕</button></div><div style="padding:32px;color:var(--red)">Could not load card details from Scryfall.</div>`;
+    dlg.innerHTML=`<div class="cdh"><b>${esc(c.name||'Card')}</b><button type="button" class="btn sm" data-cdx>✕</button></div><div style="padding:32px;color:var(--red)">Could not load card details.</div>`;
   }
 }
 $('preconModal').addEventListener('click',e=>{if(e.target===$('preconModal')||e.target.closest('[data-mclose]'))$('preconModal').classList.remove('show')});
