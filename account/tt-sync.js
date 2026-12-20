@@ -3,9 +3,13 @@
   var META = 'tt.decksync';
   var ls = window.localStorage, rawSet = ls.setItem.bind(ls), rawGet = ls.getItem.bind(ls);
   var D = window.TTDecks;
+  var DEV = (function () { var v = ''; try { v = rawGet('tt.dev') || ''; if (!/^[a-z0-9]{8,20}$/.test(v)) { v = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); rawSet('tt.dev', v); } } catch (e) { v = 'x'; } return v; })();
 
   function meta() { var m = null; try { m = JSON.parse(rawGet(META) || 'null'); } catch (e) { } m = m || {}; m.sent = m.sent || {}; m.base = m.base || {}; m.tomb = m.tomb || {}; return m; }
   function saveMeta(m) { try { rawSet(META, JSON.stringify(m)); } catch (e) { } }
+  function upd(fn) { var m = meta(); fn(m); saveMeta(m); return m; }
+  function lock(fn) { try { if (navigator.locks && navigator.locks.request) return navigator.locks.request('tt-decksync', fn); } catch (e) { } return Promise.resolve().then(fn); }
+  function cur(id) { var d = null; decks().forEach(function (x) { if (x && x.id === id) d = x; }); return d; }
   function decks() { return D ? D.list() : []; }
   function at(d) { return Math.max(+(d && d.at) || 1, +(d && d.lt) || 0); }
   function okId(id) { return /^[A-Za-z0-9_-]{1,64}$/.test(id || ''); }
@@ -27,37 +31,44 @@
     if (!signedIn()) return Promise.resolve();
     if (busy) { again = true; return Promise.resolve(); }
     busy = true;
-    var m = meta(), jobs = [];
-    decks().forEach(function (d) {
-      if (!d || !okId(d.id) || (m.sent[d.id] || 0) >= at(d)) return;
-      jobs.push(function () {
-        var t = at(d);
-        return TTAccount.api('PUT', '/decks/' + d.id, { at: +d.at || t, base: m.base[d.id] || 0, data: D ? D.forServer(d) : d })
-          .then(function (j) { m.sent[d.id] = t; m.base[d.id] = j.ver; saveMeta(m); })
-          .catch(function (e) { return trouble(e, d.id, d, m); });
+    return lock(function () {
+      var m0 = meta(), jobs = [];
+      decks().forEach(function (d) {
+        if (!d || !okId(d.id) || (m0.sent[d.id] || 0) >= at(d)) return;
+        var id = d.id;
+        jobs.push(function () {
+          var m = meta(), d1 = cur(id);
+          if (!d1 || (m.sent[id] || 0) >= at(d1)) return;
+          var t = at(d1);
+          return TTAccount.api('PUT', '/decks/' + id, { at: +d1.at || t, base: m.base[id] || 0, data: Object.assign({}, D ? D.forServer(d1) : d1, { _dev: DEV }) })
+            .then(function (j) { upd(function (x) { x.sent[id] = t; x.base[id] = j.ver; }); })
+            .catch(function (e) { return trouble(e, id, d1); });
+        });
       });
-    });
-    Object.keys(m.tomb).forEach(function (id) {
-      if (!okId(id)) { delete m.tomb[id]; return; }
-      jobs.push(function () {
-        return TTAccount.api('DELETE', '/decks/' + id + '?at=' + m.tomb[id] + '&base=' + (m.base[id] || 0))
-          .then(function (j) { delete m.tomb[id]; m.base[id] = j.ver; saveMeta(m); })
-          .catch(function (e) { return trouble(e, id, null, m); });
+      Object.keys(m0.tomb).forEach(function (id) {
+        if (!okId(id)) { upd(function (x) { delete x.tomb[id]; }); return; }
+        jobs.push(function () {
+          var m = meta();
+          if (!m.tomb[id]) return;
+          return TTAccount.api('DELETE', '/decks/' + id + '?at=' + m.tomb[id] + '&base=' + (m.base[id] || 0))
+            .then(function (j) { upd(function (x) { delete x.tomb[id]; x.base[id] = j.ver; }); })
+            .catch(function (e) { return trouble(e, id, null); });
+        });
       });
-    });
-    return jobs.reduce(function (p, f) { return p.then(f); }, Promise.resolve()).then(function () {
-      saveMeta(m); busy = false; finish();
+      return jobs.reduce(function (p, f) { return p.then(f); }, Promise.resolve());
+    }).then(function () {
+      busy = false; finish();
       if (again) { again = false; return push(); }
-    });
+    }, function () { busy = false; });
   }
-  function trouble(e, id, mine, m) {
-    if (e.status === 409 && e.body && e.body.conflict) return conflict(id, mine, e.body.server, m);
-    if (e.status === 413 || e.status === 409) { m.sent[id] = mine ? at(mine) : 0; delete m.tomb[id]; note(e.message); }
+  function trouble(e, id, mine) {
+    if (e.status === 409 && e.body && e.body.conflict) return conflict(id, mine, e.body.server);
+    if (e.status === 413 || e.status === 409) { upd(function (x) { x.sent[id] = mine ? at(mine) : 0; delete x.tomb[id]; }); note(e.message); }
   }
 
   function pull() {
     if (!signedIn()) return Promise.resolve();
-    return TTAccount.api('GET', '/decks?list=1').then(function (j) {
+    return lock(function () { return TTAccount.api('GET', '/decks?list=1').then(function (j) {
       var rows = j.decks || [];
       if (!j.list) return rows;
       var m0 = meta(), have = {}; decks().forEach(function (d) { if (d && d.id) have[d.id] = 1; });
@@ -83,11 +94,11 @@
       });
       writeLocal(Object.keys(byId).map(function (k) { return byId[k]; }));
       saveMeta(m);
-      return asks.reduce(function (p, a) { return p.then(function () { return conflict(a[0], a[1], a[2], meta()); }); }, Promise.resolve());
-    }).then(push).catch(function () { });
+      return asks.reduce(function (p, a) { return p.then(function () { return conflict(a[0], cur(a[0]) || a[1], a[2]); }); }, Promise.resolve());
+    }); }).then(push).catch(function () { });
   }
 
-  var UI = { at: 1, view: 1, sort: 1, group: 1, showTags: 1, showPrice: 1, sLegal: 1, priceAt: 1, autoTags: 1, mull: 1 };
+  var UI = { _dev: 1, at: 1, view: 1, sort: 1, group: 1, showTags: 1, showPrice: 1, sLegal: 1, priceAt: 1, autoTags: 1, mull: 1 };
   function canon(v) {
     if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
     if (v && typeof v === 'object') return '{' + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
@@ -98,12 +109,13 @@
   function count(d) { var n = 0; (d && d.cards || []).forEach(function (e) { n += slim(e)[1]; }); return n; }
   function ago(t) { var s = Math.max(0, (Date.now() - t) / 1000); return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 129600 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; }
 
-  function conflict(id, mine, server, m) {
-    if (mine && server && !server.deleted && server.data && core(mine) === core(server.data)) {
-      var arr0 = decks().filter(function (d) { return d && d.id !== id; });
-      m.base[id] = server.ver;
-      if (at(mine) >= at(server.data)) { m.sent[id] = 0; arr0.push(mine); } else { arr0.push(server.data); m.sent[id] = at(server.data); dirtyPage = true; }
-      writeLocal(arr0); saveMeta(m); again = true; return Promise.resolve();
+  function conflict(id, mine, server) {
+    if (mine && server && !server.deleted && server.data && (server.data._dev === DEV || core(mine) === core(server.data))) {
+      var arr0 = decks().filter(function (d) { return d && d.id !== id; }), useMine = at(mine) >= at(server.data);
+      if (useMine) arr0.push(mine); else { arr0.push(server.data); dirtyPage = true; }
+      writeLocal(arr0);
+      upd(function (x) { x.base[id] = server.ver; x.sent[id] = useMine ? 0 : at(server.data); });
+      again = true; return Promise.resolve();
     }
     var name = (mine && mine.name) || (server && server.data && server.data.name) || 'A deck';
     var body = !mine ? 'You deleted it here, but it was edited on another device.'
@@ -112,16 +124,16 @@
     var other = server.deleted || !server.data ? 'Delete it' : 'Use the other version';
     var keep = mine ? 'Keep this one' : 'Delete it anyway';
     return ask('“' + name + '” changed in two places', body, other, keep).then(function (keepMine) {
-      var arr = decks().filter(function (d) { return d && d.id !== id; });
-      m.base[id] = server.ver;
-      if (keepMine) {
-        if (mine) { m.sent[id] = 0; arr.push(mine); } else m.tomb[id] = Date.now();
-      } else {
-        delete m.tomb[id];
-        if (server.data && !server.deleted) { arr.push(server.data); m.sent[id] = at(server.data); }
-        dirtyPage = true;
-      }
-      writeLocal(arr); saveMeta(m); again = true;
+      var arr = decks().filter(function (d) { return d && d.id !== id; }), now = mine ? cur(id) || mine : null;
+      if (keepMine) { if (now) arr.push(now); }
+      else { if (server.data && !server.deleted) arr.push(server.data); dirtyPage = true; }
+      writeLocal(arr);
+      upd(function (x) {
+        x.base[id] = server.ver;
+        if (keepMine) { if (now) x.sent[id] = 0; else x.tomb[id] = Date.now(); }
+        else { delete x.tomb[id]; if (server.data && !server.deleted) x.sent[id] = at(server.data); }
+      });
+      again = true;
     });
   }
 
