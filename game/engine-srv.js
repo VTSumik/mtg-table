@@ -15,15 +15,17 @@ function srvOpen(ticket){const first=null,g=SRV.code||SRV.want||'';
  clearInterval(SRV.pingI);SRV.endT=0;SRV.pingI=setInterval(()=>{if(SRV.ws===ws&&ws.readyState===1&&SRV.live&&(SRV.over||(G&&G.waiting_for&&G.waiting_for.type==='GameOver'))){if(!SRV.endT)SRV.endT=performance.now();else if(performance.now()-SRV.endT>8000){clearInterval(SRV.pingI);try{ws.close(1000)}catch{}return}}if(SRV.ws!==ws||ws.readyState!==1||!SRV.live||SRV.pingT&&performance.now()-SRV.pingT<20000)return;SRV.pingT=performance.now();srvSend('Ping',{timestamp:Date.now()})},4000);
  ws.onclose=()=>{if(SRV.ws!==ws)return;SRV.ws=null;srvLost()}}
 function srvMsg(m){const t=m.type,d=m.data||{};
+ if(t==='Error'&&/Noctem/.test(d.message||'')){if(SRV.sugWait)SRV.sugWait({error:'Engine suggestions need the newer game server. Try again in a few minutes'});return}
+ if(t==='NoctemSuggestion'){if(SRV.sugWait)SRV.sugWait({p:d.action?{action:d.action,actor:ME}:null});return}
  if(t==='ServerHello'){SRV.corr=d.command_correlation==='CommandIdV1';srvSend('ClientHello',{client_version:'noctem-table',build_commit:'',protocol_version:d.protocol_version,lobby_protocol_version:d.lobby_protocol_version??null,wire_formats:typeof DecompressionStream==='function'?['GzipEnvelopeV1']:[],state_codecs:[]});
   const h=SRV.hello&&!SRV.live?SRV.hello:SRV.code&&SRV.token?['Reconnect',{game_code:SRV.code,player_token:SRV.token,full_key:SRV.key}]:null;SRV.recon=!!(h&&h[0]==='Reconnect'&&SRV.live);if(h)srvSend(h[0],h[1]);return}
- if(t==='GameCreated'||t==='SessionAttached'){if(d.game_code)SRV.code=d.game_code;if(d.player_token)SRV.token=d.player_token;if(d.full_key)SRV.key=d.full_key;if(d.player_id!=null)SRV.me=+d.player_id;srvKeep();if(t==='GameCreated'&&SRV.onCode){const f=SRV.onCode;SRV.onCode=null;f(SRV.code)}return}
+ if(t==='GameCreated'||t==='SessionAttached'){if(d.game_code)SRV.code=d.game_code;if(d.player_token)SRV.token=d.player_token;if(d.full_key)SRV.key=d.full_key;if(d.player_id!=null)SRV.me=+d.player_id;srvKeep();if(t==='GameCreated'&&SRV.nx)srvSend('Noctem',{kind:'Rules',walker_tax:true});if(t==='GameCreated'&&SRV.onCode){const f=SRV.onCode;SRV.onCode=null;f(SRV.code)}return}
  if(SRV.recon&&(t==='Error'||t==='RequestRejected'||t==='ActionFailed')){SRV.recon=false;SRV.over=true;srvClose();toast('The game server restarted and this game could not be recovered. Start a new match');try{if(typeof refresh0==='function'&&!refresh0.fin&&window.Entrance&&Entrance.finish&&typeof endInfo==='function'){refresh0.fin=1;Entrance.finish('draw',endInfo('draw'),skyPos)}}catch{}return}
  if(t==='GameStarted'){SRV.recon=false;if(d.full_key&&d.full_key.game_code)SRV.code=d.full_key.game_code;if(d.your_player!=null)SRV.me=+d.your_player;if(d.full_key)SRV.key=d.full_key;if(d.player_token)SRV.token=d.player_token;SRV.names=d.player_names||[];SRV.tries=0;srvKeep();
   if(SRV.onStart){const f=SRV.onStart;SRV.onStart=null;SRV.live=true;ME=SRV.me;OP=ME===0?1:0;const v=srvView(d);SRV.view=v;SRV.rev=d.state_revision;f(v);return}
   SRV.q.push({d});srvPump();return}
  if(t==='StateUpdate'){if(SRV.pend&&!SRV.pend.t1&&m.command_id===SRV.pend.cid){SRV.pend.t1=performance.now();SRV.pend.at=SRV.at;SRV.pend.un=SRV.un}if(d.full_key)SRV.key=d.full_key;SRV.q.push({d,cid:m.command_id});srvPump();return}
- if(t==='ActionRejected'||t==='ActionFailed'||t==='RequestRejected'){const msg=t==='ActionFailed'?d.message:t==='RequestRejected'?d.reason:(d.rejection&&(d.rejection.message||d.rejection.reason))||'The engine said no';if(SRV.tbWait&&!SRV.pend){SRV.tbWait({error:String(msg)});return}srvSettle(m.command_id,{status:'rejected',rejection:{message:String(msg)}},true);return}
+ if(t==='ActionRejected'||t==='ActionFailed'||t==='RequestRejected'){const msg=t==='ActionFailed'?d.message:t==='RequestRejected'?d.reason:(d.rejection&&(d.rejection.message||d.rejection.reason))||'The engine said no';if(t==='RequestRejected'&&SRV.sugWait&&!SRV.pend){SRV.sugWait({error:String(msg)});return}if(SRV.tbWait&&!SRV.pend){SRV.tbWait({error:String(msg)});return}srvSettle(m.command_id,{status:'rejected',rejection:{message:String(msg)}},true);return}
  if(t==='ActionNoOp'){srvSettle(m.command_id,{status:'applied',result:{events:[]}},true);return}
  if(t==='OpponentDisconnected'){toast('Your opponent lost connection. Waiting for them…');return}
  if(t==='OpponentReconnected'){toast('Your opponent is back');return}
@@ -49,7 +51,8 @@ function srvSubmit(type,data){
  return new Promise(res=>{const cid=++SRV.cid;BUSY++;const p={cid,res,t0:performance.now(),t:setTimeout(()=>{if(SRV.pend===p){srvSettle(cid,{status:'rejected',rejection:{message:'The game server did not answer in time'}},true);srvSend('ResyncState')}},20000)};SRV.pend=p;
   if(!srvSend(type,data,SRV.corr?{command_id:cid}:{}))srvSettle(cid,{status:'rejected',rejection:{message:'Not connected to the game server'}},true)})}
 function srvClose(){const ws=SRV.ws;SRV.ws=null;try{ws&&ws.close()}catch{}}
-async function srvLost(){if(SRV.pend)srvSettle(undefined,{status:'rejected',rejection:{message:'Lost the game server'}},true);
+async function srvLost(){if(!SRV.live&&SRV.onStart){const f=SRV.onStart;SRV.onStart=null;f({error:'Could not reach the game server'});return}
+ if(SRV.pend)srvSettle(undefined,{status:'rejected',rejection:{message:'Lost the game server'}},true);
  if(!SRV.live||SRV.over||(G&&G.waiting_for&&G.waiting_for.type==='GameOver'))return;
  if(++SRV.tries>6){toast('Could not get back to the game server');return}
  toast(SRV.tries===1?'Lost the game server. Reconnecting…':'Still reconnecting…');
@@ -57,7 +60,7 @@ async function srvLost(){if(SRV.pend)srvSettle(undefined,{status:'rejected',reje
  try{srvOpen(await srvTicket())}catch(e){srvLost()}}
 async function srvStart(d){
  const sp=typeof step==='function'?step('Game server'):null;let ticket;try{ticket=await srvTicket()}catch(e){sp&&sp.bad(e.message||String(e));return{error:e.message||String(e)}}
- const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(d.format||'FreeformCommander')+')||{}).default_config||null'});
+ SRV.nx=!!d.noctem;const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(d.format||'FreeformCommander')+')||{}).default_config||null'});
  const p=d.decks.player,o=d.decks.opponent,bt=p.bracket_tier?{bracket_tier:p.bracket_tier}:{};
  SRV.create={deck:{main_deck:p.main_deck,sideboard:[],commander:p.commander||[],...bt},display_name:srvName(),public:false,password:null,timer_seconds:null,player_count:Math.min(6,Math.max(2,+d.players||2)),
   ai_seats:[o,...(d.decks.ai_decks||[])].slice(0,Math.min(5,Math.max(1,(+d.players||2)-1))).map((x,i)=>({seatIndex:i+1,difficulty:(d.decks.ai_difficulties||[])[i]||(d.decks.ai_difficulties||[])[0]||'Medium',deckName:null,deck:{type:'DeckList',data:{main_deck:x.main_deck,sideboard:[],commander:x.commander||[],...(x.bracket_tier?{bracket_tier:x.bracket_tier}:{})}}})),
@@ -74,6 +77,8 @@ function srvClock(d){const per=+(SRV.timer||0);if(!per)return;const prev=SRV.clk
 function srvClockPaint(){if(typeof clockDraw!=='function')return;const c=SRV.clk;if(!c||SRV.over||!G||G.waiting_for?.type==='GameOver'){clockDraw(null);return}
  const age=(performance.now()-c.at)/1000;if(age>3){clockDraw(null);return}
  clockDraw({left:Math.max(0,c.left-age),max:c.per,bank:c.bank,bankMax:c.bankMax,mine:c.p===ME,who:(P[KEY(c.p)]||{}).name})}
+function srvSuggest(level){if(SRV.sugWait)return Promise.reject(new Error('The engine is still thinking'));
+ return new Promise((res,rej)=>{const t=setTimeout(()=>done({error:'The engine took too long'}),20000),done=r=>{clearTimeout(t);SRV.sugWait=null;r.error?rej(new Error(r.error)):res(r.p)};SRV.sugWait=done;if(!srvSend('Noctem',{kind:'Suggest',level:level||null}))done({error:'Not connected to the game server'})})}
 function srvTakeback(){if(LOOP)return Promise.resolve({error:'Undo isn’t available while a loop runs'});if(SRV.tbWait)return Promise.resolve({error:'Already asking to undo'});
  return new Promise(res=>{const done=r=>{clearTimeout(SRV.tbT);SRV.tbWait=null;if(r.error)toast(r.error);res(r)};SRV.tbWait=done;SRV.tbT=setTimeout(()=>done({error:'The game server did not answer the undo'}),8000);if(!srvSend('RequestTakeback'))done({error:'Not connected to the game server'})})}
 function srvTbReq(d){const by=+d.requester,voters=(d.voters||[]).map(Number);
@@ -120,18 +125,18 @@ async function srvRoom(st){
  if(seat!==cr&&!m.srv)return;
  let kept=null;try{kept=JSON.parse(localStorage.getItem('tt.srv.'+room)||'null')}catch{}
  if(kept&&!(m.srv&&kept.code===m.srv.code&&kept.token))kept=null;
- SRV.room=true;const sp=step('Game server'),fail=(msg,tell)=>{sp.bad(msg);SRV.onStart=null;SRV.onCode=null;srvClose();SRV.room=false;if(tell&&window.MP_CONN)window.MP_CONN.send({type:'mpServer',fail:true});else{SRV.dead=m.srv&&m.srv.code;const b=$('startB');if(b)b.textContent='Could not reach the game'}};
+ SRV.room=true;const sp=step('Game server'),fail=(msg,tell)=>{sp.bad(msg);SRV.onStart=null;SRV.onCode=null;srvClose();SRV.room=false;if(tell&&window.MP_CONN){SRV.reroom=true;window.MP_CONN.send({type:'mpServer',fail:true})}else{SRV.dead=m.srv&&m.srv.code;const b=$('startB');if(b)b.textContent='Could not reach the game'}};
  if(seat===cr&&m.srv&&!kept)return fail('This browser can’t rejoin the game. Start a new match');
- let ticket;try{ticket=await srvTicket()}catch(e){return fail(e.message||String(e),seat===cr&&!m.srv)}
- const mine=m.decks[st.you]||{},deck={main_deck:mine.main||[],sideboard:[],commander:mine.commander||[]},fmt=m.format||'FreeformCommander',life=[20,30,40].includes(+m.life)?+m.life:null;
- SRV.over=false;SRV.q.length=0;SRV.rev=null;SRV.tries=0;SRV.roomSeat=seat;SRV.timer=[60,120,300].includes(+m.timer)?+m.timer:0;SRV.clk=null;SRV.tos={};SRV.code=SRV.token=SRV.key=null;SRV.want=null;
+ let ticket;try{ticket=await srvTicket()}catch(e){return fail(e.message||String(e),true)}
+ const mine=m.decks[st.you]||{},deck={main_deck:mine.main||[],sideboard:[],commander:mine.commander||[]},fmt=/^Noctem/.test(m.format||'')?'FreeformCommander':m.format||'FreeformCommander',life=[20,30,40].includes(+m.life)?+m.life:null;
+ SRV.over=false;SRV.q.length=0;SRV.rev=null;SRV.tries=0;SRV.roomSeat=seat;SRV.nx=/^Noctem/.test(m.format||'');SRV.timer=[60,120,300].includes(+m.timer)?+m.timer:0;SRV.clk=null;SRV.tos={};SRV.code=SRV.token=SRV.key=null;SRV.want=null;
  if(kept){SRV.code=kept.code;SRV.token=kept.token;SRV.key=kept.key;SRV.hello=['Reconnect',{game_code:kept.code,player_token:kept.token,full_key:kept.key}]}
  else if(seat===cr){SRV.want=await srvPlace(ticket);const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(fmt)+')||{}).default_config||null'});
   SRV.hello=['CreateGameWithSettings',{deck,display_name:srvName(),public:false,password:null,timer_seconds:[60,120,300].includes(+m.timer)?+m.timer:null,player_count:nS,ai_seats:[],format_config:fc&&fc.value?(life?{...fc.value,starting_life:life}:fc.value):null,room_name:null,host_peer_id:null,draft_metadata:null,start_when_full:true,ranked:false,requested_code:SRV.want}];
   SRV.onCode=code=>{sp.ok('game '+code+(nS>2?' · waiting for the other players to connect':' · waiting for your opponent to connect'));window.MP_CONN.send({type:'mpServer',code})}}
  else{SRV.code=m.srv.code;SRV.hello=['JoinGameWithPassword',{game_code:m.srv.code,deck,display_name:srvName(),password:null,reservation_token:null}];}
  const v=await new Promise(res=>{const f=x=>{clearTimeout(tm);res(x)};SRV.onStart=f;const tm=setTimeout(()=>{if(SRV.onStart===f)res({error:'no answer from the game server'})},90000);try{srvOpen(ticket)}catch(e){res({error:String(e.message||e)})}});
- if(v.error)return fail(v.error,seat===cr&&!SRV.code);
+ if(v.error)return fail(v.error,true);
  sp.ok('connected · game '+SRV.code);
  const cur=window.MP_STATE||st,opS=cur.seats?.find(p=>p.seat!==seat),meS=cur.seats?.find(p=>p.seat===seat),byName=n=>cur.seats?.find(p=>p.seat!==seat&&p.name===n);
  resetTable();DC[ME]=deckCombos(deck.main_deck,deck.commander);DC[OP]=deckCombos([],[]);try{window.DECKNAMES=[...new Set([...deck.commander,...deck.main_deck])];if(typeof artResolve==='function')artResolve(window.DECKNAMES)}catch{}
@@ -162,7 +167,7 @@ eng=async function(op,data={}){
    if(nx.fin){const r=await srvSubmit('Interaction',{submission:sub(nx.fin)});if(r.status==='applied'){ev=r.result?.events||ev;continue}}
    msg=nx.stop||'Not enough mana';break}
   lastEv=ev;if(G.waiting_for.type==='ManaPayment'){PAYHOLD=VER;PAYMSG=msg}else PAYMSG='';refresh()};
- propose=async function(level,player){if(!SRV.live)return _prop(level,player);if(player===ME)throw new Error('Engine suggestions aren’t available in server games yet');return null};
+ propose=async function(level,player){if(!SRV.live)return _prop(level,player);if(player!==ME)return null;return srvSuggest(level)};
  {const _tap=tapLands,_rl=runLoop;tapLands=async function(names){if(!SRV.live)return _tap(names);return srvTapLands(names)};runLoop=async function(){if(!SRV.live)return _rl();return srvLoopTick()}}
  opView=async function(){if(!SRV.live)return _opv();return null};
  aiFallback=async function(){if(!SRV.live)return _fb();return false};
