@@ -40,9 +40,31 @@ window.NOCTEM = (function () {
     if (B[k]) return 'legal';
     return official;
   }
+  var NV = set(NEVER);
+  function agLegal(name, official) {
+    if (NV[key(name)]) return 'banned';
+    return official === 'banned' ? 'legal' : official;
+  }
+  function tierName(t) { return 'Bracket ' + t + ' (' + TIER[t] + ')'; }
+  function notes(name, gc) {
+    var k = key(name), out = [];
+    if (X[k]) return null;
+    var back = !!B[k], z = CZ[k], fl = FLOOR99[k];
+    if (back) out.push(fl ? 'Back in Noctem formats. Allowed in the 99 from ' + tierName(fl) + ' up.' : 'Back in Noctem formats. Allowed in the 99 in every bracket.');
+    if (EB[k]) out.push(FB[k] ? 'Counts as an Eclipse and as fast mana.' : 'Counts as an Eclipse.');
+    if (NE[k] && gc) out.push('A Game Changer elsewhere, but not an Eclipse in Noctem.');
+    if (k === 'jeweled lotus') out.push('Only in decks where every commander has a mana value of 5 or more.');
+    if (z) out.push(z.t === 5 ? 'As your commander, it can lead a deck only in ' + tierName(5) + '.' : 'As your commander, allowed from ' + tierName(z.t) + ' up.');
+    if (k === NADU) out.push('A Nadu deck running two or more free abilities that target, like Shuko or Lightning Greaves, is placed in ' + tierName(5) + '.');
+    if (k === DACK) out.push('As your commander, a cEDH build is placed in ' + tierName(5) + ': four or more of the creatures Dack wins with, or eight or fewer creatures in the deck.');
+    LOCKS.forEach(function (L) {
+      if (L.a.some(function (n) { return key(n) === k; })) out.push('Paired with ' + L.what.replace(/^plus /, '') + ', it\u2019s a two-card lock, so the deck goes to ' + tierName(3) + ' or up.');
+    });
+    return out.length ? { back: back, lines: out } : null;
+  }
   return {
     back: BACK, banned: BANNED, never: NEVER, noLead: NO_LEAD,
-    legal: legal,
+    legal: legal, agLegal: agLegal, notes: notes,
     canLead: function (name) { return !L[key(name)]; },
     dackPieces: DACK_PIECES,
     tiers: TIER,
