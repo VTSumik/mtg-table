@@ -5,7 +5,7 @@ function engTrail(t){const a=window.__engTrail||(window.__engTrail=[]);a.push(ne
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;try{engTrail('< '+(m.error?'ERROR '+m.error:(m.r?.status||'ok')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' waiting '+m.view.state.state.waiting_for.type:'')+(m.p?' '+JSON.stringify(m.p.action).slice(0,100):'')))}catch(e){}if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import(new URL('../engine-core.js?v=27',document.baseURI).href);const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import(new URL('../engine-core.js?v=28',document.baseURI).href);const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
   let w;try{w=new Worker('../engine-worker.js?v=27',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
@@ -116,7 +116,7 @@ function refresh0(){
  const now=performance.now();
  if(LOOP)loopFrame();else{loopFrame();render();lastRender=now;animateDiff(before,quiet)}
  lifeFx();comboWatch();
- const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey&&!(window.MP_SOLO&&G.active_player!==ME))turnBanner(G.active_player===ME?'Your turn':"Opponent's turn",G.active_player!==ME);lastTurnKey=tk}
+ const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey&&!(window.MP_SOLO&&G.active_player!==ME))turnBanner(G.active_player===ME?'Your turn':oppTurn(1),G.active_player!==ME);lastTurnKey=tk}
  if(S.over){hud();marks();$('endT').textContent=G.waiting_for.data?.winner===ME?'Victory':G.waiting_for.data?.winner==null?'Draw':'Defeat';if(window.MP_ENDHTML)$('endS').innerHTML=window.MP_ENDHTML;else $('endS').textContent=`Round ${S.turn}`;$('end').classList.add('show');return}
  if(LOOPASK&&isMine()){marks();return}LOOPASK=false;
  if(BUSY){hud();marks();return}

@@ -121,7 +121,7 @@ function onCardClick(c,ev){
 
 const NOISE=[/\s*·?\s*click highlighted cards/gi,/\s*·?\s*cards on the table work too/gi,/You have priority[^·<]*/gi,/Click creatures to attack[^·<]*/gi,/Click your creature, then the attacker it blocks/gi,/Click a highlighted card/gi,/Drag them in the stack panel · the top one resolves first/gi,/Click in order\s*/gi,/type your answer, then Confirm/gi];
 function setStatus(h,sub){let s=String(sub||'');for(const r of NOISE)s=s.replace(r,'');s=s.replace(/^[\s·—-]+|[\s·—-]+$/g,'').replace(/(\s·\s){2,}/g,' · ');$('status').innerHTML=h+(s?`<small>${s}</small>`:'');$('status').classList.toggle('idle',/^(Your turn|Opponent's turn)$/.test(h)&&!/full control/.test(s))}
-function waitLabel(){return LOOP?'Looping…':PASS?(PASS.until!=null?'Skipping to '+PH[PASS.until]:PASS.mode==='hard'?'Passing turn ⏩':'Passing turn'):G.active_player===ME?'Resolving…':"Opponent's turn"}
+function waitLabel(){return LOOP?'Looping…':PASS?(PASS.until!=null?'Skipping to '+PH[PASS.until]:PASS.mode==='hard'?'Passing turn ⏩':'Passing turn'):G.active_player===ME?'Resolving…':oppTurn()}
 let KEEPC=null;
 function hud(){
  if(typeof rvTick==='function')rvTick();
@@ -129,11 +129,11 @@ function hud(){
  const b1=$('b1'),b2=$('b2');b1.onclick=null;b2.onclick=null;b2.style.display='none';b2.classList.remove('dup');b1.style.display='';b1.className='btn go';b1.disabled=false;$('pb').innerHTML='';
  const my=S.active==='me';
  if(S.over){const w=G.waiting_for.data?.winner;setStatus(w===ME?'You win':w==null?'Draw':'You lose');b1.textContent='Game over';b1.disabled=true;return}
- if(!isMine()){setStatus(my?'Your turn':"Opponent's turn",`Round ${S.turn} · ${PH[S.phase]}`);b1.className='btn';b1.textContent=waitLabel();b1.disabled=true;return}
+ if(!isMine()){setStatus(my?'Your turn':oppTurn(),`Round ${S.turn} · ${PH[S.phase]}`);b1.className='btn';b1.textContent=waitLabel();b1.disabled=true;return}
  const op=opps()[0],t=G.waiting_for.type;
  if(!op){setStatus(promptTitle(t));b1.textContent='Continue';b1.onclick=engineFor;return}
  if(t==='Priority'){const p=passChoice(),top=G.stack.at(-1);
-  const n=G.stack.length;setStatus(n?`${esc(S.stack.at(-1).name)}${S.stack.at(-1).kind==='ab'?' ability':''} on the stack`:my?'Your turn':"Opponent's turn",n?'You have priority — respond, or resolve':`Round ${S.turn} · ${PH[S.phase]}${FC||fcHold?' · full control':''}`);
+  const n=G.stack.length;setStatus(n?`${esc(S.stack.at(-1).name)}${S.stack.at(-1).kind==='ab'?' ability':''} on the stack`:my?'Your turn':oppTurn(),n?'You have priority — respond, or resolve':`Round ${S.turn} · ${PH[S.phase]}${FC||fcHold?' · full control':''}`);
   const ph=S.phase;b1.textContent=n?'Resolve':my?(ph===3?'To combat':ph>=5?'End turn':'Next'):'Next';b1.onclick=()=>{if(!n&&my&&ph>=5)return endTurn();p&&choose(p)};
   if(n>1){b2.style.display='';b2.textContent=`Resolve all ${n}`;b2.onclick=()=>{RA={ids:new Set(G.stack.map(x=>x.id))};p&&choose(p,true)}}
   else if(!n&&!(my&&ph>=5)){b2.style.display='';b2.textContent=my?'End turn':'Skip their turn';b2.classList.toggle('dup',true);b2.onclick=()=>endTurn()}
@@ -294,27 +294,29 @@ function drawRel(title,spec,cands){
  const sync_=()=>{if(window.PILES&&PILES.dirty())render();const n=Object.keys(rel).length;b1.className=block?'btn blkb':'btn atkb';b1.textContent=n?(block?`Confirm ${n} block${n>1?'s':''}`:`Attack with ${n}`):(block?'No blocks':'No attacks');
   const multi=!block&&d.edges.some(e=>e.targetIds.length>1);setStatus(block?'Declare blockers':'Declare attackers',block?(RL.bsel?(rel[RL.bsel]?'Click another attacker to switch · click your creature again to remove the block':'Now click the attacker it blocks'):'Click or drag your creature onto the attacker it blocks'):RL.bsel?'Click what it attacks: the player, a planeswalker or a battle':multi?'Click a creature to attack · click it again to aim it somewhere else':'Click creatures to attack');marks();applyRelClasses()};
  b1.onclick=()=>{submit({type:'relations',data:{relations:Object.entries(rel).map(([s,t])=>({sourceId:s,targetId:t,group:null}))}})};
- b2.className='btn';b2.textContent=block?'Clear':'Attack all';b2.onclick=()=>{if(block)rel={};else for(const e of d.edges)rel[e.sourceId]=e.targetIds[0];sync_()};
+ b2.className='btn';b2.textContent=block?'Clear':'Attack all';b2.onclick=()=>{if(block)rel={};else for(const e of d.edges)rel[e.sourceId]=relDef(e);sync_()};
  RL.sync=sync_;sync_()}
 function relClick(ids,ev){const srcC=id=>(byRef[id]||[]).find(c=>RL.edges.some(e=>e.sourceId===c.id));
  const mine=ids.map(srcC).filter(Boolean);
  if(!RL.block){
   if(!mine.length){if(!RL.bsel)return;const e=RL.edges.find(x=>x.sourceId===RL.bsel),tc=ids.flatMap(id=>byRef[id]||[]).find(c=>e&&e.targetIds.includes(c.id));if(tc)return relAim(tc.id);return flash("That can't be attacked")}
   const c0=mine[0],e0=RL.edges.find(e=>e.sourceId===c0.id),multi=e0.targetIds.length>1,on=rel[c0.id]!=null,armed=RL.bsel&&mine.some(c=>c.id===RL.bsel);
-  if(!on){for(const c of mine){const e=RL.edges.find(x=>x.sourceId===c.id);rel[c.id]=e.targetIds[0]}RL.bsel=multi?c0.id:null;RL.grp=mine.map(c=>c.id)}
+  if(!on){for(const c of mine){const e=RL.edges.find(x=>x.sourceId===c.id);rel[c.id]=relDef(e)}RL.bsel=multi?c0.id:null;RL.grp=mine.map(c=>c.id)}
   else if(multi&&!armed){RL.bsel=c0.id;RL.grp=mine.map(c=>c.id)}
   else{for(const c of mine)delete rel[c.id];RL.bsel=null;RL.grp=null}
   sfx('tap');return RL.sync()}
  if(mine.length){const c=mine[0],e=RL.edges.find(x=>x.sourceId===c.id),one=e.targetIds.length===1;
   if(RL.bsel===c.id){if(rel[c.id])delete rel[c.id];RL.bsel=null}
   else if(rel[c.id]){if(one)delete rel[c.id];else RL.bsel=c.id}
-  else if(one){rel[c.id]=e.targetIds[0];RL.bsel=null}
+  else if(one){rel[c.id]=relDef(e);RL.bsel=null}
   else RL.bsel=c.id;
   sfx('tap');return RL.sync()}
  if(RL.bsel){const tc=ids.map(id=>(byRef[id]||[])[0]).find(Boolean);const e=RL.edges.find(x=>x.sourceId===RL.bsel);if(tc&&e.targetIds.includes(tc.id)){rel[RL.bsel]=tc.id;RL.bsel=null;sfx('tap');RL.sync()}else flash("That creature can't block that attacker")}}
-function applyRelClasses(){if(!RL)return;for(const [src,tg] of Object.entries(rel)){const c=RL.byId[src],r=c&&objRef(c),e=r&&cardEl(r.reference);if(e)e.classList.add(RL.block?'blkr':'atk')};const ring=typeof ringEl==='function'&&ringEl(KEY(OP));if(ring)ring.classList.toggle('rpick',!!(RL.bsel&&!RL.block&&relPlayerTarget()));relArrows()}
+function applyRelClasses(){if(!RL)return;for(const [src,tg] of Object.entries(rel)){const c=RL.byId[src],r=c&&objRef(c),e=r&&cardEl(r.reference);if(e)e.classList.add(RL.block?'blkr':'atk')};const rp=!!(RL.bsel&&!RL.block&&relPlayerTarget());for(const k of OPPS){const ring=typeof ringEl==='function'&&ringEl(k);if(ring)ring.classList.toggle('rpick',rp)}relArrows()}
 function relAim(tid){const ids=RL.grp&&RL.grp.includes(RL.bsel)?RL.grp:[RL.bsel];for(const id of ids){const e=RL.edges.find(x=>x.sourceId===id);if(e&&e.targetIds.includes(tid))rel[id]=tid}RL.bsel=null;RL.grp=null;sfx('tap');RL.sync()}
-function relPlayerTarget(){if(!RL||!RL.bsel)return null;const e=RL.edges.find(x=>x.sourceId===RL.bsel);return e&&e.targetIds.find(t=>{const c=RL.byId[t];return c&&!objRef(c)&&surf(c,'player').some(p=>p.seat!==ME)})||null}
+function relSeatT(e,seat){return e&&e.targetIds.find(t=>{const c=RL.byId[t];return c&&!objRef(c)&&surf(c,'player').some(p=>p.seat===seat)})||null}
+function relDef(e){return(OPS.length>1&&relSeatT(e,OP))||e.targetIds[0]}
+function relPlayerTarget(seat){if(!RL||!RL.bsel)return null;const e=RL.edges.find(x=>x.sourceId===RL.bsel);if(seat!=null)return relSeatT(e,seat);return e&&e.targetIds.find(t=>{const c=RL.byId[t];return c&&!objRef(c)&&surf(c,'player').some(p=>p.seat!==ME)})||null}
 const RELA={};let RELPT=null;
 function relEl(tid){const c=RL.byId[tid];if(!c)return null;const r=objRef(c);if(r){const e=cardEl(r.reference);return e&&e.isConnected&&e.offsetParent?(e.querySelector('.face')||e):null}const p=surf(c,'player')[0];return p&&typeof ringEl==='function'?ringEl(KEY(p.seat)):null}
 function relArrows(){const live=new Set(),pt=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
@@ -335,7 +337,7 @@ document.addEventListener('pointerup',e=>{const d=RDRAG;RDRAG=null;if(!d||!d.on|
  if(c&&ed){const tc=(c.zone==='bf'?membersFor(c):[c.oid]).map(id=>(byRef[id]||[]).find(x=>ed.targetIds.includes(x.id))).find(Boolean);if(tc){rel[d.id]=tc.id;sfx('tap')}else if(!relSrcOf(c))flash("That creature can't block that attacker")}
  RL.bsel=null;RELPT=null;RL.sync()});
 document.addEventListener('pointercancel',()=>{if(RDRAG&&RDRAG.on&&RL){RL.bsel=null;RELPT=null;RL.sync()}RDRAG=null});
-document.addEventListener('click',e=>{if(!RL||RL.block||!RL.bsel)return;const ring=e.target.closest&&e.target.closest('.rpick');if(!ring)return;const t=relPlayerTarget();if(t){e.stopPropagation();e.preventDefault();relAim(t)}},true);
+document.addEventListener('click',e=>{if(!RL||RL.block||!RL.bsel)return;const ring=e.target.closest&&e.target.closest('.rpick');if(!ring)return;const sk=ring.closest('[data-seat]')?.dataset.seat,t=relPlayerTarget(sk?SEAT(sk):OPS.length>1?OP:null)||relPlayerTarget();if(t){e.stopPropagation();e.preventDefault();relAim(t)}},true);
 
 function drawMana(title,spec,cands){const d=spec.data,ex=d.escape,opts=cands.filter(c=>c.id!==ex),groups=d.groups||[{group:0}],pick={};
  const grp=c=>surf(c,'mana')[0]?.index??0;
@@ -378,7 +380,7 @@ function focusView(){const R=$('viewRow'),c=rect(R),mid=c.left+c.width/2;let bes
 function closeView(){const wz=VIEWMODE==='zone'||VIEWMODE==='hand'||VIEWMODE==='emb',back=wz&&VPEEK!=null&&VPEEK===(opps()[0]?.interactionId||'x');document.documentElement.classList.remove('vpeek');$('view').classList.remove('show');$('viewBtns').innerHTML='';$('viewRow').innerHTML='';$('viewRow').dataset.sig='';VIEWMODE=null;if(!G)return;if(back&&!closeView.busy&&typeof refresh==='function'){closeView.busy=1;try{refresh()}finally{closeView.busy=0}}else render()}
 function viewHand(){if(VIEWMODE==='hand')return closeView();if(PK&&PK.reopen&&isMine()&&G.waiting_for.type!=='Priority'&&opps()[0]?.response?.type==='schema'){return PK.reopen()}const hand=G.players[ME].hand;openView('Your hand',`${hand.length} cards`,hand.map(id=>{const o=obj(id);return{name:o?.name,on:!!(byRef[id]||[]).some(c=>{const a=surf(c,'action')[0]?.code;return a&&a!=='tapLandForMana'}),
   click:ev=>{if(!byRef[id])return;closeView();const c=S.cards.find(x=>x.oid===id);onCardClick(c,{clientX:innerWidth/2,clientY:innerHeight*.6})}}}),[btn('Done',closeView,'go')],'hand')}
-function openZone(o,z,ev){if(z==='lib'){const pi=o==='me'?ME:OP,t=visTop(pi),nm=t!=null?G.objects[t].name:KTOP[pi]?.name;if(!nm)return;if(o==='me'&&t!=null&&castable(t))return onCardClick({id:'c'+t,oid:t,o:G.objects[t],name:nm,owner:'me',ctrl:'me',zone:'lib'},ev||{clientX:innerWidth/2,clientY:innerHeight*.6});return inspectX({dataset:{name:nm,tip:'Top card of '+(o==='me'?'your library':whoLabel(o)+"'s library")}})}const cs=inZ(o,z),who=o==='me'?'Your':"Opponent's",nc=cs.filter(c=>castable(c.oid)).length;
+function openZone(o,z,ev){if(z==='lib'){const pi=SEAT(o),t=visTop(pi),nm=t!=null?G.objects[t].name:KTOP[pi]?.name;if(!nm)return;if(o==='me'&&t!=null&&castable(t))return onCardClick({id:'c'+t,oid:t,o:G.objects[t],name:nm,owner:'me',ctrl:'me',zone:'lib'},ev||{clientX:innerWidth/2,clientY:innerHeight*.6});return inspectX({dataset:{name:nm,tip:'Top card of '+(o==='me'?'your library':whoLabel(o)+"'s library")}})}const cs=inZ(o,z),who=o==='me'?'Your':"Opponent's",nc=cs.filter(c=>castable(c.oid)).length;
  openView(`${who} ${z==='gy'?'graveyard':'exile'}`,`${cs.length} card${cs.length===1?'':'s'}`+(nc?` · ${nc} you can cast or use (glowing)`:''),cs.slice().reverse().map(c=>({name:c.name,oid:c.oid,read:()=>inspect(c),on:castable(c.oid),click:castable(c.oid)?ev=>{closeView();onCardClick(c,{clientX:ev.clientX||innerWidth/2,clientY:ev.clientY||innerHeight*.6})}:null})),[btn('Done',closeView,'go')],'zone');if(typeof zoneCosts==='function')zoneCosts()}
 function openEmblems(){if(VIEWMODE==='emb')return closeView();const l=S.cards.filter(c=>c.zone==='cmd'&&!c.cmdr);if(!l.length)return;const mine=l.filter(c=>c.owner==='me'),th=l.filter(c=>c.owner!=='me'),bits=[];if(mine.length)bits.push(mine.length+' yours');if(th.length)bits.push(th.length+(opps().length>1?' opponents\'':' opponent\'s'));openView('Emblems',bits.join(' · '),[...mine,...th].map(c=>({name:c.name,cap:c.owner==='me'?'Yours':P[c.owner]?.name||'Opponent',cls:c.owner==='me'?'eme':'eop',read:()=>inspect(c)})),[btn('Done',closeView,'go')],'emb')}
 function openStack(){if(!S.stack.length)return;if(SX&&SX.mode==='view')return sxClose();if(!SX)sxOpen('view')}

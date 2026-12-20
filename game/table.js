@@ -58,7 +58,7 @@ const DNAME={LostMineOfPhandelver:'Lost Mine of Phandelver',DungeonOfTheMadMage:
 const DROOMS=(()=>{try{return JSON.parse(localStorage.getItem('tt-drooms')||'{}')}catch{return{}}})();
 function learnDungeons(){const w=G.waiting_for;if(w.type!=='ChooseDungeon')return;let ch=false;for(const o of w.data?.options||[])if(o.dungeon&&o.rooms&&!DROOMS[o.dungeon]){DROOMS[o.dungeon]={name:o.name,rooms:o.rooms.map(r=>({i:r.index,n:r.name,t:r.text,x:r.marker?.x_permille,y:r.marker?.y_permille}))};if(o.name)DNAME[o.dungeon]=o.name;ch=true}if(ch)try{localStorage.setItem('tt-drooms',JSON.stringify(DROOMS))}catch{}}
 function drawExtras(o,cz){let box=cz.querySelector('.cx');if(!box){box=document.createElement('div');box.className='cx';cz.append(box)}
- const pi=o==='me'?ME:OP,dp=G.dungeon_progress?.[pi]??G.dungeon_progress?.[String(pi)],items=[];
+ const pi=SEAT(o),dp=G.dungeon_progress?.[pi]??G.dungeon_progress?.[String(pi)],items=[];
  if(dp&&dp.current_dungeon){const name=DROOMS[dp.current_dungeon]?.name||DNAME[dp.current_dungeon]||human(dp.current_dungeon),room=DROOMS[dp.current_dungeon]?.rooms?.find(r=>r.i===dp.current_room);
   if(!INFO[name]){INFO[name]={k:'dungeon',t:'Dungeon',c:'',x:'',col:'',pt:null,tok:true,dun:true};tokArt(name,INFO[name])}
   items.push({key:'d|'+name+'|'+dp.current_room,name,cls:'dg',tip:`${name} · ${room?room.n+(room.t?' — '+room.t:''):'room '+(dp.current_room+1)}`,mark:room&&room.x!=null?[room.x/10,room.y/10]:null,label:room?room.n:'Room '+(dp.current_room+1)})}
@@ -82,7 +82,7 @@ function zoneCol(o,pz,cz){
  slots.forEach((sl,i)=>{const c=cm[i];if(c&&c.zone==='cmd'){const e=el(c);e.classList.remove('flier','tapped','play');sync(sl,[e])}else if(sl.firstChild&&!(c&&sl.firstChild.dataset.id===c.id&&c.zone==='cmd'))sl.innerHTML=''});
  drawExtras(o,cz);
  cz.querySelectorAll('.txq').forEach((q,i)=>{const v=cm[i]?cm[i].casts*(G.noctem_walker_tax&&(cm[i].o?.card_types?.core_types||[]).includes('Planeswalker')&&!(cm[i].o?.card_types?.core_types||[]).includes('Creature')?1:2):0;if(q.textContent!==String(v)){q.textContent=v;q.classList.toggle('z',!v);if(v)q.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'})}});
- const pi=o==='me'?ME:OP,libN=G.players[pi].library.length;if(KTOP[pi]&&objZone(KTOP[pi].oid)!=='Library')delete KTOP[pi];const vt=visTop(pi),kn=(vt!=null?G.objects[vt].name:'')||KTOP[pi]?.name||'',ct=o==='me'&&vt!=null&&castable(vt);
+ const pi=SEAT(o),libN=G.players[pi].library.length;if(KTOP[pi]&&objZone(KTOP[pi].oid)!=='Library')delete KTOP[pi];const vt=visTop(pi),kn=(vt!=null?G.objects[vt].name:'')||KTOP[pi]?.name||'',ct=o==='me'&&vt!=null&&castable(vt);
  const pile=(z,cards,label)=>{if(z!=='lib'&&HELD.size)cards=cards.filter(c=>!HELD.has(c.id));const e=pz.querySelector(`[data-z="${z}"]`),n=z==='lib'?libN:cards.length;const wpx=(LYT&&LYT.get(e))||e.offsetWidth||px('--cw'),k=n+'|'+(cards.length?cards[cards.length-1].name:'')+'|'+imgOK+'|'+wpx+'|'+SLEEVE+'|'+(LSV[o]||0)+'|'+(z==='lib'?kn+ct+vt:'');if(z==='lib'){e.dataset.top=vt??'';e.classList.toggle('play',!!ct)}if(e.dataset.k===k)return;e.dataset.k=k;
   if(!n){e.style.marginTop='';e.innerHTML=`<div class="lab">${label}</div>`;return}
   e.style.marginTop=`calc(var(--w) * ${stackD(n).toFixed(4)})`;e.innerHTML=z==='lib'?deckHTML(n,kn,o,wpx):gyHTML(cards,o,wpx,z);if(window.GL3){GL3.start();GL3.kick()}};
@@ -95,7 +95,7 @@ function tweenNum(el,a,b,ms=480){const t0=performance.now();const st=t=>{const k
 function seats(){const box=$('seats');if(!box.firstChild)box.innerHTML=OPPS.map(o=>`<div class="seat" data-seat="${o}"><div class="ring" style="--pg:${P[o].pg}"><b></b></div><div class="sinfo"><b>${esc(P[o].name)}</b><small class="s1"></small></div><div class="cdw"></div><span class="xcs"></span><span class="chip"></span></div>`).join('');
  for(const o of OPPS){const s=box.querySelector(`[data-seat="${o}"]`);s.classList.toggle('spot',S.spot===o);s.classList.toggle('act',S.active===o);
   tickNum(s.querySelector('.ring b'),P[o].life);const lands=inZ(o,'bf').filter(c=>D(c).k==='land').length;
-  const sp=G.players[OP],hn=sp.hand.length,px=sp.poison_counters>0&&!oldMid()?`<span class="xc op psn" title="${esc(P[o].name)}: ${sp.poison_counters} poison · 10 is lethal"><i class="ms ms-p" aria-hidden="true"></i><b>${sp.poison_counters}</b></span>`:'',xs=s.querySelector('.xcs');
+  const sp=PLR(SEAT(o)),hn=sp.hand.length,px=sp.poison_counters>0&&!oldMid()?`<span class="xc op psn" title="${esc(P[o].name)}: ${sp.poison_counters} poison · 10 is lethal"><i class="ms ms-p" aria-hidden="true"></i><b>${sp.poison_counters}</b></span>`:'',xs=s.querySelector('.xcs');
   s.querySelector('.s1').textContent=oldMid()?`Hand ${hn} · ${lands} land${lands===1?'':'s'}`:`${hn} in hand`;if(xs&&xs.dataset.h!==px){xs.dataset.h=px;xs.innerHTML=px}shields(s.querySelector('.cdw'),o)}}
 const KWM=[[/flying/i,'fly'],[/haste/i,'haste'],[/first ?strike|double ?strike/i,'fs'],[/unblockable|can'?t be blocked/i,'unbl']];
 const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -115,7 +115,7 @@ function revealFx(){const ev=lastEv||[];if(!ev.length||REVSEEN.has(ev))return;RE
   else if((e.type==='EffectResolved'&&LIBK.test(e.data?.kind||''))||(e.type==='PlayerPerformedAction'&&/Shuffl/.test(e.data?.action||''))){for(const k in KTOP)if(!fresh.has(+k))delete KTOP[k]}});
  if(shown&&!$('view').classList.contains('show'))revealPanel(shown.who,shown.names)}
 function revealPanel(who,names){let b=$('rvl');if(!b){b=document.createElement('div');b.id='rvl';document.body.append(b)}
- const nm=who===ME?'You revealed':(whoLabel('o1')+' revealed'),n=names.length,sh=names.slice(-3);
+ const nm=who===ME?'You revealed':(whoLabel(KEY(who))+' revealed'),n=names.length,sh=names.slice(-3);
  b.innerHTML=`<b>${esc(nm)}</b><div class="rr">${sh.map((x,i)=>`<div class="rc" style="--i:${i}">${faceHTML(x)}</div>`).join('')}${n>3?`<em>+${n-3}</em>`:''}</div>`;
  b.onclick=()=>{b.classList.remove('show');openView(nm,`${n} card${n>1?'s':''}`,names.map(x=>({name:x,read:()=>inspectX({dataset:{name:x,tip:x}})})),[btn('Done',closeView,'go')],'zone')};
  b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(revealPanel.t);revealPanel.t=setTimeout(()=>b.classList.remove('show'),4500)}
@@ -130,7 +130,7 @@ function render(){try{layRead()}catch{LYT=null}try{revealFx()}catch{}try{preArt(
  for(const k in GROUP)delete GROUP[k];
  rows('me',$('mFront'),$('mBack'));rows(S.spot,$('oFront'),$('oBack'));
  zoneCol('me',$('mL'),$('mR'));zoneCol(S.spot,$('oR'),$('oL'));
- $('spotRing').style.setProperty('--pg',P[S.spot].pg);tickNum($('spotRing').querySelector('b'),P[S.spot].life);shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME);
+ $('spotRing').style.setProperty('--pg',P[S.spot].pg);tickNum($('spotRing').querySelector('b'),P[S.spot].life);shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),SEAT(S.spot));counters($('mMed'),ME);
  $('matO').style.setProperty('--mc',P[S.spot].mc);tickNum($('mLife'),P.me.life);
  seats();ohand();emblems();
  const h=handOrder(inZ('me','hand')),n=h.length,show=n>HANDCAP?(HS.tail&&HS.tail<HANDCAP-1?[...h.slice(0,HANDCAP-1-HS.tail),...h.slice(n-HS.tail)]:h.slice(0,HANDCAP-1)):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const br=LYT&&LYT.bar||document.querySelector('.bar')?.getBoundingClientRect(),half=br&&br.width>4&&br.left>innerWidth/2?Math.max(hw*1.1,br.left-innerWidth/2-hw*(oldMid()?.62:.9)):innerWidth*.28;const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1),(2*half)/Math.max(m0-1,1));
@@ -244,7 +244,7 @@ function tickNum(el,v,fmt){if(!el)return;fmt=fmt||(x=>String(x));let t=TICK.get(
  if(!t.raf){t.last=performance.now();const step=now=>{const n=Math.floor((now-t.last)/t.per);
    if(n>0){t.last+=n*t.per;const d=t.target-t.shown;t.shown+=Math.sign(d)*Math.min(Math.abs(d),n);el.textContent=t.fmt(t.shown)}
    t.raf=t.shown!==t.target?requestAnimationFrame(step):0};t.raf=requestAnimationFrame(step)}}
-const ringEl=p=>p==='me'?$('mMed').querySelector('.ring'):$('spotRing');
+const ringEl=p=>p==='me'?$('mMed').querySelector('.ring'):p===S.spot||OPPS.length<2?$('spotRing'):(document.querySelector(`#seats [data-seat="${p}"] .ring`)||$('spotRing'));
 const faceOf0=c=>EL[c.id]&&EL[c.id].isConnected&&EL[c.id].offsetParent?EL[c.id].querySelector('.face'):null,faceOf=c=>{if(!RC)return faceOf0(c);let v=RC.get(c);if(v===undefined){v=faceOf0(c);RC.set(c,v)}return v};
 const rOf=c=>{const f=faceOf(c)||(c.zone==='bf'&&[...document.querySelectorAll('.card')].find(x=>x.dataset.n===c.name&&x.offsetParent&&S.cards.find(y=>y.id===x.dataset.id)?.zone==='bf')?.querySelector('.face'));if(f)return rect(f);return c.owner==='me'?rect($('mMed')):rect(seatEl(c.owner))};
 const unrot=e=>{const r=rect(e),w=e.offsetWidth,h=e.offsetHeight,[x,y]=ctr(r);return{left:x-w/2,top:y-h/2,width:w,height:h}};
@@ -436,12 +436,12 @@ const PHS=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'],PHX=['Un','
 function phaseBar(){const el=$('phases'),act=S.active==='me'?'me':'op',view=BARV||act,live=view===act,st=STOPS[view],skip=PASS&&PASS.turn===G?.turn_number?PASS.until??7:-1;
  const num=v=>typeof v==='number'?v:Array.isArray(v)?v.length:0,storm=G?num(G.spells_cast_this_turn):0,chips=[],ph=oldMid(),side={me:[],op:[]};
  if(ph&&storm>0)chips.push(`<span class="pc st" title="Spells cast this turn: ${storm}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><em>Storm</em><b>${storm}</b></span>`);
- if(G)for(const[pid,cls,who]of[[ME,'me','You'],[OP,'op',P.o1?.name||'Opponent']]){const pl=G.players.find(x=>x.id===pid)||G.players[pid];if(!pl)continue;
+ if(G)for(const[pid,cls,who]of[[ME,'me','You'],[OP,'op',P[KEY(OP)]?.name||'Opponent']]){const pl=G.players.find(x=>x.id===pid)||G.players[pid];if(!pl)continue;
   if(pl.poison_counters>0){chips.push(`<span class="pc ${cls}${pl.poison_counters>=7?' hot':''}" title="${esc(who)}: ${pl.poison_counters} poison · 10 is lethal"><i class="ms ms-p" aria-hidden="true"></i><b>${pl.poison_counters}</b></span>`);side[cls].push(`<span class="xc ${cls} psn" title="${esc(who)}: ${pl.poison_counters} poison · 10 is lethal"><i class="ms ms-p" aria-hidden="true"></i><b>${pl.poison_counters}</b></span>`)}
   if(pl.energy>0){chips.push(`<span class="pc ${cls}" title="${esc(who)}: ${pl.energy} energy"><i class="ms ms-e" aria-hidden="true"></i><b>${pl.energy}</b></span>`);side[cls].push(`<span class="xc ${cls} nrg" title="${esc(who)}: ${pl.energy} energy"><i class="ms ms-e" aria-hidden="true"></i><b>${pl.energy}</b></span>`)}}
  plateLook();
  const key=[act,view,S.phase,S.turn,st.join(),skip,HOLD?.ph,chips.join(''),ph,storm].join('|');if(el.dataset.k===key)return;el.dataset.k=key;
- const pps=PHS.map((p,i)=>`<button type="button" data-ph="${i}" class="pp${live&&i===S.phase?' on':''}${live&&i<S.phase?' past':''}${st.includes(i)?' stp':''}${live&&skip>=0&&i>S.phase&&i<=Math.min(skip,6)?' skp':''}"><span class="l">${p}</span><span class="s">${PHX[i]}</span></button>`),who=`<b>${view==='me'?'Your turn':"Opponent's turn"}</b>`,sub=live?'Round '+S.turn:'editing stops';
+ const pps=PHS.map((p,i)=>`<button type="button" data-ph="${i}" class="pp${live&&i===S.phase?' on':''}${live&&i<S.phase?' past':''}${st.includes(i)?' stp':''}${live&&skip>=0&&i>S.phase&&i<=Math.min(skip,6)?' skp':''}"><span class="l">${p}</span><span class="s">${PHX[i]}</span></button>`),who=`<b>${view==='me'?'Your turn':oppTurn()}</b>`,sub=live?'Round '+S.turn:'editing stops';
  if(ph)el.innerHTML=`<button type="button" class="pw" data-who title="Switch between your turn's stops and the opponent's">${who}<small>${sub}</small></button><div class="ptk">`+pps.join('')+
   `</div>${chips.length?`<div class="pcs">${chips.join('')}</div>`:''}<button type="button" class="pe" data-end>${act==='me'?'End turn':'Skip turn'}</button>`;
  else el.innerHTML=`<div class="phs l"><div class="ptk">${pps.slice(0,4).join('')}</div><div class="phz"></div><div class="phb"><div class="xcs">${side.op.join('')}</div><button type="button" class="pw" data-who title="Switch between your turn's stops and the opponent's">${who}</button></div></div><div class="phg" id="phg"></div>`+
@@ -464,7 +464,7 @@ function phasePop(btnEl,ph){let m=$('phpop');if(!m){m=document.createElement('di
  m.classList.add('show');const r=btnEl.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';m.style.top=(r.top-h-10>8?r.top-h-10:r.bottom+10)+'px'}
 function skipTo(ph){if(!G)return;PASS={mode:'soft',turn:G.turn_number,until:ph};HOLD={turn:G.turn_number,ph};flash('Skipping to '+PHS[ph]+' · stops if the opponent does something you can answer');$('phases').dataset.k='';refresh()}
 function plateLook(){try{const u=window.TTAccount&&TTAccount.user&&TTAccount.user();if(u)P.me.av=u.avatar||u.picture||''}catch{}
- for(const[id,k]of[['mMed','me'],['oPlate','o1']]){const pl=$(id);if(!pl)continue;let a=pl.querySelector('.pav');if(!a){a=document.createElement('span');a.className='pav';pl.prepend(a)}
+ for(const[id,k]of[['mMed','me'],['oPlate',S.spot==='me'?'o1':S.spot]]){const pl=$(id);if(!pl)continue;let a=pl.querySelector('.pav');if(!a){a=document.createElement('span');a.className='pav';pl.prepend(a)}
   const av=P[k]?.av||'',nm=k==='me'?(P.me.av?'':'You'):(P[k]?.name||'Opponent'),sig=av+'|'+nm;if(a.dataset.s!==sig){a.dataset.s=sig;a.style.backgroundImage=av?`url("${av.replace(/"/g,'%22')}")`:'';a.textContent=av?'':String(nm).trim().slice(0,2).toUpperCase();a.title=k==='me'?'You':nm}
   const r=pl.querySelector('.ring'),life=P[k]?.life??40;if(r){r.classList.toggle('low',life<=10&&life>5);r.classList.toggle('crit',life<=5)}}}
 function ohand(){let box=$('ohand');if(!box){box=document.createElement('div');box.id='ohand';document.body.append(box);box.addEventListener('click',e=>{const x=e.target.closest('[data-name]');if(x)inspectX(x)})}

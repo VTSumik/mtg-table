@@ -18,7 +18,7 @@ const AUTO=/[?&]auto=1\b/.test(location.search)&&!window.MP_ROOM;
  if(AUTO&&M&&M.mode==='ai'){
   const val=k=>{if(!k)return'';if(k.startsWith('s:')){const i=saved.findIndex(d=>d.id===k.slice(2));return i>=0?'s'+i:''}return k};
   const setIf=(id,v)=>{const el=$(id);if(el&&v&&[...el.options].some(o=>o.value===v))el.value=v};
-  setIf('myDeck',val(M.my));setIf('oppDeck',val(M.opp));setIf('aiLvl',M.ai);setIf('first',M.first);
+  setIf('myDeck',val(M.my));setIf('oppDeck',val(M.opp));setIf('aiLvl',M.ai);setIf('first',M.first);window.__OPPN=Math.min(3,Math.max(1,(+M.seats||2)-1));window.__OPPK=[val(M.opp2),val(M.opp3)];
  }else if(AUTO){location.replace('/play')}}
 
 function deckFrom(key){
@@ -126,7 +126,7 @@ async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.di
   if($('oppDeck').value==='solo'){await startSolo();return}
   if(AUTO){let sv=null,M0=null;try{sv=JSON.parse(localStorage.getItem('tt.resume')||'null');M0=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}
    if(sv&&sv.json&&M0&&sv.match===M0.at&&Date.now()-sv.at<864e5){const m=await eng('load',{json:sv.json});
-    if(m&&!m.error){resetTable();const d=sv.decks||[[],[],[],[]];DC[ME]=deckCombos(d[0],d[1]);DC[OP]=deckCombos(d[2],d[3]);for(const k of[$('myDeck').value,$('oppDeck').value])if(k&&k!=='auto'&&k!=='solo')try{deckFrom(k)}catch{}window.DECKNAMES=[...new Set(d.flat())];try{artResolve(window.DECKNAMES)}catch{}P.o1.name=sv.opp||'Opponent';P.me.name='You';AI=sv.ai||AI;window.RESUME_META={match:sv.match,m:sv.m||M0,decks:d,opp:sv.opp,ai:AI};
+    if(m&&!m.error){resetTable();const d=sv.decks||[[],[],[],[]];DC[ME]=deckCombos(d[0],d[1]);DC[OP]=deckCombos(d[2],d[3]);for(const k of[$('myDeck').value,$('oppDeck').value])if(k&&k!=='auto'&&k!=='solo')try{deckFrom(k)}catch{}const sx=Array.isArray(sv.xs)?sv.xs:[];sx.forEach((x,i)=>{DC[i+2]=deckCombos(x.m||[],x.c||[]);seatP('o'+(i+2)).name=x.n||'Opponent '+(i+2)});window.DECKNAMES=[...new Set([...d.flat(),...sx.flatMap(x=>[...(x.m||[]),...(x.c||[])])])];try{artResolve(window.DECKNAMES)}catch{}P.o1.name=sv.opp||'Opponent';P.me.name='You';AI=sv.ai||AI;window.RESUME_META={match:sv.match,m:sv.m||M0,decks:d,xs:sx,opp:sv.opp,ai:AI};
      try{const g=JSON.parse(GL0||'null');if(g&&g.id&&!g.done&&Date.now()-g.at<864e5){window.GLOG=g;localStorage.setItem('tt.glog',GL0)}}catch{}
      introOut();$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();toast('Picked up your game where you left it');return}}}
   if(!$('myDeck').value){step('Build a deck in Your Decks first, then come back to play','bad');return}
@@ -136,19 +136,22 @@ async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.di
   let op;
   if(ok==='auto'){op=await tournamentDeck(fmt);if(!op)return}
   else{if(fmtOfKey(ok)!==fmt){step(`Both decks need the same format: yours is ${TTF.name(fmt)}, the opponent's is ${TTF.name(fmtOfKey(ok))}`,'bad');return}op=deckFrom(ok)}
+  const nOpp=cmdr?Math.min(3,Math.max(1,+window.__OPPN||1)):1,more=[];
+  for(let i=1;i<nOpp;i++){const k=(window.__OPPK||[])[i-1];let x=null;if(k&&k!=='auto'&&k!=='solo'){if(fmtOfKey(k)!==fmt){step(`Opponent ${i+1}'s deck needs to be ${TTF.name(fmt)} too`,'bad');return}x=deckFrom(k)}else{x=await tournamentDeck(fmt);if(!x)return}more.push(x)}
   const [a,ac,o,oc]=await canonAll([me.main,cmdr?me.commander:[],op.main,cmdr?op.commander:[]]),miss=[...a.miss,...ac.miss];
+  const xs=[];for(const x of more){const [xm,xc]=await canonAll([x.main,x.commander||[]]);xs.push({name:x.name,m:xm.out,c:xc.out})}
   if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');
   if(cmdr&&!ac.out.length){step('Your deck has no commander set. Pick one on the deck page first','bad');return}
   if(!cmdr){const chk=await eng('deckcheck',{main:a.out,commander:[],format:TTF.ENGINE[fmt]});if(chk.error||!chk.ok){step(`Your deck isn't ${TTF.name(fmt)}-legal: `+((chk.reasons||[]).slice(0,3).join(' · ')||chk.error),'bad');return}}
-  const f=$('first').value,first=f==='r'?(Math.random()<.5?0:1):+f;
+  const f=$('first').value,first=f==='r'?Math.floor(Math.random()*(nOpp+1)):+f;
   const br=AI==='CEDH'?{bracket_tier:'cedh'}:{};
-  const m=await eng('start',{decks:{player:{main_deck:a.out,commander:ac.out,sideboard:[],...br},opponent:{main_deck:o.out,commander:oc.out,sideboard:[],...br},ai_decks:[],ai_difficulties:[AI]},seed:Math.floor(Math.random()*1e9),first,format:TTF.ENGINE[fmt],noctem:nxKey($('myDeck').value)});
+  const m=await eng('start',{decks:{player:{main_deck:a.out,commander:ac.out,sideboard:[],...br},opponent:{main_deck:o.out,commander:oc.out,sideboard:[],...br},ai_decks:xs.map(x=>({main_deck:x.m,commander:x.c,sideboard:[],...br})),ai_difficulties:Array(nOpp).fill(AI)},seed:Math.floor(Math.random()*1e9),first,players:nOpp+1,format:TTF.ENGINE[fmt],noctem:nxKey($('myDeck').value)});
   if(m.error){step('Could not start: '+m.error,'bad');return}
-  resetTable();window.DECKNAMES=[...new Set([...ac.out,...oc.out,...a.out,...o.out])];try{artResolve(window.DECKNAMES)}catch{}
-  DC[ME]=deckCombos(a.out,ac.out);DC[OP]=deckCombos(o.out,oc.out);
-  P.o1.name=oc.out[0]?oc.out[0].split(',')[0]:(op.name||'Opponent').split(' · ')[0];P.me.name='You';
+  resetTable();window.DECKNAMES=[...new Set([...ac.out,...oc.out,...a.out,...o.out,...xs.flatMap(x=>[...x.c,...x.m])])];try{artResolve(window.DECKNAMES)}catch{}
+  DC[ME]=deckCombos(a.out,ac.out);DC[1]=deckCombos(o.out,oc.out);xs.forEach((x,i)=>{DC[i+2]=deckCombos(x.m,x.c)});
+  const cn=(c,n)=>c[0]?c[0].split(',')[0]:(n||'Opponent').split(' · ')[0];P.o1.name=cn(oc.out,op.name);xs.forEach((x,i)=>{seatP('o'+(i+2)).name=cn(x.c,x.name)});P.me.name='You';
   {const sk=$('myDeck').value,sd=sk&&sk[0]==='s'?saved[+sk.slice(1)]:null;if(sd&&sd.id&&!window.MP_ROOM&&window.TTGames){const V=sd.vers||[],L=V[V.length-1];window.GLOG={id:sd.id,v:L&&L.h===TTGames.hash(sd)?L.t:0,lvl:AI,opp:(oc.out.length?oc.out.join(' + '):op.name||'').slice(0,120),f:first===0?1:0,at:Date.now()};try{localStorage.setItem('tt.glog',JSON.stringify(window.GLOG))}catch{}}}
-  {let M0=null;try{M0=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}window.RESUME_META=AUTO&&M0?{match:M0.at,m:M0,decks:[a.out,ac.out,o.out,oc.out],opp:P.o1.name,ai:AI}:null;try{localStorage.removeItem('tt.resume');localStorage.removeItem('tt.resume.meta')}catch{}}
+  {let M0=null;try{M0=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}window.RESUME_META=AUTO&&M0?{match:M0.at,m:M0,decks:[a.out,ac.out,o.out,oc.out],xs:xs.map((x,i)=>({n:P['o'+(i+2)].name,m:x.m,c:x.c})),opp:P.o1.name,ai:AI}:null;try{localStorage.removeItem('tt.resume');localStorage.removeItem('tt.resume.meta')}catch{}}
   introOut();if(!window.MP_ROOM)$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh()}
  finally{STARTING=false;b.disabled=false}}
 apbSync();size();if(PERF.on)perfStart();

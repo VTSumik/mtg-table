@@ -35,7 +35,7 @@ function open(p){const all=srcs(p.ids),on=all.filter(x=>x.id in rel),off=all.fil
  const upd=()=>{SN=Math.max(1,Math.min(avail,SN));e.querySelector('output').textContent=SN;e.querySelector('.q').textContent=SN};
  e.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{SN+=+b.dataset.d;upd()});e.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SN=+b.dataset.s;upd()});
  e.querySelector('[data-go]').onclick=()=>{const st=ST;close();if(!st||!atkMode())return;const n=SN;
-  const ch=st.pool.slice(0,n);if(st.rem)ch.forEach(x=>delete rel[x.id]);else ch.forEach(x=>{const ed=RL.edges.find(y=>y.sourceId===x.id);if(ed)rel[x.id]=ed.targetIds[0]});
+  const ch=st.pool.slice(0,n);if(st.rem)ch.forEach(x=>delete rel[x.id]);else ch.forEach(x=>{const ed=RL.edges.find(y=>y.sourceId===x.id);if(ed)rel[x.id]=relDef(ed)});
   const multi=!st.rem&&ch.some(x=>{const ed=RL.edges.find(y=>y.sourceId===x.id);return ed&&ed.targetIds.length>1});
   if(multi){RL.bsel=ch[0].id;RL.grp=ch.map(x=>x.id)}else{RL.bsel=null;RL.grp=null}try{sfx('tap')}catch(er){}RL.sync();
   if(multi)try{const r=st.p.s.isConnected?st.p.s.getBoundingClientRect():null;RELPT=AIM||(r?[r.left+r.width/2,r.top-r.height*.4]:null);requestAnimationFrame(relArrows)}catch(er){}};

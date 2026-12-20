@@ -2,8 +2,10 @@
 const $=s=>document.getElementById(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const human=s=>String(s||'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let E=null,G=null,SNAP=null,VI=null,AI='Medium';let ME=0,OP=1;
-const KEY=p=>p===ME?'me':'o1';
+let E=null,G=null,SNAP=null,VI=null,AI='Medium';let ME=0,OP=1,OPS=[1];
+const KEY=p=>p===ME?'me':'o'+(OPS.indexOf(p)+1||1);
+const SEAT=k=>k==='me'?ME:(OPS[(parseInt(String(k).slice(1))||1)-1]??OP);
+const PLR=id=>G&&(G.players.find(x=>x.id===id)||G.players[id]);
 const IMG={},BIG={};try{const m=JSON.parse(localStorage.getItem('tt-artmap')||'{}');for(const k in m)if(Array.isArray(m[k])){IMG[k]=m[k][0];BIG[k]=m[k][1]||m[k][0]}}catch{}
 function imgRetry(i,fr){{const s0=i.getAttribute('src'),b=typeof artBack==='function'&&artBack(s0);if(b&&typeof artQueue==='function'&&s0.includes('/c/')){try{artQueue(decodeURIComponent(s0.split('/c/')[1].split('/')[1].split('?')[0]))}catch{}}if(b){i.dataset.r=0;i.removeAttribute('src');i.src=b;return}}const n=+(i.dataset.r||0),s=i.getAttribute('src');if(n<3&&s&&!s.startsWith('data:')){i.dataset.r=n+1;setTimeout(()=>{if(!i.isConnected)return;const nm=i.closest('.card,[data-name]'),k=nm&&(nm.dataset.n||nm.dataset.name),u=k&&IMG[k]&&s.includes('api.scryfall.com')?IMG[k]:s;i.removeAttribute('src');i.src=u},600*(n+1)+Math.random()*500);return}if(fr&&i.parentNode)i.parentNode.classList.add('noimg');i.remove()}
 let imgOK=false,muted=false;
@@ -14,7 +16,9 @@ function save(){try{localStorage.setItem('tt.play',JSON.stringify({speed:SPEED,o
 
 const P={me:{name:'You',life:40,cd:{},rc:'#b9a3d6',pg:'radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 55%,#1b1220)'},
  o1:{name:'Opponent',life:40,cd:{},rc:'#5fc4a8',pg:'radial-gradient(circle at 35% 30%,#7fd0a0,#1f6a6f 60%,#0d2a35)',mc:'rgba(111,200,170,.3)'}};
-const ORDER=['me','o1'],OPPS=['o1'];
+const PAL={o2:{rc:'#e8a25a',pg:'radial-gradient(circle at 35% 30%,#f6c98a,#9a5a26 60%,#3a1c0c)',mc:'rgba(232,162,90,.3)'},o3:{rc:'#6aa6ea',pg:'radial-gradient(circle at 35% 30%,#a8cdf6,#2e5f9a 60%,#0e1f3a)',mc:'rgba(106,166,234,.3)'},o4:{rc:'#e06a8e',pg:'radial-gradient(circle at 35% 30%,#f3a6bd,#8e2f4f 60%,#36101e)',mc:'rgba(224,106,142,.3)'},o5:{rc:'#c9c26a',pg:'radial-gradient(circle at 35% 30%,#ece59e,#7c7428 60%,#2c290c)',mc:'rgba(201,194,106,.3)'}};
+const seatP=k=>P[k]||(P[k]={name:'Opponent '+k.slice(1),life:P.me.life,cd:{},...(PAL[k]||PAL.o2)});
+let ORDER=['me','o1'],OPPS=['o1'];
 const S={cards:[],stack:[],spot:'o1',pin:false,mode:'',active:'me',phase:0,turn:0,over:false};
 const CM=new Set(),INFO={};
 const ZM={Battlefield:'bf',Hand:'hand',Graveyard:'gy',Exile:'exile',Command:'cmd',Stack:'stack',Library:'lib'};
@@ -39,16 +43,21 @@ const pw=c=>c.o?.power??0,tf=c=>c.o?.toughness??0;
 const inZ=(o,z)=>S.cards.filter(c=>(z==='bf'?c.ctrl:c.owner)===o&&c.zone===z);
 const nm=p=>p==='me'?'You':P[p].name;
 let PREV=new Map(),PREVLIFE={};let LASTRES=null;
-function build(){
+function seatsSync(){if(!G||!Array.isArray(G.players))return;const ops=G.players.map((x,i)=>x.id??i).filter(i=>i!==ME);
+ if(ops.join()!==OPS.join()){OPS=ops;OPPS=ops.map((_,i)=>'o'+(i+1));ORDER=['me',...OPPS];OPPS.forEach(seatP);if(S.spot!=='me'&&!OPPS.includes(S.spot))S.spot='o1';const sb=$('seats');if(sb)sb.innerHTML=''}
+ if(S.spot!=='me')OP=SEAT(S.spot)}
+function oppTurn(short){if(OPS.length<2||!G)return"Opponent's turn";let n=P[KEY(G.active_player)]?.name||'';if(short){n=n.split(/[\s,]/)[0];if(n.length>10)n=''}return n?n+"'s turn":"Opponent's turn"}
+function spotTo(k){if(!OPPS.includes(k)||S.spot===k)return;S.spot=k;OP=SEAT(k);refresh()}
+function build(){seatsSync();
  const cards=[],atk={},blk=G.combat?.blocker_to_attacker||{},NP=Math.max(1,G.players.length),prevTop=S.stack.at(-1);
- for(const a of G.combat?.attackers||[])atk[a.object_id]=1;
+ for(const a of G.combat?.attackers||[])atk[a.object_id]=a.defending_player!=null?KEY(a.defending_player):1;
  const order=new Map();G.battlefield.forEach((id,i)=>order.set(id,i));for(const p of G.players){p.hand.forEach((id,i)=>order.set(id,i));p.graveyard.forEach((id,i)=>order.set(id,i))}G.exile.forEach((id,i)=>order.set(id,i));G.command_zone.forEach((id,i)=>{order.set(id,i);CM.add(id)});
  for(const o of Object.values(G.objects)){const z=ZM[o.zone];learn(o);if(!z||z==='lib')continue;
   const cc=G.commander_cast_count||{};
   const cpn=z==='bf'&&!hiddenO(o)&&o.printed_ref&&o.base_printed_ref&&o.printed_ref.oracle_id!==o.base_printed_ref.oracle_id&&o.printed_ref.face_name&&o.printed_ref.face_name!==o.name?o.printed_ref.face_name:null;
   cards.push({id:'c'+o.id,oid:o.id,o,cp:cpn?o.name:null,name:hiddenO(o)?null:cpn||o.name,owner:KEY(o.owner),ctrl:KEY(o.controller),zone:z,tapped:!!o.tapped&&z==='bf',
    sick:z==='bf'&&isType(o,'Creature')&&o.entered_battlefield_turn!=null&&o.entered_battlefield_turn>=G.turn_number-((G.active_player-o.controller)%NP+NP)%NP&&!(o.keywords||[]).some(k=>/haste/i.test(JSON.stringify(k))),
-   atk:atk[o.id]?(o.controller===ME?'o1':'me'):null,blocking:String(o.id) in blk,cmdr:CM.has(o.id),casts:+(cc[o.id]??cc[String(o.id)]??0),dmg:o.damage_marked||0,tok:!!o.is_token,ord:order.get(o.id)??999})}
+   atk:atk[o.id]?(typeof atk[o.id]==='string'?atk[o.id]:o.controller===ME?'o1':'me'):null,blocking:String(o.id) in blk,cmdr:CM.has(o.id),casts:+(cc[o.id]??cc[String(o.id)]??0),dmg:o.damage_marked||0,tok:!!o.is_token,ord:order.get(o.id)??999})}
  cards.sort((a,b)=>a.ord-b.ord);S.cards=cards;
  S.stack=G.stack.map(it=>{const spell=it.kind?.type==='Spell',src=obj(spell?it.id:it.source_id)||obj(it.source_id);const ab=it.kind?.data?.ability;
   let vn=null,vt=null;const sn=it.kind?.data?.source_name;
@@ -60,9 +69,9 @@ function build(){
   const tgt=tgts[0]||null;
   return{id:'s'+it.id,oid:it.id,hid:vn!=null?false:spell?(!src||hiddenO(src)):!!(src&&hiddenO(src)),name:vn!=null?vn:src&&!hiddenO(src)?src.name:spell?'Hidden card':'',kind:spell?'sp':'ab',text:vt!=null?vt:ab?.description||human(ab?.effect?.type||''),ctrl:KEY(it.controller??src?.controller),tgt,tgts,harm:tgt?(tgt.player?tgt.player!==KEY(it.controller):tgt.ctrl!==KEY(it.controller)):true}});
  if(prevTop&&!prevTop.hid&&prevTop.name&&!S.stack.some(x=>x.oid===prevTop.oid))LASTRES={name:prevTop.name,oid:prevTop.oid,ctrl:prevTop.ctrl,kind:prevTop.kind,text:prevTop.text,t:performance.now()};
- {const oi=typeof OP==='number'&&OP!==ME?OP:G.players.findIndex((x,i)=>i!==ME);for(const p of ORDER){P[p].life=G.players[p==='me'?ME:oi]?.life??P[p].life;P[p].cd={}}}
+ for(const p of ORDER){seatP(p);P[p].life=PLR(SEAT(p))?.life??P[p].life;P[p].cd={}}
  for(const e of G.commander_damage||[]){const t=KEY(e.player),so=obj(e.commander);if(e.damage>0)P[t].cd[so?KEY(so.owner):'o1']=(P[t].cd[so?KEY(so.owner):'o1']||0)+e.damage}
- S.active=KEY(G.active_player);S.phase=phaseIx(G.phase);S.turn=Math.ceil(G.turn_number/2);S.over=G.waiting_for.type==='GameOver'}
+ S.active=KEY(G.active_player);S.phase=phaseIx(G.phase);S.turn=Math.ceil(G.turn_number/Math.max(2,G.players.length));S.over=G.waiting_for.type==='GameOver'}
 
 const FR={W:'linear-gradient(#efe6c8,#c9bd96)',B:'linear-gradient(#4a4150,#221c27)',U:'linear-gradient(#3b7fbe,#1b4774)',G:'linear-gradient(#3f8a52,#1f5530)',R:'linear-gradient(#c45a3c,#7a2416)',M:'linear-gradient(#d9b558,#8a6a22)',C:'linear-gradient(#aab3bb,#636c74)',L:'linear-gradient(#93785a,#55412e)'};
 const ART={W:['#fbefc4','#b89e5f'],B:['#6d4c80','#140c1a'],U:['#6fb6e4','#123a62'],G:['#8bc977','#1d4824'],R:['#ffb07a','#6a1a10'],M:['#f0d58a','#5f3d6a'],C:['#d5dbe0','#4b535a']};

@@ -64,7 +64,7 @@ function loopFrame(){let P_=$('loopP');
   tickNum(r.querySelector('b'),v);const d=v-b;r.querySelector('.d').textContent=(d>0?'+':'')+d;r.classList.toggle('up',d>0)});
  tickNum($('spotRing')?.querySelector('b'),P[S.spot]?.life);tickNum($('mLife'),P.me?.life);
  for(const o of OPPS){const r=document.querySelector(`#seats [data-seat="${o}"] .ring b`);if(r)tickNum(r,P[o].life)}
- counters($('oPlate'),S.spot==='me'?ME:OP);counters($('mMed'),ME)}
+ counters($('oPlate'),SEAT(S.spot));counters($('mMed'),ME)}
 function drawLoopBtn(){const b=$('lp');
  if(!LOOP&&LOOPHOLD){b.style.display='';untick(b);b.textContent='■ Stop loop · paused for your choice';b.onclick=()=>{LOOPHOLD=null;stopLoop('Loop stopped')};return}
  if(LOOP){b.style.display='';const mx=LOOP.max<1e8?' / '+LOOP.max:'';tickNum(b,LOOP.iter,x=>`■ ${LOOP?.finishing?'Finishing round':'Stop loop'} · ${x}${mx}`);b.onclick=requestStop}

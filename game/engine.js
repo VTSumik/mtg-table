@@ -15,7 +15,7 @@ function engBoot(onProgress){ENG.onProgress=onProgress;
 function eng(op,data={}){const id=++ENG.seq,t0=performance.now();try{engTrail('> '+op+' '+JSON.stringify(data).slice(0,100))}catch(e){}if(window.__engLog)console.log('ENG>',id,op,JSON.stringify(data).slice(0,140));
  if(ENG.mode==='page'){const m={id,...ENG.core.handle({op,...data}),workMs:0};return new Promise(res=>{ENG.pend.set(id,{res,t0});setTimeout(()=>engReply(m),0)})}
  return new Promise(res=>{ENG.pend.set(id,{res,t0});ENG.w.postMessage({id,op,...data})})}
-function chainArgs(d){if(d.actor===ME&&!window.MP_CONN&&!window.MP_ROOM&&!LOOP&&typeof OP==='number')d.chain=OP;return d}
+function chainArgs(d){if(d.actor===ME&&!window.MP_CONN&&!window.MP_ROOM&&!LOOP&&typeof OP==='number')d.chain=OPS.length>1?OPS.slice():OP;return d}
 function takeView(m){if(!m||!m.view)return;if(m.costs!==undefined)window.HCOST=m.costs||{};SNAP=m.view;G=SNAP.state.state;VI=SNAP.viewerInteraction;VER++;if(m.readMs!=null)PERF.mark('read',m.readMs)}
 async function doI(actor,sub){
  const st=actor===ME&&!LOOP?stepOf(sub):null;BUSY++;
@@ -30,13 +30,13 @@ async function doA(actor,action){
   const m=await eng('a',chainArgs({actor,action}));if(m.error)throw new Error(m.error);takeView(m);return m.r
  }finally{BUSY--}}
 function endInfo(k){let u=null;try{u=window.TTAccount&&TTAccount.user&&TTAccount.user()}catch{}const art=o=>{const c=S.cards.find(c=>c.cmdr&&c.owner===o&&c.name);return c&&typeof IMG!=='undefined'&&IMG[c.name]?(typeof viaArt==='function'?viaArt(IMG[c.name]):IMG[c.name]):''};
- return{round:S.turn,players:[{name:u&&(u.display||u.handle)||'You',life:P.me.life,col:P.me.rc,av:u&&(u.avatar||u.picture||u.photo)||P.me.av||'',art:art('me'),win:k==='win'},{name:P.o1.name||'Opponent',life:P.o1.life,col:P.o1.rc,av:P.o1.av||'',art:art('o1'),win:k==='loss'}]}}
-async function propose(level,player){const m=await eng('propose',{level,player});if(m.thinkMs!=null&&player===OP)PERF.mark('ai',m.thinkMs,ENG.mode);if(m.error)throw new Error(m.error);return m.p}
-async function opView(){const m=await eng('opview',{player:OP});return m.error?null:m.opv}
+ return{round:S.turn,players:[{name:u&&(u.display||u.handle)||'You',life:P.me.life,col:P.me.rc,av:u&&(u.avatar||u.picture||u.photo)||P.me.av||'',art:art('me'),win:k==='win'},...OPPS.map(o=>{const w=G&&G.waiting_for&&G.waiting_for.data?G.waiting_for.data.winner:null;return{name:P[o].name||'Opponent',life:P[o].life,col:P[o].rc,av:P[o].av||'',art:art(o),win:w!=null?SEAT(o)===w:k==='loss'&&o==='o1'}})]}}
+async function propose(level,player){const m=await eng('propose',{level,player});if(m.thinkMs!=null&&player!==ME)PERF.mark('ai',m.thinkMs,ENG.mode);if(m.error)throw new Error(m.error);return m.p}
+async function opView(who=OP){const m=await eng('opview',{player:who});return m.error?null:m.opv}
 const SOFT=2500;
-async function aiFallback(){const s1=await opView();const v1=s1?.viewerInteraction,op=v1?.opportunities?.[0];if(!op)return false;
- if(op.response.type==='exactChoices'){const pc=op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority');if(pc){const r=await doI(OP,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:pc.id}}});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}}
- if(v1.availability?.type==='progressAvailable'){const r=await doI(OP,v1.availability.data.witness);if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}
+async function aiFallback(who=OP){const s1=await opView(who);const v1=s1?.viewerInteraction,op=v1?.opportunities?.[0];if(!op)return false;
+ if(op.response.type==='exactChoices'){const pc=op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='passPriority');if(pc){const r=await doI(who,{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:pc.id}}});if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}}
+ if(v1.availability?.type==='progressAvailable'){const r=await doI(who,v1.availability.data.witness);if(r?.status==='applied'){lastEv=r.result?.events||[];return true}}
  return false}
 function snap(){}
 let lastRender=0,lastTurnKey='';
@@ -52,7 +52,7 @@ function refresh0(){
  const now=performance.now();
  if(LOOP)loopFrame();else{loopFrame();render();lastRender=now;animateDiff(before,quiet)}
  lifeFx();comboWatch();
- const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey)turnBanner(G.active_player===ME?'Your turn':"Opponent's turn",G.active_player!==ME);lastTurnKey=tk}
+ const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey)turnBanner(G.active_player===ME?'Your turn':oppTurn(1),G.active_player!==ME);lastTurnKey=tk}
  if(S.over){hud();marks();{const w=G.waiting_for.data?.winner,k=w===ME?'win':w==null?'draw':'loss';if(window.GLOG&&!window.GLOG.done&&window.TTGames){const g=window.GLOG;g.done=1;try{TTGames.record(g.id,{r:k==='win'?'w':k==='loss'?'l':'d',lvl:g.lvl,opp:g.opp,tn:S.turn,f:g.f,v:g.v});localStorage.removeItem('tt.glog')}catch(e){}}const fin=()=>{if(!(window.Entrance&&Entrance.finish&&Entrance.finish(k,endInfo(k),skyPos))){$('endT').textContent=k==='win'?'Victory':k==='draw'?'Draw':'Defeat';$('endS').textContent=`Round ${S.turn}`;$('end').classList.add('show')}};if(refresh0.fin)return;refresh0.fin=1;const oh=typeof oldMid==='function'&&!oldMid()&&S.cards.some(c=>c.owner!=='me'&&c.zone==='hand'&&c.name);if(oh)setTimeout(fin,1600);else fin()}return}
  if(LOOPASK&&isMine()){marks();return}LOOPASK=false;
  if(BUSY){hud();marks();return}
@@ -99,6 +99,7 @@ function mustStop(){return stopHere()}
 const SHOW=new Set(['SpellCast','AttackersDeclared','BlockersDeclared','DamageDealt','LifeChanged','TokenCreated','StackResolved','LandPlayed','CounterAdded','Destroyed','Sacrificed']);
 function aiDelay(){if(LOOP||PASS?.mode==='hard')return 0;if(RA)return 0;if(G.stack.length>=3)return 120*SPEED;const big=(lastEv||[]).some(e=>SHOW.has(e.type)||e.type==='ZoneChanged'&&['Battlefield','Graveyard','Stack'].includes(e.data?.to));return big?(G.stack.length?450:280)*SPEED:0}
 
-let RSV=0;
-function resumeSave(){if(window.MP_ROOM||!window.RESUME_META||LOOP)return;clearTimeout(RSV);if(S.over){try{localStorage.removeItem('tt.resume');localStorage.removeItem('tt.resume.meta')}catch{}return}
- RSV=setTimeout(async()=>{if(BUSY||!G||S.over)return;try{const r=await eng('save');if(r&&r.json){const at=Date.now();localStorage.setItem('tt.resume',JSON.stringify({...window.RESUME_META,at,json:r.json}));localStorage.setItem('tt.resume.meta',JSON.stringify({opp:window.RESUME_META.opp,round:S.turn||1,at}))}}catch{}},1200)}
+let RSV=0,RSV0=0;
+function resumeSave(){if(window.MP_ROOM||!window.RESUME_META||LOOP)return;if(S.over){clearTimeout(RSV);RSV=0;try{localStorage.removeItem('tt.resume');localStorage.removeItem('tt.resume.meta')}catch{}return}
+ if(RSV){if(Date.now()-RSV0>4000)return;clearTimeout(RSV)}else RSV0=Date.now();
+ let tries=0;const go=async()=>{if(!G||S.over){RSV=0;return}if(BUSY&&++tries<12){RSV=setTimeout(go,200);return}RSV=0;try{const r=await eng('save');if(r&&r.json){const at=Date.now();localStorage.setItem('tt.resume',JSON.stringify({...window.RESUME_META,at,json:r.json}));localStorage.setItem('tt.resume.meta',JSON.stringify({opp:window.RESUME_META.opp,round:S.turn||1,at}))}}catch{}};RSV=setTimeout(go,1200)}

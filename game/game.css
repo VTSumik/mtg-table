@@ -1489,3 +1489,4 @@ html.ph .board .stack.att>.card:not(:last-child){transform:none}
 #lobbyHint:empty{display:none}
 #brkRow .bfx-sel{flex:1 1 0;min-width:0;width:auto}#brkRow .brto{flex:none;padding:0 2px}
 .lwho b .brk.c{color:#ffd9a8;border-color:rgba(255,183,131,.55);background:linear-gradient(135deg,rgba(255,183,131,.16),rgba(168,85,247,.14));letter-spacing:.02em}.lwho b .brk.c .brk-ico{color:#ffb783}
+html.nt:not(.ph) .seat .sinfo{min-width:0}html.nt:not(.ph) .seat .sinfo b{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
