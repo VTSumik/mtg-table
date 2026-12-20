@@ -310,6 +310,13 @@ export class GameRoom {
     return true;
   }
 
+  hostSeat(state) {
+    const h = Number.isInteger(state.host) ? state.host : 0, s = state.seats[h];
+    if (state.ranked || !s || !s.goneAt) return h;
+    const n = state.seats.find(x => !x.goneAt);
+    return n ? n.seat : h;
+  }
+
   seatsNeeded(state) { return state.ranked ? state.ranked.seats : Math.min(4, Math.max(2, +state.size || 2)); }
 
   async fetch(req) {
@@ -370,6 +377,15 @@ export class GameRoom {
       server.send(JSON.stringify({ type: 'denied', error: t ? 'This ranked match is for other players' : 'Sign in to join ranked matches' }));
       server.close(1008, 'denied');
       return new Response(null, { status: 101, webSocket: client });
+    }
+    if (!seatObj && !state.ranked && !state.match.started && !state.match.final) {
+      const free = state.seats.find(s => s.goneAt && !this.ctx.getWebSockets(`seat:${s.seat}`).some(w => w.readyState === 1));
+      if (free) {
+        const fresh = newSeat(free.seat, playerId, name, avatar, state.startingLife);
+        state.seats[free.seat] = fresh;
+        seatObj = fresh;
+        state.log.push({ at: Date.now(), seat: fresh.seat, text: `${name} took an open seat` });
+      }
     }
     if (!seatObj && state.seats.length < (state.ranked ? state.ranked.seats : Math.min(4, Math.max(2, +state.size || 4))) && !state.match.started) {
       seatObj = newSeat(state.seats.length, playerId, name, avatar, state.startingLife);
@@ -446,10 +462,22 @@ export class GameRoom {
     if (!seat) return;
     const still = this.ctx.getWebSockets(`seat:${seat.seat}`).some(s => s !== ws && s.readyState === 1);
     if (still || seat.goneAt) return;
+    const was = this.hostSeat(state);
     seat.goneAt = Date.now();
-    await this.saveState();
     const m = state.match;
-    if (state.ranked && m.started && !m.final) await this.arm(seat.goneAt + awayMs(this.env) + 500);
+    if (!state.ranked && !m.started && !m.final) {
+      seat.ready = false;
+      delete m.decks[seat.seat];
+      delete m.checks[seat.seat];
+      const now = this.hostSeat(state);
+      if (now !== was) state.host = now;
+      state.log.push({ at: Date.now(), seat: seat.seat, text: `${seat.name} left the room` + (now !== was && state.seats[now] ? `. ${state.seats[now].name} is now the host` : '') });
+      await this.saveState();
+      this.broadcastViews();
+      return;
+    }
+    await this.saveState();
+    if (m.started && !m.final && m.solo == null) await this.arm(seat.goneAt + awayMs(this.env) + 500);
   }
 
   async arm(t) {
@@ -472,7 +500,7 @@ export class GameRoom {
       } else later(state.ranked.readyBy + 500);
     }
 
-    if (state.ranked && m.started && !m.final) {
+    if (m.started && !m.final && m.solo == null) {
       for (const s of state.seats) {
         if (!s.goneAt || m.conceded[s.seat] != null) continue;
         if (now - s.goneAt >= awayMs(this.env)) {
@@ -634,6 +662,7 @@ export class GameRoom {
       if (!state.ranked && !go) return;
       m.server = !state.ranked && !/^Noctem/.test(m.format || '') && all.every(i => m.want && m.want[i]);
       m.started = true;
+      m.creator = this.hostSeat(state);
       m.startedAt = Date.now();
       m.seed = 1 + crypto.getRandomValues(new Uint32Array(1))[0] % 1e9;
       m.first = crypto.getRandomValues(new Uint8Array(1))[0] % n;
@@ -665,7 +694,7 @@ export class GameRoom {
 
       case 'mpLife': {
         const m = state.match, n = Math.round(+msg.n);
-        if (state.ranked || m.started || m.final || seat.seat !== 0 || ![20, 30, 40].includes(n) || state.startingLife === n) return null;
+        if (state.ranked || m.started || m.final || seat.seat !== this.hostSeat(state) || ![20, 30, 40].includes(n) || state.startingLife === n) return null;
         state.startingLife = n;
         state.seats.forEach(s => { s.life = n; });
         pushLog(`${seat.name} set starting life to ${n}`);
@@ -674,21 +703,21 @@ export class GameRoom {
 
       case 'mpTimer': {
         const m = state.match, n = Math.round(+msg.n);
-        if (state.ranked || m.started || m.final || seat.seat !== 0 || ![0, 60, 120, 300].includes(n) || (state.timer || 0) === n) return null;
+        if (state.ranked || m.started || m.final || seat.seat !== this.hostSeat(state) || ![0, 60, 120, 300].includes(n) || (state.timer || 0) === n) return null;
         state.timer = n;
         pushLog(n ? `${seat.name} set a ${n < 120 ? n + ' second' : n / 60 + ' minute'} turn timer` : `${seat.name} turned the timer off`);
         return null;
       }
 
       case 'mpStart': {
-        if (state.ranked || state.match.started || seat.seat !== 0 || !this.allReady(state)) return null;
+        if (state.ranked || state.match.started || seat.seat !== this.hostSeat(state) || !this.allReady(state)) return null;
         startIfReady(true);
         return null;
       }
 
       case 'mpSeats': {
         const m = state.match, n = Math.round(+msg.n);
-        if (state.ranked || m.started || m.final || seat.seat !== 0 || !(n >= 2 && n <= 4) || n < state.seats.length || +state.size === n) return null;
+        if (state.ranked || m.started || m.final || seat.seat !== this.hostSeat(state) || !(n >= 2 && n <= 4) || n < state.seats.length || +state.size === n) return null;
         state.size = n;
         m.decks = {};
         m.checks = {};
@@ -699,7 +728,7 @@ export class GameRoom {
 
       case 'mpLimits': {
         const m = state.match;
-        if (state.ranked || m.started || m.final || seat.seat !== 0) return null;
+        if (state.ranked || m.started || m.final || seat.seat !== this.hostSeat(state)) return null;
         const lo = Math.round(+msg.lo), hi = Math.round(+msg.hi);
         if (m.format === 'NoctemAnything' && !msg.off) return null;
         const top = (m.format || 'FreeformCommander') === 'NoctemCommander' ? 5 : 6;
@@ -748,7 +777,7 @@ export class GameRoom {
 
       case 'mpServer': {
         const m = state.match;
-        if (!m.started || m.final || !m.server || m.srv || seat.seat !== 0) return null;
+        if (!m.started || m.final || !m.server || m.srv || seat.seat !== (Number.isInteger(m.creator) ? m.creator : 0)) return null;
         if (msg.fail) { m.server = false; pushLog('Game server unavailable. Playing the usual way'); return null; }
         const code = String(msg.code || '').toUpperCase();
         if (!/^[A-Z0-9]{4,12}$/.test(code)) return null;
@@ -821,7 +850,7 @@ export class GameRoom {
 
       case 'mpFormat': {
         const m = state.match;
-        if (state.ranked || m.started || seat.seat !== 0 || !ROOM_FORMATS.includes(msg.format)) return null;
+        if (state.ranked || m.started || seat.seat !== this.hostSeat(state) || !ROOM_FORMATS.includes(msg.format)) return null;
         if ((m.format || 'FreeformCommander') === msg.format) return null;
         m.format = msg.format;
         m.decks = {};
@@ -984,6 +1013,7 @@ export class GameRoom {
     return {
       type: 'state',
       you: viewerSeat,
+      host: this.hostSeat(s),
       format: s.format,
       turn: s.turn,
       activeSeat: s.activeSeat,
@@ -993,7 +1023,7 @@ export class GameRoom {
         started: m.started, seed: m.seed, first: m.first, decks, solo: m.solo, moves: (m.actions || []).length,
         format: m.format || 'FreeformCommander', seats: this.seatsNeeded(s), conceded: m.conceded,
         final: m.final || null, rated: m.rated || null, limits: m.limits || null, checks,
-        server: !!m.server, srv: m.srv || null, allReady: this.allReady(s), life: s.startingLife || 40, timer: s.timer || 0
+        server: !!m.server, srv: m.srv || null, creator: Number.isInteger(m.creator) ? m.creator : 0, allReady: this.allReady(s), life: s.startingLife || 40, timer: s.timer || 0
       },
       seats: s.seats.map(p => ({
         seat: p.seat,
