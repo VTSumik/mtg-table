@@ -65,7 +65,7 @@ function paintLobby(st){
  else if(MP_SENT_DECK&&st.match&&!st.match.started&&!(st.match.decks&&st.match.decks[st.you])&&(Date.now()-MP_SENT_AT>4000||(st.match.checks&&st.match.checks[st.you]&&!st.match.checks[st.you].ok&&!st.match.checks[st.you].pending))){MP_SENT_DECK=false;MP_SENT_FMT=null;const ck=st.match.checks&&st.match.checks[st.you];lobbyMsg(ck&&!ck.ok?'Your deck was turned down. The reason is next to your name. Pick another deck and ready up':'The room settings changed. Pick a deck and ready up again')}
  applyHostPref(st);paintLimits(st);paintDeckPick(st);
  const nReady=st.seats.filter(p=>st.match&&st.match.decks&&st.match.decks[p.seat]).length,need=st.match&&+st.match.seats||2;
- let html=`<div class="lhead"><span>Players</span><span>${nReady} of ${need} ready</span></div>`;
+ let html=`<div class="lhead"><span>Players</span><span>${nReady} of ${need} ready</span></div><div class="lsets" style="font-size:12px;letter-spacing:.02em;opacity:.72;margin:2px 2px 8px">${need} players · ${(st.match&&+st.match.life)||40} life · ${(t=>t?(t<120?t+' second':t/60+' minute')+' timer':'No timer')(st.match&&+st.match.timer||0)}</div>`;
  for(let i=0;i<Math.max(need,st.seats.length);i++){const p=st.seats[i];
   html+=p?seatHTML(p,st):'<div class="lseat open"><span class="lav"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><div class="lwho"><b><span>Waiting for a player</span></b><small>Invite a friend or share the code</small></div></div>'}
  if(box._h!==html){box._h=html;box.innerHTML=html}
@@ -88,7 +88,7 @@ function applyHostPref(st){
  let p=null;try{p=JSON.parse(localStorage.getItem('tt.host')||'null')}catch{}
  if(!p||p.code!==window.MP_ROOM||!(Date.now()-p.at<6e5))return;try{localStorage.removeItem('tt.host')}catch{}
  const ok=['FreeformCommander','NoctemCommander','NoctemAnything'];if(!ok.includes(p.format))return;
- if((st.match.format||'FreeformCommander')!==p.format)window.MP_CONN.send({type:'mpFormat',format:p.format});if(p.seats>=2&&p.seats<=4&&p.seats!==(st.match.seats||2))window.MP_CONN.send({type:'mpSeats',n:p.seats});if([20,30].includes(p.life))window.MP_CONN.send({type:'mpLife',n:p.life});
+ if((st.match.format||'FreeformCommander')!==p.format)window.MP_CONN.send({type:'mpFormat',format:p.format});if(p.seats>=2&&p.seats<=4&&p.seats!==(st.match.seats||2))window.MP_CONN.send({type:'mpSeats',n:p.seats});if([20,30].includes(p.life))window.MP_CONN.send({type:'mpLife',n:p.life});if([60,120,300].includes(p.timer))window.MP_CONN.send({type:'mpTimer',n:p.timer});
  const L=p.limits;if(L&&p.format!=='NoctemAnything'&&L.lo>=1&&L.hi>=L.lo&&L.hi<=brkTop(p.format))window.MP_CONN.send({type:'mpLimits',lo:L.lo,hi:L.hi})}
 let LOBBY_MSG=null;
 function lobbyMsg(t){if(LOBBY_MSG)LOBBY_MSG.remove();LOBBY_MSG=null;if(!t)return;const d=document.createElement('div');d.className='bad';d.textContent=t;stepsEl.append(d);LOBBY_MSG=d}
