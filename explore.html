@@ -24,7 +24,7 @@
 <script src="/account/tt-sync.js"></script>
 <script src="/shared/prints.js?v=1"></script>
 <script src="/shared/pairs.js?v=1"></script>
-<script src="/shared/cards-db.js?v=4" data-warm></script>
+<script src="/shared/cards-db.js?v=5" data-warm></script>
 <script src="/shared/noctem-list.js?v=13"></script>
 <link rel="stylesheet" href="/shared/tt-header.css">
 <link rel="stylesheet" href="/shared/tt-scroll.css">
@@ -1782,7 +1782,7 @@ function buildScryfallQuery(){
   if(parts.length===1)parts.push('order:edhrec');
   return window.TTPrints?TTPrints.withRule(parts.join(' ')):parts.join(' ');
 }
-async function exSwap(list){if(!window.TTPrints)return list;try{await TTPrints.swap(list,async ids=>{const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:ids.map(id=>({id}))})});const d=await r.json();return d.data||[]})}catch(e){}return list}
+async function exSwap(list){if(!window.TTPrints)return list;try{await TTPrints.swap(list,async ids=>{const r=await (window.scryFetch||fetch)('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:ids.map(id=>({id}))})});const d=await r.json();return d.data||[]})}catch(e){}return list}
 const mapSC=c=>{const m=mapScryfallCard(c);if(c._foil)m._foil=true;return m};
 function mapScryfallCard(c){
   const face=c.card_faces&&c.card_faces.length&&!c.image_uris?c.card_faces[0]:c;
