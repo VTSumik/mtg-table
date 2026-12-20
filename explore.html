@@ -598,7 +598,7 @@ function rankBadgeSVG(tierName){
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 21,9.5 17.5,21 6.5,21 3,9.5" fill="rgba(18,12,36,.9)" stroke="${c1}" stroke-width="1.7" stroke-linejoin="round"/><polygon points="12,6.5 17,11 12,18 7,11" fill="${c2}" fill-opacity=".85"/></svg>`;
 }
 const NOCTEM_FORMATS=['Noctem Commander','Noctem cEDH','Noctem Anything Goes'];
-const DECK_FORMATS=['all','Commander','cEDH','Standard','Modern','Pioneer','Legacy','Vintage','Pauper','Brawl',...NOCTEM_FORMATS];
+const DECK_FORMATS=['all','Commander','cEDH','Standard','Modern','Pioneer','Legacy','Vintage','Pauper',...NOCTEM_FORMATS];
 let EXPLORE_DECKS=[];
 let EXPLORE_LOADED=false;
 let EXPLORE_LOADING=false;
@@ -609,7 +609,6 @@ function inferDeckFormat(d){
   if(d.community)return d.cedh===true?'cEDH':f.includes('commander')||!f?'Commander':inferDeckFormat({format:d.format});
   if(f.includes('cedh')||n.includes('[cedh]')||n.includes('cedh'))return 'cEDH';
   if(f.includes('commander')||t==='commander deck')return 'Commander';
-  if(f.includes('brawl')||t.includes('brawl'))return 'Brawl';
   if(f.includes('pioneer')||t.includes('pioneer'))return 'Pioneer';
   if(f.includes('modern')||t.includes('modern'))return 'Modern';
   if(f.includes('legacy')||t.includes('legacy'))return 'Legacy';
@@ -1555,7 +1554,7 @@ function setTab(tab){
   const titles={
     'decks':['Find Your Next Deck','Pick a format, inspect full lists, clone straight to Your Decks, or jump into a playtest table.'],
     'cmdr-precons':['Official Commander Precons','Every preconstructed Commander deck with full lists ready to browse, clone, or test.'],
-    'other-precons':['Other Precons & Boxes','Scene boxes, welcome decks, starter kits, challenger decks, brawl lists, and more.'],
+    'other-precons':['Other Precons & Boxes','Scene boxes, welcome decks, starter kits, challenger decks, and more.'],
     'cards':['Card Catalogue','Look up any card, check printings and rulings, and add copies into your decks.'],
     'players':['Community Players','See who is on the table, check public deck counts, and view ladder standings.']
   };
@@ -1624,7 +1623,6 @@ function renderDeckGrid(list){
   const otherCatMatch=(d,cat)=>{
     const t=(d.deckType||d.format||'').toLowerCase();
     if(cat==='challenger')return t.includes('challenger');
-    if(cat==='brawl')return t.includes('brawl');
     if(cat==='starter')return t.includes('starter')||t.includes('welcome')||t.includes('intro');
     if(cat==='planeswalker')return t.includes('planeswalker');
     if(cat==='duel')return t.includes('duel');
@@ -1685,7 +1683,7 @@ function renderDeckGrid(list){
     const yrs=['all','2026','2025','2024','2023','2022','2021','older'];
     $('filterStrip').innerHTML=yrs.map(y=>`<button type="button" class="fpill${CUR_FMT===y?' on':''}" data-fmt="${y}">${y==='all'?'All Years':y==='older'?'2020 & Older':y}</button>`).join('')+`<span class="meta-count">${filtered.length} precon${filtered.length===1?'':'s'}</span>`;
   }else if(isOtherPrecon){
-    const cats=[['all','All Precons'],['starter','Welcome / Starter'],['challenger','Challenger'],['brawl','Brawl'],['planeswalker','Planeswalker'],['duel','Duel Decks'],['scene','Scene / Jumpstart']];
+    const cats=[['all','All Precons'],['starter','Welcome / Starter'],['challenger','Challenger'],['planeswalker','Planeswalker'],['duel','Duel Decks'],['scene','Scene / Jumpstart']];
     $('filterStrip').innerHTML=cats.map(([k,n])=>`<button type="button" class="fpill${CUR_FMT===k?' on':''}" data-fmt="${k}">${n}</button>`).join('')+`<span class="meta-count">${filtered.length} precon${filtered.length===1?'':'s'}</span>`;
   }else{
     $('filterStrip').innerHTML=`<span class="meta-count">${filtered.length} list${filtered.length===1?'':'s'}</span>`;

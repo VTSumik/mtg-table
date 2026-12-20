@@ -242,7 +242,7 @@ function paintGrid(){const w=TTSets.when(CUR.date);$('grid').innerHTML=CARDS.len
 function openCard(c){OVC=c;stopAdd();$('ovI').src=c.img;$('ovI').alt=c.name;$('ovN').textContent=c.name;$('ovT').textContent=[c.cost?c.cost.replace(/[{}]/g,''):'',c.type,c.tag].filter(Boolean).join(' · ');$('ovX2').textContent=c.text;
  $('ovE').href='/explore?tab=cards&q='+encodeURIComponent('!"'+c.name+'"');$('ovS').href=c.uri||'https://scryfall.com';$('ov').classList.add('show');$('ovX').focus()}
 const close=()=>{$('ov').classList.remove('show');stopAdd()};
-const FMTN={commander:'Commander',noctem:'Noctem Commander',anything:'Noctem Anything Goes',standard:'Standard',pioneer:'Pioneer',modern:'Modern',legacy:'Legacy',vintage:'Vintage',pauper:'Pauper',brawl:'Brawl'};
+const FMTN={commander:'Commander',noctem:'Noctem Commander',anything:'Noctem Anything Goes',standard:'Standard',pioneer:'Pioneer',modern:'Modern',legacy:'Legacy',vintage:'Vintage',pauper:'Pauper'};
 const OKI='<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 let ADD=null;
 const leads=c=>/legendary/i.test(c.type||'')&&/creature/i.test(c.type||'')||/can be your commander/i.test(c.text||'');
