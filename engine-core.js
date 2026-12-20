@@ -607,9 +607,25 @@ function loopRun(m) {
   return { i, iter, miss, done, oppMoves, declined, stop, payWhy, responded, rolledBack, blockedAt, trace, prof, paid: [...paidWith], ooo: [...ooo], ckHeld: ckThis, loopMs: ms() - t0, ...(showView ? view() : { lite: loopStats() }) };
 }
 
+let CB = null;
+function codecDecode(text) {
+  if (typeof E.state_codec_decode !== 'function') return { resync: true, none: true };
+  let base = null;
+  try { base = CB ? CB.clone_handle() : null; } catch (e) { CB = null; return { resync: true, why: 'baseline' }; }
+  let h;
+  try { h = E.state_codec_decode(new TextEncoder().encode(text), base ?? undefined); }
+  catch (e) { try { CB && CB.free(); } catch {} CB = null; return { resync: true, why: String((e && e.message) || e).slice(0, 200) }; }
+  const json = h.json();
+  try { CB && CB.free(); } catch {}
+  CB = h;
+  return { json };
+}
+
 export function handle(m) {
   try {
     switch (m.op) {
+      case 'codec': return codecDecode(m.text);
+      case 'codecReset': { try { CB && CB.free(); } catch {} CB = null; return { ok: true, has: typeof E.state_codec_decode === 'function' }; }
       case 'canon':
         return { res: m.lists.map(canon) };
 
