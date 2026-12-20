@@ -10,14 +10,16 @@ const pick = h => { const a = h && heavy.length ? heavy : light; return a[Math.f
 
 async function start() {
   let url = cfg.url, want = null;
+  const vsAi = Math.random() < (cfg.ai || 0), aiN = vsAi ? (cfg.seats || 2) - 1 : 0;
+  if (aiN) url += (url.includes('?') ? '&' : '?') + 'ai=' + aiN;
   if (cfg.place) {
     placing++;
-    try { const r = await fetch(cfg.place, { headers: cfg.headers, signal: AbortSignal.timeout(20000) }), j = await r.json(); if (/^[A-Z0-9]{6}$/.test(j && j.code || '')) { want = j.code; stats.count('placed on ' + j.pool); } } catch (e) { }
+    try { const r = await fetch(cfg.place + '&ai=' + aiN, { headers: cfg.headers, signal: AbortSignal.timeout(20000) }), j = await r.json(); if (/^[A-Z0-9]{6}$/.test(j && j.code || '')) { want = j.code; stats.count('placed on ' + j.pool); } } catch (e) { }
     placing--;
     if (!want) { stats.count('placement failed'); return; }
     url += '&g=' + want;
   }
-  const id = process.pid + '-' + (++seq), g = { id, bots: [], ended: 0, born: performance.now() }, hv = Math.random() < (cfg.heavy || 0), vsAi = Math.random() < (cfg.ai || 0);
+  const id = process.pid + '-' + (++seq), g = { id, bots: [], ended: 0, born: performance.now() }, hv = Math.random() < (cfg.heavy || 0);
   if (vsAi) stats.count('AI games created');
   if (hv) stats.count('heavy games created');
   const aiSeats = vsAi ? Array.from({ length: (cfg.seats || 2) - 1 }, (_, i) => { const d = pick(hv); return { seatIndex: i + 1, difficulty: cfg.aiLevel || 'Medium', deckName: null, deck: { type: 'DeckList', data: { main_deck: d.main, sideboard: [], commander: d.commander || [] } } }; }) : null;
