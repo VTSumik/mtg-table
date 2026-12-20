@@ -303,7 +303,14 @@ export class GameRoom {
     this.cids = new Set();
   }
 
-  seatsNeeded(state) { return state.ranked ? state.ranked.seats : 2; }
+  allReady(state) {
+    const m = state.match, n = this.seatsNeeded(state), all = [...Array(n).keys()];
+    if (!m || m.started || m.final || !(state.seats.length >= n && all.every(i => m.decks[i]))) return false;
+    if (!state.ranked && m.solo == null && CHECKED.includes(m.format || 'FreeformCommander') && !all.every(i => m.checks[i] && m.checks[i].ok && m.checks[i].k === deckSig(m.decks[i]))) return false;
+    return true;
+  }
+
+  seatsNeeded(state) { return state.ranked ? state.ranked.seats : Math.min(4, Math.max(2, +state.size || 2)); }
 
   async fetch(req) {
     const state = await this.loadState();
@@ -364,7 +371,7 @@ export class GameRoom {
       server.close(1008, 'denied');
       return new Response(null, { status: 101, webSocket: client });
     }
-    if (!seatObj && state.seats.length < 4 && !state.match.started) {
+    if (!seatObj && state.seats.length < (state.ranked ? state.ranked.seats : Math.min(4, Math.max(2, +state.size || 4))) && !state.match.started) {
       seatObj = newSeat(state.seats.length, playerId, name, avatar, state.startingLife);
       state.seats.push(seatObj);
     }
@@ -621,10 +628,10 @@ export class GameRoom {
       commander: Array.isArray(msg.commander) ? msg.commander.slice(0, 4).map(x => String(x).slice(0, 160)) : [],
     });
 
-    const startIfReady = () => {
+    const startIfReady = (go) => {
       const m = state.match, n = this.seatsNeeded(state), all = [...Array(n).keys()];
-      if (!(state.seats.length >= n && all.every(i => m.decks[i]))) return;
-      if (!state.ranked && m.solo == null && CHECKED.includes(m.format || 'FreeformCommander') && !all.every(i => m.checks[i] && m.checks[i].ok && m.checks[i].k === deckSig(m.decks[i]))) return;
+      if (!this.allReady(state)) return;
+      if (!state.ranked && !go) return;
       m.server = !state.ranked && !/^Noctem/.test(m.format || '') && all.every(i => m.want && m.want[i]);
       m.started = true;
       m.startedAt = Date.now();
@@ -653,6 +660,23 @@ export class GameRoom {
           return null;
         }
         startIfReady();
+        return null;
+      }
+
+      case 'mpStart': {
+        if (state.ranked || state.match.started || seat.seat !== 0 || !this.allReady(state)) return null;
+        startIfReady(true);
+        return null;
+      }
+
+      case 'mpSeats': {
+        const m = state.match, n = Math.round(+msg.n);
+        if (state.ranked || m.started || m.final || seat.seat !== 0 || !(n >= 2 && n <= 4) || n < state.seats.length || +state.size === n) return null;
+        state.size = n;
+        m.decks = {};
+        m.checks = {};
+        state.seats.forEach(s => { s.ready = false; });
+        pushLog(`${seat.name} set the table to ${n} players`);
         return null;
       }
 
@@ -952,7 +976,7 @@ export class GameRoom {
         started: m.started, seed: m.seed, first: m.first, decks, solo: m.solo, moves: (m.actions || []).length,
         format: m.format || 'FreeformCommander', seats: this.seatsNeeded(s), conceded: m.conceded,
         final: m.final || null, rated: m.rated || null, limits: m.limits || null, checks,
-        server: !!m.server, srv: m.srv || null
+        server: !!m.server, srv: m.srv || null, allReady: this.allReady(s)
       },
       seats: s.seats.map(p => ({
         seat: p.seat,
