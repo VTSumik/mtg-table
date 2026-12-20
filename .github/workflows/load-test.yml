@@ -38,6 +38,18 @@ on:
       spread:
         description: "Spread test: connections each server takes before the next is used (0 = one server, as before)"
         default: "0"
+      ai:
+        description: "Percent of games that are one bot against server AIs (0 to 100)"
+        default: "0"
+      ai_level:
+        description: "Server AI difficulty in those games"
+        type: choice
+        default: Medium
+        options:
+          - Medium
+          - Easy
+          - Hard
+          - VeryHard
 
 permissions:
   contents: read
@@ -75,6 +87,8 @@ jobs:
           SEATS: ${{ inputs.seats }}
           FLEET: ${{ inputs.spread != '0' && 'loadf' || '' }}
           CAP: ${{ inputs.spread }}
+          AI: ${{ inputs.ai }}
+          AI_LEVEL: ${{ inputs.ai_level }}
         run: node run.mjs
 
       - name: Keep the report
