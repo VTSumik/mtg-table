@@ -128,7 +128,7 @@ async function srvRoom(st){
  SRV.room=true;const sp=step('Game server'),fail=(msg,tell)=>{sp.bad(msg);SRV.onStart=null;SRV.onCode=null;srvClose();SRV.room=false;if(tell&&window.MP_CONN){SRV.reroom=true;window.MP_CONN.send({type:'mpServer',fail:true})}else{SRV.dead=m.srv&&m.srv.code;const b=$('startB');if(b)b.textContent='Could not reach the game'}};
  if(seat===cr&&m.srv&&!kept)return fail('This browser can’t rejoin the game. Start a new match');
  let ticket;try{ticket=await srvTicket()}catch(e){return fail(e.message||String(e),true)}
- const mine=m.decks[st.you]||{},deck={main_deck:mine.main||[],sideboard:[],commander:mine.commander||[]},fmt=/^Noctem/.test(m.format||'')?'FreeformCommander':m.format||'FreeformCommander',life=[20,30,40].includes(+m.life)?+m.life:null;
+ const mine=m.decks[st.you]||{},deck={main_deck:mine.main||[],sideboard:[],commander:mine.commander||[],...(Array.isArray(mine.printings)&&mine.printings.length?{printings:mine.printings}:{})},fmt=/^Noctem/.test(m.format||'')?'FreeformCommander':m.format||'FreeformCommander',life=[20,30,40].includes(+m.life)?+m.life:null;
  SRV.over=false;SRV.q.length=0;SRV.rev=null;SRV.tries=0;SRV.roomSeat=seat;SRV.nx=/^Noctem/.test(m.format||'');SRV.timer=[60,120,300].includes(+m.timer)?+m.timer:0;SRV.clk=null;SRV.tos={};SRV.code=SRV.token=SRV.key=null;SRV.want=null;
  if(kept){SRV.code=kept.code;SRV.token=kept.token;SRV.key=kept.key;SRV.hello=['Reconnect',{game_code:kept.code,player_token:kept.token,full_key:kept.key}]}
  else if(seat===cr){SRV.want=await srvPlace(ticket);const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(fmt)+')||{}).default_config||null'});

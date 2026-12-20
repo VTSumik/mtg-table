@@ -21,7 +21,7 @@ function deckFrom(key){
  if(!d)throw new Error('Pick one of your decks first. Build one in Your Decks');
  for(const e of d.cards){if(!e.card||e.section==='side'||e.section==='maybe')continue;const n=e.card.name;if(e.card.img){OWNART.add(n);IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
   for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
- return{name:d.name,commander:cm,main:mn}}
+ return{name:d.name,commander:cm,main:mn,printings:deckPrintings(d)}}
 async function canonAll(lists){const m=await eng('canon',{lists});if(m.error)throw new Error(m.error);return m.res}
 
 const roomFormat=()=>(window.MP_STATE&&window.MP_STATE.match&&window.MP_STATE.match.format)||'FreeformCommander';
@@ -54,7 +54,7 @@ async function sendMyMpDeck(type){
   }
   MP_SENT_FMT=fmt;
   {const sk=$('myDeck').value,sd=sk&&sk[0]==='s'?saved[+sk.slice(1)]:null;window.MPLOG=null;try{localStorage.removeItem('tt.mplog')}catch{}if(sd&&sd.id&&type!=='mpSolo'&&window.TTGames){const V=sd.vers||[],L=V[V.length-1],rk=rankedOf();window.MPLOG={room:window.MP_ROOM,id:sd.id,v:L&&L.h===TTGames.hash(sd)?L.t:0,m:rk?'ranked':'online',lvl:rk?(rk.ladder||''):'',at:Date.now()};try{localStorage.setItem('tt.mplog',JSON.stringify(window.MPLOG))}catch{}}}
-  window.MP_CONN.send({type,name:me.name,main:a.out,commander:ac.out,cart:cmdrArt(ac.out),...(type==='mpReady'&&typeof SRV!=='undefined'&&SRV.on?{srv:true}:{})});
+  window.MP_CONN.send({type,name:me.name,main:a.out,commander:ac.out,cart:cmdrArt(ac.out),printings:me.printings,...(type==='mpReady'&&typeof SRV!=='undefined'&&SRV.on?{srv:true}:{})});
   $('startB').textContent=type==='mpSolo'?'Starting solo test…':((window.MP_STATE&&+window.MP_STATE.match?.seats||2)>2?'Ready · waiting for the other players…':'Ready · waiting for an opponent…');
  }catch(e){lobbyMsg('Could not send your deck: '+(e.message||e));MP_SENT_DECK=false;lobbyButtons()}}
 
@@ -68,9 +68,9 @@ async function startSharedMatch(st){
  window.MP_SOLO=m0.solo!=null&&m0.solo===mySeat;
  const r=await eng('start',{
   decks:{
-   player:{main_deck:d0.main,commander:d0.commander,sideboard:[]},
-   opponent:{main_deck:d1.main,commander:d1.commander,sideboard:[]},
-   ai_decks:dx.map(d=>({main_deck:d.main,commander:d.commander,sideboard:[]})),ai_difficulties:Array(Math.max(1,nS-1)).fill('Medium')
+   player:{main_deck:d0.main,commander:d0.commander,sideboard:[],...(d0.printings&&d0.printings.length?{printings:d0.printings}:{})},
+   opponent:{main_deck:d1.main,commander:d1.commander,sideboard:[],...(d1.printings&&d1.printings.length?{printings:d1.printings}:{})},
+   ai_decks:dx.map(d=>({main_deck:d.main,commander:d.commander,sideboard:[],...(d.printings&&d.printings.length?{printings:d.printings}:{})})),ai_difficulties:Array(Math.max(1,nS-1)).fill('Medium')
   },
   seed:m0.seed,first:m0.first,mySeat,players:nS,life:m0.solo!=null?undefined:+m0.life||undefined,format:m0.solo!=null?'FreeformCommander':engFmt(m0.format||'FreeformCommander'),noctem:/^Noctem/.test(m0.format||'')
  });

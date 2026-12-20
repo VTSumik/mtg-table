@@ -81,7 +81,7 @@ async function roomReady(){
   if(cmdr&&!ac.out.length)return back('Your deck has no commander set. Pick one on the deck page first');
   if(engFmt(fmt)!=='FreeformCommander'){const chk=await eng('deckcheck',{main:a.out,commander:ac.out,format:fmt});if(chk.error||!chk.ok)return back(`Not legal in ${fmtLabel(fmt)}: `+((chk.reasons||[]).slice(0,3).join(' · ')||chk.error||'unknown reason'))}
   {const sk=$('myDeck').value,sd=sk&&sk[0]==='s'?saved[+sk.slice(1)]:null;window.MPLOG=null;try{localStorage.removeItem('tt.mplog')}catch{}if(sd&&sd.id&&window.TTGames){const V=sd.vers||[],L=V[V.length-1];window.MPLOG={room:window.MP_ROOM,id:sd.id,v:L&&L.h===TTGames.hash(sd)?L.t:0,m:'online',lvl:'',at:Date.now()};try{localStorage.setItem('tt.mplog',JSON.stringify(window.MPLOG))}catch{}}}
-  MP_SENT_AT=Date.now();MP_SENT_FMT=fmt;window.MP_CONN.send({type:'mpReady',name:me.name,main:a.out,commander:ac.out,cart:cmdrArt(ac.out),srv:true});lobbyButtons();
+  MP_SENT_AT=Date.now();MP_SENT_FMT=fmt;window.MP_CONN.send({type:'mpReady',name:me.name,main:a.out,commander:ac.out,cart:cmdrArt(ac.out),printings:me.printings,srv:true});lobbyButtons();
  }catch(e){back('Could not send your deck: '+(e.message||e))}}
 function applyHostPref(st){
  if(applyHostPref.done||st.you!==(st.host??0)||st.ranked||!st.match||st.match.started||!window.MP_CONN)return;applyHostPref.done=1;

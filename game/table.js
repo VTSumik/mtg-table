@@ -2,7 +2,7 @@ const cntLab=k=>{const m=/^([PM])(\d+)([PM])(\d+)$/.exec(k);return m?(m[1]==='P'
 'use strict';
 const EL={},STK={};
 function el(c){let e=EL[c.id];if(!e){e=document.createElement('div');e.className='card';e.dataset.id=c.id;EL[c.id]=e;e.dataset.n=''}
- const n=c.name||'';if(e.dataset.n!==n||!e.firstChild){e.dataset.n=n;e.innerHTML=(c.name?faceHTML(c.name,'<div class="ov"><span class="actg"></span><span class="kw"></span><span class="acs"></span><b class="ptb"></b><i class="adim"></i></div>'):backHTML)+'<i class="tokc">Token</i><i class="cnt2"></i>'}return e}
+ const n=c.name||'',pu=c.name&&typeof prUrl==='function'?prUrl(c)||'':'';if(e.dataset.n!==n||(e.dataset.pu||'')!==pu||!e.firstChild){e.dataset.n=n;e.dataset.pu=pu;e.innerHTML=(c.name?faceHTML(c.name,'<div class="ov"><span class="actg"></span><span class="kw"></span><span class="acs"></span><b class="ptb"></b><i class="adim"></i></div>',pu||null):backHTML)+'<i class="tokc">Token</i><i class="cnt2"></i>'}return e}
 function sync(container,nodes){nodes.forEach((n,i)=>{if(container.children[i]!==n)container.insertBefore(n,container.children[i]||null)});while(container.children.length>nodes.length)container.lastChild.remove()}
 const PXC=new Map();let PXK='',LYT=null;
 const px=v=>{const r=document.documentElement,k=r.className+'|'+r.style.cssText+'|'+innerWidth+'x'+innerHeight;if(k!==PXK){PXK=k;PXC.clear()}let x=PXC.get(v);if(x===undefined){x=parseFloat(getComputedStyle(r).getPropertyValue(v));PXC.set(v,x)}return x};
