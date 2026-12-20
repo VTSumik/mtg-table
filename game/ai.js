@@ -64,7 +64,7 @@ async function aiStep(){
   const who=aiSeat(),sig=aiSig(who);
   if(sig&&(AIPASS===sig||AIPS.has(sig))){let r0=null;try{r0=await doA(who,{type:'PassPriority'})}catch{}if(r0?.status==='applied'){lastEv=r0.result?.events||[];stuck=0;return}AIPASS='';AIPS.delete(sig)}
   if(await aiSteer(who)){stuck=0;AIPASS='';return}
-  soft=setTimeout(()=>{if(!isMine())$('b1').textContent='Opponent is thinking…'},SOFT);
+  soft=setTimeout(()=>{if(!isMine())$('b1').textContent=thinkLabel()},SOFT);
   let p=null;try{p=await propose(AI,who)}catch(e){toast('AI error: '+(e.message||e))}
   clearTimeout(soft);
   if(!p){if(await aiFallback(who)){stuck=0;return}if(++stuck>8){toast('Engine is waiting on something neither side can answer ('+G.waiting_for.type+').');stuck=0}return}

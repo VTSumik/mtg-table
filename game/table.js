@@ -92,6 +92,11 @@ function shields(box,p){if(box.dataset.p!==p){box.dataset.p=p;box.innerHTML=''}
   if(!e){e=document.createElement('span');e.className=oldMid()?'cds':'xcm';e.dataset.cs=k;e.dataset.v='0';e.style.color=P[k].rc;e.title=`Commander damage from ${P[k].name} — 21 is lethal`;e.innerHTML='<i class="ms ms-commander" aria-hidden="true"></i><b>0</b>';box.append(e);e.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}
   const old=+e.dataset.v;if(old!==v){e.dataset.v=v;tweenNum(e.querySelector('b'),old,v);e.classList.toggle('hot',v>=15);e.animate([{transform:'scale(1)'},{transform:'scale(1.28)',filter:'drop-shadow(0 0 8px currentColor)',offset:.35},{transform:'scale(1)'}],{duration:560,easing:'cubic-bezier(.2,.8,.2,1)'})}}}
 function tweenNum(el,a,b,ms=480){const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(a+(b-a)*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+const TK={k:null,t:0,on:false};
+function thinkSync(){const w=G&&G.waiting_for,p=w&&w.data&&w.data.player,pl=p!=null&&Array.isArray(G.players)?G.players.find(x=>x.id===p):null;const k=!S.over&&w&&w.type!=='GameOver'&&p!=null&&p!==ME&&pl&&!pl.is_eliminated?KEY(p):null;
+ if(k!==TK.k){TK.k=k;TK.on=false;clearTimeout(TK.t);document.querySelectorAll('.think').forEach(e=>e.classList.remove('think'));if(k)TK.t=setTimeout(()=>{if(TK.k===k){TK.on=true;thinkPaint()}},450)}else if(TK.on)thinkPaint()}
+function thinkPaint(){const k=TK.k;if(!k)return;const s=document.querySelector(`#seats [data-seat="${k}"]`);if(s)s.classList.add('think');$('oPlate').classList.toggle('think',S.spot===k||OPPS.length<2)}
+function thinkLabel(){const n=(TK.k&&P[TK.k]&&P[TK.k].name||'').split(/[\s,]/)[0];return(n&&n.length<=14?n:'Opponent')+' is thinking…'}
 function seats(){const box=$('seats');if(!box.firstChild)box.innerHTML=OPPS.map(o=>`<div class="seat" data-seat="${o}"><div class="ring" style="--pg:${P[o].pg}"><b></b></div><div class="sinfo"><b>${esc(P[o].name)}</b><small class="s1"></small></div><div class="cdw"></div><span class="xcs"></span><span class="chip"></span></div>`).join('');
  for(const o of OPPS){const s=box.querySelector(`[data-seat="${o}"]`);s.classList.toggle('spot',S.spot===o);s.classList.toggle('act',S.active===o);
   tickNum(s.querySelector('.ring b'),P[o].life);const lands=inZ(o,'bf').filter(c=>D(c).k==='land').length;
@@ -132,7 +137,7 @@ function render(){try{layRead()}catch{LYT=null}try{revealFx()}catch{}try{preArt(
  zoneCol('me',$('mL'),$('mR'));zoneCol(S.spot,$('oR'),$('oL'));
  $('spotRing').style.setProperty('--pg',P[S.spot].pg);tickNum($('spotRing').querySelector('b'),P[S.spot].life);shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),SEAT(S.spot));counters($('mMed'),ME);
  $('matO').style.setProperty('--mc',P[S.spot].mc);tickNum($('mLife'),P.me.life);
- seats();ohand();emblems();
+ seats();thinkSync();ohand();emblems();
  const h=handOrder(inZ('me','hand')),n=h.length,show=n>HANDCAP?(HS.tail&&HS.tail<HANDCAP-1?[...h.slice(0,HANDCAP-1-HS.tail),...h.slice(n-HS.tail)]:h.slice(0,HANDCAP-1)):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const br=LYT&&LYT.bar||document.querySelector('.bar')?.getBoundingClientRect(),half=br&&br.width>4&&br.left>innerWidth/2?Math.max(hw*1.1,br.left-innerWidth/2-hw*(oldMid()?.62:.9)):innerWidth*.28;const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1),(2*half)/Math.max(m0-1,1));
  const HT=!oldMid()&&!document.documentElement.classList.contains('ph'),st=Math.min(6,30/Math.max(m0-1,1)),arc=m=>{const a=m*st*Math.PI/180,R=sp/Math.sin(st*Math.PI/180);return[R*Math.sin(a),R*(1-Math.cos(a))]};
  show.forEach((c,i)=>{const m=i-(m0-1)/2,e=el(c),[x,y]=arc(m);e.style.setProperty('--x',x+'px');e.style.setProperty('--y',y+'px');e.style.setProperty('--r',m*st+'deg')});

@@ -172,4 +172,4 @@ eng=async function(op,data={}){
  opView=async function(){if(!SRV.live)return _opv();return null};
  aiFallback=async function(){if(!SRV.live)return _fb();return false};
  const _ref=refresh;refresh=function(){if(SRV.live&&G&&!BUSY&&G.waiting_for.type==='ChooseStartingPlayer'&&isMine()&&SRV.fsp!==VER){const cs=opps()[0]?.response?.data?.choices||[],want=$('first')?.value==='1'?OP:ME,c=cs.find(c=>surf(c,'player')[0]?.seat===want);if(c){SRV.fsp=VER;if(!(window.Entrance&&Entrance.active&&Entrance.active()))toast(want===ME?'You won the roll and go first':'You won the roll. The opponent goes first');setTimeout(()=>choose(c,true),0)}}return _ref()};
- aiStep=async function(){if(!SRV.live)return _ai();if(SNAP&&!isMine()&&!S.over&&!BUSY){const b=$('b1');if(b&&b.disabled)b.textContent='Opponent is thinking…'}}}
+ aiStep=async function(){if(!SRV.live)return _ai();if(SNAP&&!isMine()&&!S.over&&!BUSY){const b=$('b1');if(b&&b.disabled)b.textContent=thinkLabel()}}}
