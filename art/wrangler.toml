@@ -5,7 +5,7 @@ workers_dev = true
 
 [vars]
 ROUNDS = "4"
-ALLOWED = "noctem.cc,noctem.workers.dev,vtsumik.github.io,localhost,127.0.0.1"
+ALLOWED = "noctem.cc,noctem.workers.dev,localhost,127.0.0.1"
 
 [[r2_buckets]]
 binding = "ART"
