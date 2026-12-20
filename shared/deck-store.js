@@ -12,7 +12,9 @@
   function clone(x) { if (x == null) return x; try { return structuredClone(x); } catch (e) { return JSON.parse(JSON.stringify(x)); } }
   function arr(v) { try { var a = typeof v === 'string' ? JSON.parse(v || '[]') : v; return Array.isArray(a) ? a.filter(function (d) { return d && d.id; }) : []; } catch (e) { return []; } }
   function at(d) { return +(d && d.at) || 0; }
-  function cdn(id, size, face) { return 'https://cards.scryfall.io/' + size + '/' + (face || 'front') + '/' + id[0] + '/' + id[1] + '/' + id + '.jpg'; }
+  var WEBP = { small: 'thumb', normal: 'grid', large: 'display', art_crop: 'art', border_crop: 'crop' }, IMGK = ['art', 'img', 'big', 'back', 'backBig'];
+  function fx(u) { return window.TTImg && typeof u === 'string' ? window.TTImg.fix(u) : u; }
+  function cdn(id, size, face) { return 'https://cards.scryfall.io/' + (WEBP[size] || size) + '/' + (face || 'front') + '/' + id[0] + '/' + id[1] + '/' + id + '.webp'; }
   function cacheable(c) { return !!(c && typeof c === 'object' && !c._m && !c.stub && UUID.test(c.id || '') && c.pv >= 3); }
 
   function dedupe(n) { var p = String(n || '').split(' // '); return p.length === 2 && p[0] === p[1] ? p[0] : n; }
@@ -189,7 +191,7 @@
     try { document.dispatchEvent(new CustomEvent('tt-decks-changed', { detail: { kind: kind, info: info } })); } catch (e) { }
   }
 
-  function copy(d) { var o = {}; Object.keys(d).forEach(function (k) { o[k] = d[k]; }); o.cards = (d.cards || []).map(function (e) { if (!e || typeof e !== 'object') return e; var x = {}; Object.keys(e).forEach(function (k) { x[k] = e[k]; }); if (e.card && typeof e.card === 'object') { var c = {}; Object.keys(e.card).forEach(function (k) { c[k] = e.card[k]; }); x.card = c; } return x; }); return o; }
+  function copy(d) { var o = {}; Object.keys(d).forEach(function (k) { o[k] = d[k]; }); o.cards = (d.cards || []).map(function (e) { if (!e || typeof e !== 'object') return e; var x = {}; Object.keys(e).forEach(function (k) { x[k] = e[k]; }); if (e.card && typeof e.card === 'object') { var c = {}; Object.keys(e.card).forEach(function (k) { c[k] = e.card[k]; }); IMGK.forEach(function (k) { if (c[k]) c[k] = fx(c[k]); }); x.card = c; } return x; }); if (o.art) o.art = fx(o.art); return o; }
   function list() { return mem.map(copy); }
   function get(id) { for (var i = 0; i < mem.length; i++) if (mem[i].id === id) return copy(mem[i]); return null; }
   var askedKeep = false;

@@ -246,6 +246,11 @@ if (!document.querySelector('link[href*="tt-scroll.css"]')) {
   sc.href = '/shared/tt-scroll.css';
   document.head.appendChild(sc);
 }
+if (!window.TTImg && !document.querySelector('script[src*="tt-img.js"]')) {
+  const ti = document.createElement('script');
+  ti.src = '/shared/tt-img.js';
+  document.head.appendChild(ti);
+}
 if (!document.querySelector('script[src*="tt-cursor.js"]')) {
   const cu = document.createElement('script');
   cu.src = '../shared/tt-cursor.js';
