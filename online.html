@@ -436,7 +436,7 @@ $('createBtn').onclick=async()=>{
   const btn=$('createBtn');btn.disabled=true;
   try{
     const c=await TTMultiplayer.createRoom(),f=hbFmt(),lo=+$('hbLo').value,hi=+$('hbHi').value;
-    try{localStorage.setItem('tt.host',JSON.stringify({code:c,format:f,limits:lo&&f!=='NoctemAnything'?{lo,hi:Math.max(lo,hi)}:null,at:Date.now()}))}catch(e){}
+    try{localStorage.setItem('tt.host',JSON.stringify({code:c,format:f,seats:seatsN,limits:lo&&f!=='NoctemAnything'?{lo,hi:Math.max(lo,hi)}:null,at:Date.now()}))}catch(e){}
     goTable(c);
   }catch(e){
     toast('Could not create room: '+(e.message||'network error'));

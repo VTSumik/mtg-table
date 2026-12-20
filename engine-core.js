@@ -659,7 +659,7 @@ export function handle(m) {
       }
 
       case 'start': {
-        ME = m.mySeat === 1 ? 1 : 0; OP = 1 - ME;
+        ME = Number.isInteger(m.mySeat) && m.mySeat >= 0 && m.mySeat < 6 ? m.mySeat : 0; OP = ME === 0 ? 1 : 0;
         SOLO = false;
         // Online rooms say which rules to use (ranked 1v1: Standard, Pauper...); otherwise free Commander.
         const reg = E.getFormatRegistry().find(x => x.format === (m.format || 'FreeformCommander'));
