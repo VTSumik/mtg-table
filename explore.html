@@ -24,7 +24,7 @@
 <script src="/account/tt-sync.js"></script>
 <script src="/shared/prints.js?v=1"></script>
 <script src="/shared/pairs.js?v=1"></script>
-<script src="/shared/cards-db.js?v=2"></script>
+<script src="/shared/cards-db.js?v=3" data-warm></script>
 <script src="/shared/noctem-list.js?v=12"></script>
 <link rel="stylesheet" href="/shared/tt-header.css">
 <link rel="stylesheet" href="/shared/tt-scroll.css">
@@ -1934,7 +1934,7 @@ function paintCardsGrid(){
   if(lm)lm.onclick=async()=>{
     lm.disabled=true;lm.textContent='Loading…';
     try{
-      const r=await fetch(SC_NEXT);
+      const r=await (window.scryFetch||fetch)(SC_NEXT);
       const d=await r.json();
       SC_NEXT=d.has_more&&d.next_page?d.next_page:'';
       const raw=(await exSwap(d.data||[])).map(mapSC),keep=eclKeep(raw);SC_TOTAL=Math.max(0,SC_TOTAL-(raw.length-keep.length));SC_CARDS=SC_CARDS.concat(keep);
@@ -1970,7 +1970,7 @@ async function renderCardsExplorer(){
     return;
   }
   SC_LAST=q;SC_NEXT='';SC_TOTAL=0;
-  $('viewHost').innerHTML='<div class="empty">Loading cards from Scryfall…</div>';
+  $('viewHost').innerHTML='<div class="empty">Loading cards…</div>';
   try{
     const res=await (window.scryFetch||fetch)('https://api.scryfall.com/cards/search?q='+encodeURIComponent(q));
     const data=await res.json();
