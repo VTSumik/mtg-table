@@ -19,7 +19,7 @@ var EXPLORE=[
   icon:S+'<path d="M12 3l8 4v5.5c0 4.6-3.3 8.1-8 9.5-4.7-1.4-8-4.9-8-9.5V7l8-4z"/><path d="M8.5 13.5l2.5-3 2 2 2.5-3.5"/></svg>'},
  {label:'Brackets',small:'The Noctem brackets, Eclipses & the card list',href:'/brackets',
   icon:S+'<path d="M12 2.5 20 6v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-3.5z"/><path d="M9 12.2 12 9.5l3 2.7"/></svg>'},
- {label:'Other Precons',small:'Challenger, Brawl, and themed prebuilt decks',href:'/explore?tab=other-precons',
+ {label:'Other Precons',small:'Challenger and themed prebuilt decks',href:'/explore?tab=other-precons',
   icon:S+'<rect x="3.5" y="6.5" width="17" height="13" rx="2"/><path d="M3.5 10.5h17M8 6.5V4.5h8v2"/></svg>'},
  {label:'Players',small:'Community brewers, ladder ratings & shared lists',href:'/explore?tab=players',
   icon:S+'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 19a4.2 4.2 0 0 1 5-3.9"/></svg>'}
