@@ -3,7 +3,7 @@ import io, json, os, re, sys, tarfile, time, unicodedata, urllib.request, urllib
 OUT = os.environ.get("ANCHORS_OUT", "data/anchors.json")
 TOP = int(os.environ.get("ANCHOR_TOP", "150"))
 MIN_DECKS = int(os.environ.get("ANCHOR_MIN", "25"))
-UA = {"User-Agent": "noctem-tabletop-anchors/1 (github.com/VTSumik/mtg-table)", "Accept": "application/json"}
+UA = {"User-Agent": "noctem-tabletop-anchors/1 (table.noctem.cc)", "Accept": "application/json"}
 BRACKETS = [("exhibition", 1), ("core", 2), ("upgraded", 3), ("optimized", 4), ("cedh", 5)]
 
 def get(url, tries=4):

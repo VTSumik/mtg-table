@@ -10,8 +10,8 @@ const SAMPLE = +(process.env.SAMPLE || 3000);       // decks to simulate: every 
                                                     // (percentiles from a few thousand decks are as good as from all of them;
                                                     //  entries, top cuts, wins and card rates still use every deck)
 const CARDS = process.env.CARDS || 'scryfall';
-const COMBOS = process.env.COMBOS || 'https://vtsumik.github.io/mtg-table/engine/combos.json';
-const UA = { 'User-Agent': 'noctem-tabletop-meta/1 (github.com/VTSumik/mtg-table)', Accept: 'application/json' };
+const COMBOS = process.env.COMBOS || 'https://table.noctem.cc/engine/combos.json';
+const UA = { 'User-Agent': 'noctem-tabletop-meta/1 (table.noctem.cc)', Accept: 'application/json' };
 
 const front = n => String(n || '').split(' // ')[0].trim();
 const low = n => front(n).toLowerCase();

@@ -10,7 +10,7 @@ def post(body):
     for attempt in range(5):
         req = urllib.request.Request(API, json.dumps(body).encode(), {
             "Authorization": KEY, "Content-Type": "application/json", "Accept": "application/json",
-            "User-Agent": "mtg-table-meta/1 (github.com/VTSumik/mtg-table)"})
+            "User-Agent": "noctem-tabletop-meta/1 (table.noctem.cc)"})
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 return json.load(r)

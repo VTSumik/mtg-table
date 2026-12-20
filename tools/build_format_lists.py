@@ -6,8 +6,7 @@ PER = int(os.environ.get("FMT_MAX", "500"))
 TOP = int(os.environ.get("FMT_TOP", "8"))
 SHARD = 60
 SRC = "engine/card-data.json.gz"
-REPO = os.environ.get("GITHUB_REPOSITORY") or "VTSumik/mtg-table"
-UA = "mtg-table-formats/1 (github.com/VTSumik/mtg-table)"
+UA = "noctem-tabletop-formats/1 (table.noctem.cc)"
 COL = {"White": "W", "Blue": "U", "Black": "B", "Red": "R", "Green": "G"}
 BASICS = {"plains", "island", "swamp", "mountain", "forest", "wastes", "snow-covered plains", "snow-covered island",
           "snow-covered swamp", "snow-covered mountain", "snow-covered forest"}
@@ -20,7 +19,7 @@ def load_db():
         elif os.path.exists(SRC):
             raw = open(SRC, "rb").read()
         else:
-            req = urllib.request.Request(f"https://raw.githubusercontent.com/{REPO}/engine-build/card-data.json.gz", headers={"User-Agent": UA})
+            req = urllib.request.Request("https://table.noctem.cc/engine/card-data.json.gz", headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=180) as r:
                 raw = r.read()
         return json.loads(gzip.decompress(raw))

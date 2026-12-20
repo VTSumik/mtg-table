@@ -1,8 +1,7 @@
 import glob, gzip, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
-UA = "mtg-table-names/1 (github.com/VTSumik/mtg-table)"
+UA = "noctem-tabletop-names/1 (table.noctem.cc)"
 SRC = "engine/card-data.json.gz"
-REPO = os.environ.get("GITHUB_REPOSITORY") or "VTSumik/mtg-table"
 known = set()
 
 
@@ -10,7 +9,7 @@ def load_known():
     if os.path.exists(SRC):
         raw = open(SRC, "rb").read()
     else:
-        req = urllib.request.Request(f"https://raw.githubusercontent.com/{REPO}/engine-build/card-data.json.gz", headers={"User-Agent": UA})
+        req = urllib.request.Request("https://table.noctem.cc/engine/card-data.json.gz", headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=180) as r:
             raw = r.read()
     known.update(k.lower() for k in json.loads(gzip.decompress(raw)))
