@@ -8,6 +8,13 @@ const POOLS = 12;
 const CAP = 160;
 const WARM_AT = 0.7;
 const HOLD_MS = 30000;
+const SAVE_MS = 15000;
+const SAVE_DELAY = '15';
+const RESTORE_WAIT = '120';
+const KEEP_S = 24 * 3600;
+const PART = 1000000;
+const BATCH = 8000000;
+const tagOf = v => v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v);
 const ALPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const poolNames = base => Array.from({ length: POOLS }, (_, i) => base ? base + '-' + i : i ? 'g' + i : 'main');
 const checkChar = s => { let t = 7; for (let i = 0; i < s.length; i++) t += (ALPH.indexOf(s[i]) + 1) * [3, 5, 7, 11, 13][i % 5]; return ALPH[t % 36]; };
@@ -27,6 +34,7 @@ export class GameServer extends DurableObject {
     this.lapT = Date.now();
     this.size = null;
     this.holds = [];
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS saves (code TEXT NOT NULL, part INTEGER NOT NULL, updated INTEGER NOT NULL, gz TEXT NOT NULL, PRIMARY KEY (code, part))');
     if (ctx.container && ctx.container.running) void ctx.blockConcurrencyWhile(() => ctx.container.setInactivityTimeout(IDLE_MS));
   }
   count(d) {
@@ -73,6 +81,7 @@ export class GameServer extends DurableObject {
     let live = true;
     this.open++;
     this.seat();
+    this.ctx.waitUntil(this.ctx.storage.getAlarm().then(a => a || this.ctx.storage.setAlarm(Date.now() + SAVE_MS)).catch(() => { }));
     console.log('game socket ' + id + ' opened, ' + this.open + ' open, front door up ' + Math.round((Date.now() - this.born) / 1000) + 's');
     const gone = who => { if (!live) return; live = false; this.open--; console.log('game socket ' + id + ' closed by the ' + who + ', ' + this.open + ' open'); };
     const shut = (ws, e) => { try { ws.close(e && (e.code === 1000 || (e.code >= 3000 && e.code < 5000)) ? e.code : 1000, e && e.reason ? String(e.reason).slice(0, 100) : ''); } catch (x) { try { ws.close(); } catch (y) { } } };
@@ -104,8 +113,114 @@ export class GameServer extends DurableObject {
     try { await c.destroy(); } catch (e) { console.log('game container stop failed: ' + (e && e.message || e)); }
     for (let i = 0; i < 100 && c.running; i++) await scheduler.wait(100);
   }
-  boot(size) {
-    const c = this.ctx.container, o = { image: c.images.base, enableInternet: false };
+  async key() {
+    const st = this.ctx.storage;
+    let k = await st.get('nkey');
+    if (!k) { k = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join(''); await st.put('nkey', k); }
+    return k;
+  }
+  async call(path, init, ms) {
+    const k = await this.key(), h = new Headers(init && init.headers);
+    h.set('x-nt-key', k);
+    return this.ctx.container.getTcpPort(PORT).fetch('http://container' + path, { ...init, headers: h, signal: AbortSignal.timeout(ms || 30000) });
+  }
+  savedRows() {
+    const cut = Math.floor(Date.now() / 1000) - KEEP_S, out = new Map();
+    for (const r of this.ctx.storage.sql.exec('SELECT code, part, updated, gz FROM saves ORDER BY code, part')) {
+      if (r.updated < cut) continue;
+      const o = out.get(r.code) || { code: r.code, updated_at: r.updated, gz: '' };
+      o.gz += r.gz;
+      out.set(r.code, o);
+    }
+    return [...out.values()];
+  }
+  async restore(secs) {
+    const st = this.ctx.storage, rows = this.savedRows(), high = (await st.get('high')) || [];
+    await st.put('restored', false);
+    const batches = [];
+    let cur = [], size = 0;
+    for (const r of rows) { if (cur.length && size + r.gz.length > BATCH) { batches.push(cur); cur = []; size = 0; } cur.push(r); size += r.gz.length; }
+    batches.push(cur);
+    const end = Date.now() + secs * 1000;
+    for (let b = 0; b < batches.length; b++) {
+      const body = JSON.stringify({ rows: batches[b], high: b === batches.length - 1 ? high : [], done: b === batches.length - 1 });
+      for (;;) {
+        let r = null;
+        try { r = await this.call('/__nt_restore', { method: 'POST', body, headers: { 'content-type': 'application/json' } }, 60000); } catch (e) { }
+        if (r) {
+          const t = await r.text().catch(() => '');
+          if (r.ok) break;
+          if (r.status === 404 || r.status === 405) { console.log('game server has no save loading, running without restored games'); return false; }
+          if (r.status !== 503) { console.log('saved games could not be loaded: ' + r.status + ' ' + t.slice(0, 200)); return false; }
+        }
+        if (Date.now() > end || !this.ctx.container.running) { console.log('game server never asked for its saved games'); return false; }
+        await scheduler.wait(300);
+      }
+    }
+    await st.put('restored', true);
+    if (rows.length) console.log('loaded ' + rows.length + ' saved games into the game server');
+    return true;
+  }
+  async pull(all) {
+    const st = this.ctx.storage, sql = st.sql, restored = await st.get('restored');
+    let since = all ? 0 : ((await st.get('since')) || 0), after = '', live = null, high = null, now = 0, got = 0;
+    for (;;) {
+      const r = await this.call('/__nt_saves?since=' + since + '&limit=8&after=' + encodeURIComponent(after));
+      if (!r.ok) { await r.body?.cancel(); return { ok: false, status: r.status }; }
+      const j = await r.json();
+      for (const row of j.rows) {
+        sql.exec('DELETE FROM saves WHERE code = ?', row.code);
+        for (let i = 0, n = 0; i < row.gz.length; i += PART, n++) sql.exec('INSERT INTO saves (code, part, updated, gz) VALUES (?, ?, ?, ?)', row.code, n, row.updated_at, row.gz.slice(i, i + PART));
+        got++;
+      }
+      live = j.live; high = j.high; now = j.now;
+      if (!j.next) break;
+      after = j.next;
+    }
+    if (restored) {
+      const keep = new Set(live), drop = [];
+      for (const r of sql.exec('SELECT DISTINCT code FROM saves')) if (!keep.has(r.code)) drop.push(r.code);
+      for (const c of drop) sql.exec('DELETE FROM saves WHERE code = ?', c);
+      sql.exec('DELETE FROM saves WHERE updated < ?', Math.floor(Date.now() / 1000) - KEEP_S);
+      await st.put('high', high.filter(h => keep.has(h[0])));
+    }
+    await st.put('since', Math.max(0, now - 2));
+    return { ok: true, got };
+  }
+  async alarm() {
+    const c = this.ctx.container;
+    if (!c.running) return;
+    if (!this.starting) {
+      try {
+        const r = await this.pull(false);
+        if (!r.ok) { console.log('game server gave no saves (' + r.status + '), saving stops until it restarts'); return; }
+        await this.upgrade();
+        if (!this.open && !r.got && !this.starting) return;
+      } catch (e) { console.log('saving games failed: ' + (e && e.message || e)); }
+    }
+    if (c.running) await this.ctx.storage.setAlarm(Date.now() + SAVE_MS);
+  }
+  async upgrade() {
+    const c = this.ctx.container, st = this.ctx.storage, want = tagOf(c.images.base), have = await st.get('img');
+    if (!want) return;
+    if (!have) { await st.put('img', want); return; }
+    if (have === want || (await st.get('swapTried')) === want || this.starting) return;
+    await st.put('swapTried', want);
+    this.starting = this.swap().finally(() => { this.starting = undefined; });
+    await this.starting;
+  }
+  async swap() {
+    console.log('new game server version deployed, handing games over');
+    const f = await this.call('/__nt_flush', { method: 'POST' }, 60000);
+    await f.body?.cancel();
+    if (!f.ok) { console.log('game server could not save for the handover (' + f.status + '), keeping the old version'); return; }
+    const p = await this.pull(true);
+    if (!p.ok) { console.log('saves could not be copied for the handover, keeping the old version'); return; }
+    await this.stop('handing over to the new version with ' + p.got + ' games');
+    await this.ready();
+  }
+  async boot(size) {
+    const c = this.ctx.container, o = { image: c.images.base, enableInternet: false, env: { NT_SAVE_KEY: await this.key(), NT_RESTORE_WAIT_SECS: RESTORE_WAIT, PHASE_FULL_SAVE_DELAY_SECS: SAVE_DELAY } };
     if (size) o.instance = size;
     c.start(o);
     console.log('game container starting, size ' + (size || 'default'));
@@ -119,13 +234,15 @@ export class GameServer extends DurableObject {
       const bad = await this.healthy(150);
       if (bad) throw new Error('Game server did not start', { cause: bad });
       await c.setInactivityTimeout(IDLE_MS);
+      if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + SAVE_MS);
       return;
     }
     const order = tried === SIZE_ && has ? [has === 'default' ? '' : has] : SIZES.filter((x, n) => SIZES.indexOf(x) === n);
     let got = null, bad = null;
     for (let n = 0; n < order.length; n++) {
       const size = order[n], last = n === order.length - 1;
-      try { this.boot(size); } catch (e) { console.log('game container start refused at size ' + (size || 'default') + ': ' + (e && e.message || e)); bad = e; continue; }
+      try { await this.boot(size); } catch (e) { console.log('game container start refused at size ' + (size || 'default') + ': ' + (e && e.message || e)); bad = e; continue; }
+      await this.restore(last ? 150 : 75);
       bad = await this.healthy(last ? 150 : 60);
       if (!bad) { got = size; break; }
       console.log('game container did not start at size ' + (size || 'default') + ': ' + (bad && bad.message || bad));
@@ -134,7 +251,10 @@ export class GameServer extends DurableObject {
     if (got === null) throw new Error('Game server did not start', { cause: bad });
     await st.put('size', got || 'default');
     await st.put('tried', SIZE_);
+    await st.put('img', tagOf(c.images.base));
+    await st.delete('since');
     await c.setInactivityTimeout(IDLE_MS);
+    await st.setAlarm(Date.now() + SAVE_MS);
   }
 }
 
