@@ -12,6 +12,14 @@ os.makedirs(OUT, exist_ok=True)
 
 def items(name):
     path = os.path.join(SRC, name)
+    lines = os.path.splitext(path)[0] + '.jsonl'
+    if not os.path.exists(path) and os.path.exists(lines):
+        with open(lines, encoding='utf-8') as f:
+            for row in f:
+                row = row.strip().rstrip(',')
+                if row and row not in ('[', ']'):
+                    yield json.loads(row)
+        return
     if ijson:
         with open(path, 'rb') as f:
             for x in ijson.items(f, 'item', use_float=True):
@@ -134,7 +142,7 @@ for s in items('sets.json'):
     sets.append([s.get('code', ''), s.get('name', ''), s.get('set_type', ''), (s.get('released_at') or ''), s.get('icon_svg_uri', ''), s.get('parent_set_code', ''), s.get('card_count', 0)])
 
 rulings = {}
-if os.path.exists(os.path.join(SRC, 'rulings.json')):
+if os.path.exists(os.path.join(SRC, 'rulings.json')) or os.path.exists(os.path.join(SRC, 'rulings.jsonl')):
     for r in items('rulings.json'):
         oi = index.get(r.get('oracle_id'))
         if oi is None:
