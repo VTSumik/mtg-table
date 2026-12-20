@@ -486,3 +486,15 @@ function placePB(){const pb=$('pb');if(!pb)return;if(!pb._home)pb._home={p:pb.pa
  const lim=innerHeight-pb.getBoundingClientRect().top-px('--hw')*.55-70;pb.style.maxHeight=Math.max(90,lim)+'px'}
 if($('pb')){new MutationObserver(()=>placePB()).observe($('pb'),{childList:true});addEventListener('resize',()=>placePB())}
 if(window.ResizeObserver&&document.querySelector('.bar'))new ResizeObserver(()=>barFit()).observe(document.querySelector('.bar'));
+function clockDraw(c){let el=$('clk');const fz=()=>document.querySelectorAll('.ml .fz').forEach(f=>f.remove());if(!c||!G||S.over){if(el)el.remove();fz();return}
+ const g=$('phg');if(!g)return;
+ if(!el){el=document.createElement('div');el.id='clk';el.innerHTML='<b></b><small></small>';document.body.append(el);try{const lf=$('mLife');if(lf)el.querySelector('b').style.fontFamily=getComputedStyle(lf).fontFamily}catch{}}
+ const r=g.getBoundingClientRect(),R=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mo'))||28;
+ el.style.left=(r.left+r.width/2)+'px';el.style.top=(r.top+r.height/2)+'px';el.style.setProperty('--cr',R+'px');
+ const left=Math.max(0,c.left),bank=!!c.bank,frac=Math.max(0,Math.min(1,bank?left/(c.bankMax||1):left/(c.max||1))),low=bank||left<=Math.min(5,Math.max(2,(c.max||60)*.15)),end=!bank&&frac<=.12;
+ const txt=left>=60?Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0'):String(Math.ceil(left));el.querySelector('b').textContent=txt;
+ el.classList.toggle('long',txt.length>2);el.classList.toggle('low',low);el.classList.toggle('bank',bank);el.classList.toggle('opp',!c.mine);
+ el.querySelector('small').textContent=bank?'Bank':'';
+ const side=$(c.mine?'mlr':'mll'),other=$(c.mine?'mll':'mlr');if(other)other.querySelectorAll('.fz').forEach(f=>f.remove());if(!side)return;
+ let f=side.querySelector('.fz');if(!f){f=document.createElement('span');f.className='fz';side.append(f)}
+ f.classList.toggle('me',!!c.mine);f.classList.toggle('end',end);f.classList.toggle('bank',bank);f.style.width=(frac*100).toFixed(2)+'%'}
