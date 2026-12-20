@@ -1,6 +1,7 @@
 const SIZES = new Set(['small', 'normal', 'large', 'art_crop', 'border_crop']);
+const WEBP = { small: 'thumb', normal: 'grid', large: 'display', art_crop: 'art', border_crop: 'crop' };
 const UA = 'NoctemTabletop/1.0 (+https://table.noctem.cc)';
-const BACK = 'https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg';
+const BACK = 'https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg';
 const KEEP = 'public, max-age=31536000, immutable';
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -59,7 +60,7 @@ async function imageFor(name, size) {
     const face = c.card_faces.find(f => norm(f.name || '') === want) || c.card_faces[0];
     uris = face && face.image_uris;
   }
-  const src = uris && uris[size];
+  const src = uris && (uris[WEBP[size]] || uris[size]);
   return src ? { src } : { missing: true };
 }
 
@@ -74,7 +75,7 @@ async function store(env, key, src) {
 }
 
 function cdn(size, face, id) {
-  return `https://cards.scryfall.io/${size}/${face}/${id[0]}/${id[1]}/${id}.jpg`;
+  return `https://cards.scryfall.io/${WEBP[size]}/${face}/${id[0]}/${id[1]}/${id}.webp`;
 }
 
 async function remember(env, a) {
@@ -207,7 +208,7 @@ export default {
       key = `c/${size}/${encodeURIComponent(norm(name))}`;
     } else if (parts[0] === 'p' && parts.length === 4) {
       const [, sz, face, file] = parts;
-      const id = file.replace(/\.(jpg|png)$/, '');
+      const id = file.replace(/\.(jpg|png|webp)$/, '');
       if (!SIZES.has(sz) || !['front', 'back'].includes(face) || !ID.test(id)) return fail(400, 'Bad request');
       key = `p/${sz}/${face}/${id}`;
       src = cdn(sz, face, id);
