@@ -8,13 +8,14 @@ const steps = (E.STEPS || '5,10,20,40').split(',').map(x => parseInt(x, 10)).fil
 const hold = num(E.HOLD, 600), per = num(E.PER, 8), limit = num(E.LIMIT, 300);
 const pace = (E.PACE || '1500,3500').split(',').map(Number), turns = num(E.TURNS, 10), casts = num(E.CASTS, 3);
 const heavy = Math.min(1, Math.max(0, num(E.HEAVY, 0) / 100)), heavyTurns = num(E.HEAVY_TURNS, 25);
+const ai = Math.min(1, Math.max(0, num(E.AI, 0) / 100)), aiLevel = ['VeryEasy', 'Easy', 'Medium', 'Hard', 'VeryHard'].includes(E.AI_LEVEL) ? E.AI_LEVEL : 'Medium';
 const local = /^wss?:\/\/|^http:\/\/(127\.0\.0\.1|localhost)/.test(base) && !key;
 if (!local && key.length < 32) { console.error('LOADTEST_KEY is missing or too short. Add it as a repository secret.'); process.exit(2); }
 const q = (fleet ? '?fleet=' + encodeURIComponent(fleet) : '?pool=' + encodeURIComponent(pool)) + (size ? '&size=' + encodeURIComponent(size) : '');
 const headers = key ? { 'x-noctem-key': key } : {};
 const format = JSON.parse(fs.readFileSync(new URL('./format.json', import.meta.url), 'utf8'));
 const seats = Math.min(6, Math.max(2, num(E.SEATS, 2)));
-const cfg = { seats, url: base.replace(/^http/, 'ws') + '/ws' + (local ? '' : q), place: fleet && !local ? base + '/place' + q + (cap ? '&cap=' + cap : '') + '&seats=' + seats : null, headers, pace, turns, casts, format, heavy, heavyTurns };
+const cfg = { seats, url: base.replace(/^http/, 'ws') + '/ws' + (local ? '' : q), place: fleet && !local ? base + '/place' + q + (cap ? '&cap=' + cap : '') + '&seats=' + seats : null, headers, pace, turns, casts, format, heavy, heavyTurns, ai, aiLevel };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : null;
 const f = v => v == null ? 'no data' : v < 10 ? v.toFixed(1) : String(Math.round(v));
@@ -36,6 +37,7 @@ const say = s => { console.log(s); lines.push(s); };
 say('# Load test');
 say('');
 if (seats > 2) say('Each game has ' + seats + ' players.');
+if (ai) say(Math.round(ai * 100) + ' percent of games are one bot against ' + (seats - 1) + ' server AI' + (seats > 2 ? 's' : '') + ' on ' + aiLevel + '; the rest are all bots. Round trips are reported separately so the AI load on the human games shows.');
 if (fleet) say('Spread test: fleet "' + fleet + '"' + (cap ? ', each server takes ' + cap + ' connections before the next one is used' : '') + '.');
 say('Server: ' + base + ', test pool "' + pool + '", size ' + (size || 'the live default') + '. Each step holds for ' + hold + ' seconds. Bots act every ' + pace[0] / 1000 + ' to ' + pace[1] / 1000 + ' seconds and concede after turn ' + turns + '.' + (heavy ? ' ' + Math.round(heavy * 100) + ' percent of games use the heavy decks (Balthor, Scute Swarm landfall, landfall mill), which run to turn ' + heavyTurns + ', cast more and activate abilities.' : ''));
 say('');
@@ -52,18 +54,21 @@ for (const n of steps) {
   const st = {}; for (const k in S) { const a = S[k].slice().sort((x, y) => x - y); st[k] = { n: a.length, p50: pct(a, .5), p95: pct(a, .95), p99: pct(a, .99), max: a[a.length - 1] ?? null }; }
   const now = await door('/stats'), relay = now && before && now.messages != null && before.messages != null && now.up >= before.up ? { perSec: Math.round((now.messages - before.messages) / (secs + warm) * 10) / 10, kbPerSec: Math.round((now.kb - before.kb) / (secs + warm)) } : null; before = now;
   const step = { games: n, seconds: Math.round(secs), stats: st, counts: C, lagMax, liveMin: isFinite(liveMin) ? liveMin : 0, door: now, relay }; out.steps.push(step);
+  const A = st.tripAi || {}, AV = st.srvAi || {};
   const T = st.trip || {}, V = st.srv || {}, P = st.ping || {}, U = st.unpack || {}, J = st.json || {}, W = st.wire || {};
   say('## ' + n + ' games (' + n * seats + ' bots)');
   say('');
-  say('Moves: ' + (C.moves || 0) + ' in ' + Math.round(secs) + ' seconds, ' + ((C.moves || 0) / secs).toFixed(1) + ' per second. Games running at the lowest point: ' + step.liveMin + ' of ' + n + '.');
+  say('Moves: ' + (C.moves || 0) + ' in all-bot games' + (ai ? ' and ' + (C.movesAi || 0) + ' by bots in AI games' : '') + ' in ' + Math.round(secs) + ' seconds. Games running at the lowest point: ' + step.liveMin + ' of ' + n + '.');
   say('');
   say('Round trip: typical ' + f(T.p50) + ' ms, slowest 5 percent ' + f(T.p95) + ' ms, slowest 1 percent ' + f(T.p99) + ' ms, worst ' + f(T.max) + ' ms.');
+  say('');
+  if (ai) { say(''); say('Bots in AI games, round trip: typical ' + f(A.p50) + ' ms, slowest 5 percent ' + f(A.p95) + ' ms, worst ' + f(A.max) + ' ms. Server work: typical ' + f(AV.p50) + ' ms, slowest 5 percent ' + f(AV.p95) + ' ms.'); }
   say('');
   say('Server work: typical ' + f(V.p50) + ' ms, slowest 5 percent ' + f(V.p95) + ' ms, worst ' + f(V.max) + ' ms. Network ping: typical ' + f(P.p50) + ' ms, slowest 5 percent ' + f(P.p95) + ' ms. Unpack: typical ' + f(U.p50) + ' ms.');
   say('');
   say('Message size: typical ' + f(W.p50) + ' KB arriving and ' + f(J.p50) + ' KB opened, largest ' + f(J.max) + ' KB opened.');
   say('');
-  const bad = Object.entries(C).filter(([k]) => !/^(moves|games created|heavy games created|games joined|games ended|bot ended: finished|placed on .*)$/.test(k)).sort((a, b) => b[1] - a[1]);
+  const bad = Object.entries(C).filter(([k]) => !/^(moves|movesAi|AI games created|games created|heavy games created|games joined|games ended|bot ended: finished|placed on .*)$/.test(k)).sort((a, b) => b[1] - a[1]);
   say(bad.length ? 'Problems: ' + bad.map(([k, v]) => k + ' ×' + v).join('; ') + '.' : 'Problems: none.');
   say('');
   const whole = k => (acc.c[k] || 0) - (cw[k] || 0);

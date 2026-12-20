@@ -16,7 +16,7 @@ export class Stats {
 
 export class Bot {
   constructor(o) {
-    Object.assign(this, { url: '', headers: {}, name: 'bot', deck: null, code: null, host: false, pace: [1500, 3500], quick: [250, 700], maxTurns: 10, maxCasts: 3, maxActs: 0, stats: new Stats(), onCode: null, onEnd: null }, o);
+    Object.assign(this, { tag: '', ai: null, url: '', headers: {}, name: 'bot', deck: null, code: null, host: false, pace: [1500, 3500], quick: [250, 700], maxTurns: 10, maxCasts: 3, maxActs: 0, stats: new Stats(), onCode: null, onEnd: null }, o);
     this.mem = { maxCasts: this.maxCasts, maxActs: this.maxActs }; this.cid = 0; this.pend = null; this.live = false; this.over = false; this.tries = 0; this.rej = 0; this.blank = 0;
     this.token = null; this.key = null; this.d = null; this.timer = null; this.pingI = null; this.pingT = 0; this.t0 = performance.now(); this.lastMsg = this.t0; this.recon = false; this.gone = false;
   }
@@ -43,7 +43,7 @@ export class Bot {
       this.send('ClientHello', { client_version: 'noctem-table', build_commit: '', protocol_version: d.protocol_version, lobby_protocol_version: d.lobby_protocol_version ?? null, wire_formats: ['GzipEnvelopeV1'], state_codecs: [] });
       const deck = { main_deck: this.deck.main, sideboard: [], commander: this.deck.commander };
       if (this.live && this.code && this.token) this.send('Reconnect', { game_code: this.code, player_token: this.token, full_key: this.key });
-      else if (this.host) this.send('CreateGameWithSettings', { deck, display_name: this.name, public: false, password: null, timer_seconds: null, player_count: this.seats || 2, ai_seats: [], format_config: this.format || null, room_name: null, host_peer_id: null, draft_metadata: null, start_when_full: true, ranked: false, requested_code: this.want || null });
+      else if (this.host) this.send('CreateGameWithSettings', { deck, display_name: this.name, public: false, password: null, timer_seconds: null, player_count: this.seats || 2, ai_seats: this.ai || [], format_config: this.format || null, room_name: null, host_peer_id: null, draft_metadata: null, start_when_full: true, ranked: false, requested_code: this.want || null });
       else this.send('JoinGameWithPassword', { game_code: this.code, deck, display_name: this.name, password: null, reservation_token: null });
       return;
     }
@@ -56,12 +56,12 @@ export class Bot {
     if (t === 'GameStarted' || t === 'StateUpdate') {
       if (d.full_key) { this.key = d.full_key; if (d.full_key.game_code) this.code = d.full_key.game_code; }
       if (d.player_token) this.token = d.player_token;
-      if (!this.live) { this.live = true; S.push('start', at - this.t0); S.count('games joined'); this.pingI = setInterval(() => { if (this.pingT && performance.now() - this.pingT < 20000) return; this.pingT = performance.now(); if (!this.send('Ping', { timestamp: Date.now() })) this.pingT = 0; }, 4000); }
+      if (!this.live) { this.live = true; S.push('start', at - this.t0); S.count('games joined'); this.send('Noctem', { kind: 'Skip', settings: { smart: true, full_control: false, stops_me: [], stops_op: [], hold: null, pass: null } }); this.pingI = setInterval(() => { if (this.pingT && performance.now() - this.pingT < 20000) return; this.pingT = performance.now(); if (!this.send('Ping', { timestamp: Date.now() })) this.pingT = 0; }, 4000); }
       if (this.recon) { this.recon = false; this.tries = 0; S.push('rejoin', at - this.dropT); S.count('rejoined after a drop'); }
       if (chars > 4000) { S.push('wire', bytes / 1024); S.push('json', chars / 1024); }
       if (d.state) this.d = d;
       const p = this.pend;
-      if (p && t === 'StateUpdate' && m.command_id === p.cid) { clearTimeout(p.to); this.pend = null; this.rej = 0; S.push('trip', at - p.t0 + un); S.push('unpack', un); if (S.pingAvg != null) S.push('srv', Math.max(0, at - p.t0 - S.pingAvg)); S.count('moves'); }
+      if (p && t === 'StateUpdate' && m.command_id === p.cid) { clearTimeout(p.to); this.pend = null; this.rej = 0; S.push('trip' + this.tag, at - p.t0 + un); S.push('unpack', un); if (S.pingAvg != null) S.push('srv' + this.tag, Math.max(0, at - p.t0 - S.pingAvg)); S.count('moves' + this.tag); }
       return this.plan();
     }
     if (t === 'ActionRejected' || t === 'ActionFailed' || t === 'RequestRejected' || t === 'ActionNoOp') {
@@ -73,12 +73,14 @@ export class Bot {
       return this.plan();
     }
     if (t === 'Conceded' || t === 'TerminalResult' || t === 'GameAbandoned') { this.over = true; return this.end('finished'); }
+    if (t === 'AiDriverFault') { S.count('AI player fault'); return; }
     if (t === 'Error') { S.count('server error: ' + short(d.message || d.reason || JSON.stringify(d))); if (!this.live) return this.end('failed'); }
   }
   plan() {
     if (this.over || this.gone || !this.live || this.pend || this.timer || !this.d) return;
     const vi = this.d.viewer_interaction, st = this.d.state;
     if (!vi || !(vi.opportunities || []).length) return;
+    if (this.d.derived && this.d.derived.auto_pass_refusal === 'NoDecision') return;
     const pr = st && st.waiting_for && st.waiting_for.type === 'Priority';
     this.timer = setTimeout(() => { this.timer = null; this.act(); }, pr ? rnd(this.pace[0], this.pace[1]) : rnd(this.quick[0], this.quick[1]));
   }
@@ -97,7 +99,7 @@ export class Bot {
       return;
     }
     this.blank = 0;
-    const cid = ++this.cid, p = { cid, t0: performance.now(), to: setTimeout(() => { if (this.pend !== p) return; this.pend = null; this.stats.count('no answer in 20 seconds'); this.send('ResyncState'); this.plan(); }, 20000) };
+    const cid = ++this.cid, p = { cid, t0: performance.now(), to: setTimeout(() => { if (this.pend !== p) return; this.pend = null; this.stats.count('no answer in 20 seconds'); try { this.ws && this.ws.close(); } catch (e) { } }, 20000) };
     this.pend = p;
     if (!this.send('Interaction', { submission: s }, { command_id: cid })) { clearTimeout(p.to); this.pend = null; }
   }
