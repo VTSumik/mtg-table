@@ -20,6 +20,19 @@ const LADDERS = {
 const ROOM_FORMATS = ['FreeformCommander', 'NoctemCommander', 'NoctemAnything', 'Standard', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper'];
 const CHECKED = ['FreeformCommander', 'NoctemCommander', 'NoctemAnything'];
 const ART_OK = /^https:\/\/(noctem-art\.noctem\.workers\.dev|cards\.scryfall\.io)\/[\w\-./%?=&]+$/;
+function printRows(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const r of raw.slice(0, 400)) {
+    if (!r || typeof r !== 'object' || !r.printing || typeof r.printing !== 'object') continue;
+    const section = r.section === 'Commander' ? 'Commander' : 'MainDeck';
+    const name = String(r.name || '').slice(0, 160), set = String(r.printing.set_code || '').toLowerCase(), num = String(r.printing.collector_number || '');
+    const count = Math.min(99, Math.max(1, Math.floor(+r.count || 1)));
+    if (!name || !/^[a-z0-9]{2,8}$/.test(set) || !/^[^\/?#\s]{1,12}$/.test(num)) continue;
+    out.push({ section, name, count, printing: { set_code: set, collector_number: num } });
+  }
+  return out;
+}
 function cmdrArt(raw, names) {
   const out = {}, ok = new Set(names);
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -669,6 +682,7 @@ export class GameRoom {
         main: Array.isArray(msg.main) ? msg.main.slice(0, 2000).map(x => String(x).slice(0, 160)) : [],
         commander,
         cart: cmdrArt(msg.cart, commander),
+        printings: printRows(msg.printings),
       };
     };
 
