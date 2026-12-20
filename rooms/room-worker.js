@@ -663,6 +663,15 @@ export class GameRoom {
         return null;
       }
 
+      case 'mpLife': {
+        const m = state.match, n = Math.round(+msg.n);
+        if (state.ranked || m.started || m.final || seat.seat !== 0 || ![20, 30, 40].includes(n) || state.startingLife === n) return null;
+        state.startingLife = n;
+        state.seats.forEach(s => { s.life = n; });
+        pushLog(`${seat.name} set starting life to ${n}`);
+        return null;
+      }
+
       case 'mpStart': {
         if (state.ranked || state.match.started || seat.seat !== 0 || !this.allReady(state)) return null;
         startIfReady(true);
@@ -976,7 +985,7 @@ export class GameRoom {
         started: m.started, seed: m.seed, first: m.first, decks, solo: m.solo, moves: (m.actions || []).length,
         format: m.format || 'FreeformCommander', seats: this.seatsNeeded(s), conceded: m.conceded,
         final: m.final || null, rated: m.rated || null, limits: m.limits || null, checks,
-        server: !!m.server, srv: m.srv || null, allReady: this.allReady(s)
+        server: !!m.server, srv: m.srv || null, allReady: this.allReady(s), life: s.startingLife || 40
       },
       seats: s.seats.map(p => ({
         seat: p.seat,
