@@ -669,7 +669,7 @@ export function handle(m) {
           // Loops are ours (beta.js recorder + loopRun below). Phase's own detector re-plays
           // your play history at every repeat to prove a loop, and counts how many times one
           // can run by replaying it until it fails: slow at best, a freeze with big totals.
-          { match_type: 'Bo1', loop_detection: { type: 'Off' } }, 2, m.first);
+          { match_type: 'Bo1', loop_detection: { type: 'Off' } }, Math.min(6, Math.max(2, m.players || 2)), m.first);
         if (r0 && r0.error) return { error: (r0.reasons || []).join('; ') || r0.error };
         if (m.noctem && typeof E.set_noctem_walker_tax === 'function') E.set_noctem_walker_tax(true);
         ckFns() && ckFns().clear();
@@ -838,13 +838,19 @@ export function handle(m) {
   }
 }
 
-function chainPass(r, who) {
+function chainPass(r, seats) {
   const L = leanFns(); if (!L) return 0;
+  const list = Array.isArray(seats) ? seats : [seats];
   let n = 0;
   for (; n < 60; n++) {
-    let x = null; try { x = L.vi(who); } catch { break; }
+    let x = null, who = null;
+    for (const s of list) {
+      let y = null; try { y = L.vi(s); } catch { y = null; }
+      const v = y && y.viewerInteraction;
+      if (v && v.canSubmit && (v.authorizedSubmitters || []).includes(s)) { x = y; who = s; break; }
+    }
     const vi = x && x.viewerInteraction;
-    if (!vi || x.waiting_for?.type !== 'Priority' || !(x.stack_len > 0) || !vi.canSubmit || vi.autoPassRecommended !== true || !(vi.authorizedSubmitters || []).includes(who)) break;
+    if (!vi || x.waiting_for?.type !== 'Priority' || !(x.stack_len > 0) || vi.autoPassRecommended !== true) break;
     let r2 = null; try { r2 = E.submit_action(who, { type: 'PassPriority' }); } catch { break; }
     if (!r2 || r2.status !== 'applied') break;
     const ev = r2.result && r2.result.events;

@@ -206,9 +206,30 @@ select.inp option{background:#0e0d18;color:var(--ink)}
       <select class="inp" id="oppDeck" aria-label="Opponent deck"></select>
      </div>
     </div>
+    <div class="versus" id="moreOpp" style="display:none">
+     <div class="side">
+      <span class="lbl">Opponent 2 deck</span>
+      <div id="op2Box"></div>
+      <select class="inp" id="oppDeck2" aria-label="Opponent 2 deck"></select>
+     </div>
+     <div class="vs" aria-hidden="true" style="visibility:hidden">VS</div>
+     <div class="side" id="op3S">
+      <span class="lbl">Opponent 3 deck</span>
+      <div id="op3Box"></div>
+      <select class="inp" id="oppDeck3" aria-label="Opponent 3 deck"></select>
+     </div>
+    </div>
     <div class="fld">
      <span>AI Difficulty</span>
      <div class="lvls" id="lvls"></div>
+    </div>
+    <div class="fld" id="seatsF">
+     <span>Players</span>
+     <div class="seg" id="seats">
+      <button type="button" data-v="2" class="on">2</button>
+      <button type="button" data-v="3">3</button>
+      <button type="button" data-v="4">4</button>
+     </div>
     </div>
     <div class="fld">
      <span>First Turn</span>
@@ -271,7 +292,8 @@ const myFmt=()=>{const m=info($('myDeck').value||'');return m?m.fmt:''};
 const optOpp=()=>{const f=myFmt();return[['auto','Tournament deck · matches your format'],...(f==='commander'?[['solo','No opponent · solo practice']]:[]),...saved.filter(d=>TTF.of(d)===f&&f).map(d=>['s:'+d.id,d.name+' (your deck)'])]};
 const fill=(el,list)=>el.innerHTML=list.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');
 fill($('myDeck'),optMy());fill($('oppDeck'),optOpp());
-function refillOpp(){const was=$('oppDeck').value;fill($('oppDeck'),optOpp());if(has($('oppDeck'),was))$('oppDeck').value=was;if($('oppDeck')._nsel)$('oppDeck')._nsel.sync()}
+function refillOpp(){const was=$('oppDeck').value;fill($('oppDeck'),optOpp());if(has($('oppDeck'),was))$('oppDeck').value=was;if($('oppDeck')._nsel)$('oppDeck')._nsel.sync();
+  for(const id of['oppDeck2','oppDeck3']){const el=$(id),w=el.value;fill(el,optOpp().filter(o=>o[0]!=='solo'));if(has(el,w))el.value=w;if(el._nsel)el._nsel.sync()}}
 
 const LEVELS=[
   ['VeryEasy','Very Easy','Relaxed pace for learning a new list.',1],
@@ -282,13 +304,14 @@ const LEVELS=[
   ['CEDH','cEDH','Competitive bracket play.',6]
 ];
 const st=(()=>{try{return JSON.parse(localStorage.getItem('tt.setup')||'{}')}catch{return{}}})();
-let lvl=LEVELS.some(l=>l[0]===st.ai)?st.ai:'Medium',first=['r','0','1'].includes(st.first)?st.first:'r';
+let lvl=LEVELS.some(l=>l[0]===st.ai)?st.ai:'Medium',first=['r','0','1'].includes(st.first)?st.first:'r',seats=['2','3','4'].includes(String(st.seats))?String(st.seats):'2';
 
 let pick=null;try{pick=localStorage.getItem('tt.pick');localStorage.removeItem('tt.pick')}catch{}
 const has=(el,v)=>[...el.options].some(o=>o.value===v);
 if(pick&&has($('myDeck'),'s:'+pick))$('myDeck').value='s:'+pick;
 else if(st.my&&has($('myDeck'),st.my))$('myDeck').value=st.my;
 refillOpp();if(st.opp&&has($('oppDeck'),st.opp))$('oppDeck').value=st.opp;
+if(st.opp2&&has($('oppDeck2'),st.opp2))$('oppDeck2').value=st.opp2;if(st.opp3&&has($('oppDeck3'),st.opp3))$('oppDeck3').value=st.opp3;
 
 function deckCard(key){
   const d=info(key);
@@ -300,14 +323,18 @@ function paint(){
   $('myBox').innerHTML=deckCard(my);$('oppBox').innerHTML=deckCard(op);
   $('lvls').innerHTML=LEVELS.map(([k,n,d,s])=>`<button type="button" class="lvl${k===lvl?' on':''}" data-l="${k}" aria-pressed="${k===lvl}"><span class="bars">${Array.from({length:6},(_,i)=>`<i class="${i<s?'f':''}"></i>`).join('')}</span><b>${n}</b><small>${d}</small></button>`).join('');
   $('first').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===first));
+  const multi=!!(info(my)&&info(my).fmt==='commander')&&op!=='solo';$('seatsF').style.display=multi?'':'none';$('seats').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===seats));const nP=multi?+seats:2;
+  $('moreOpp').style.display=nP>2?'':'none';$('op3S').style.visibility=nP>3?'':'hidden';$('op2Box').innerHTML=deckCard($('oppDeck2').value);$('op3Box').innerHTML=deckCard($('oppDeck3').value);
+  const oks=[op,$('oppDeck2').value,$('oppDeck3').value].slice(0,nP-1),onames=oks.map(k=>info(k)?.name||'Not chosen'),allAuto=oks.every(k=>k==='auto');
   const solo=op==='solo';$('lvls').style.cssText=$('first').style.cssText=solo?'opacity:.35;pointer-events:none':'';
-  const me=info(my),o=info(op),ln=solo?'None':LEVELS.find(l=>l[0]===lvl)[1],fn=solo?'You, every turn':{r:'Coin flip',0:'You',1:'Opponent'}[first];
-  $('sum').innerHTML=[['You',me?me.name:'Not chosen'],[me&&me.fmt&&me.fmt!=='commander'?'Format':'Commander',me?(me.fmt&&me.fmt!=='commander'?TTF.name(me.fmt):me.cmdr):'Not chosen'],['Opponent',o?o.name:'Not chosen'],['AI Difficulty',ln],['First Turn',fn]].map(([a,b])=>`<div class="sumrow"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+  const me=info(my),o=info(op),ln=solo?'None':LEVELS.find(l=>l[0]===lvl)[1],fn=solo?'You, every turn':{r:'Coin flip',0:'You',1:nP>2?'An opponent':'Opponent'}[first];
+  $('sum').innerHTML=[['You',me?me.name:'Not chosen'],[me&&me.fmt&&me.fmt!=='commander'?'Format':'Commander',me?(me.fmt&&me.fmt!=='commander'?TTF.name(me.fmt):me.cmdr):'Not chosen'],...(nP>2?onames.map((n,i)=>['Opponent '+(i+1),n]):[['Opponent',o?o.name:'Not chosen']]),...(nP>2?[['Players',String(nP)]]:[]),['AI Difficulty',ln],['First Turn',fn]].map(([a,b])=>`<div class="sumrow"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
   $('err').textContent='';
 }
-$('myDeck').onchange=()=>{refillOpp();paint()};$('oppDeck').onchange=paint;
+$('myDeck').onchange=()=>{refillOpp();paint()};$('oppDeck').onchange=paint;$('oppDeck2').onchange=paint;$('oppDeck3').onchange=paint;
 $('lvls').onclick=e=>{const b=e.target.closest('[data-l]');if(b){lvl=b.dataset.l;paint()}};
 $('first').onclick=e=>{const b=e.target.closest('[data-v]');if(b){first=b.dataset.v;paint()}};
+$('seats').onclick=e=>{const b=e.target.closest('[data-v]');if(b){seats=b.dataset.v;paint()}};
 
 $('go').onclick=()=>{
   const my=$('myDeck').value,op=$('oppDeck').value,m=info(my);
@@ -315,8 +342,10 @@ $('go').onclick=()=>{
   if(!m.ok){$('err').textContent=m.fmt==='commander'?'Your deck has no commander set. Open it in Your Decks and set one.':'Your deck has no format yet. Open it in Your Decks and pick one with the Format chip.';return}
   if(!op){$('err').textContent='Choose an opponent deck.';return}
   try{
-    localStorage.setItem('tt.setup',JSON.stringify({my,opp:op,ai:lvl,first}));
-    sessionStorage.setItem('tt.match',JSON.stringify({mode:'ai',my,opp:op,ai:lvl,first,at:Date.now()}));
+    const np=m.fmt==='commander'&&op!=='solo'?+seats:2;
+    const opp2=$('oppDeck2').value||'auto',opp3=$('oppDeck3').value||'auto';
+    localStorage.setItem('tt.setup',JSON.stringify({my,opp:op,opp2,opp3,ai:lvl,first,seats}));
+    sessionStorage.setItem('tt.match',JSON.stringify({mode:'ai',my,opp:op,opp2,opp3,ai:lvl,first,seats:np,at:Date.now()}));
   }catch(e){$('err').textContent='This browser blocked saving the match setup.';return}
   location.href='/game?auto=1';
 };
@@ -361,7 +390,7 @@ function mountSelect(sel){
 document.addEventListener('click',()=>document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')})});
 
-mountSelect($('myDeck'));mountSelect($('oppDeck'));
+mountSelect($('myDeck'));mountSelect($('oppDeck'));mountSelect($('oppDeck2'));mountSelect($('oppDeck3'));
 paint();
 </script>
 <script>TTDecks.ready.then(function(){var o=document.querySelector('script[type="text/x-tt-main"]'),s=document.createElement("script");s.textContent=o.textContent;o.replaceWith(s)})</script>
