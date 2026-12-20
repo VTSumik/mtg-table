@@ -6,6 +6,7 @@ const SIZE = 'standard-4';
 const TEST_SIZES = ['standard-1', 'standard-2', 'standard-3', 'standard-4'];
 const POOLS = 12;
 const CAP = 160;
+const AI_WEIGHT = 8;
 const WARM_AT = 0.7;
 const HOLD_MS = 30000;
 const SAVE_MS = 15000;
@@ -34,6 +35,7 @@ export class GameServer extends DurableObject {
     this.lapT = Date.now();
     this.size = null;
     this.holds = [];
+    this.aiLoad = 0;
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS saves (code TEXT NOT NULL, part INTEGER NOT NULL, updated INTEGER NOT NULL, gz TEXT NOT NULL, PRIMARY KEY (code, part))');
     if (ctx.container && ctx.container.running) void ctx.blockConcurrencyWhile(() => ctx.container.setInactivityTimeout(IDLE_MS));
   }
@@ -42,17 +44,18 @@ export class GameServer extends DurableObject {
     this.msgs++; this.bytes += n; this.lapM++; this.lapB += n;
     if (now - this.lapT >= 30000) { console.log('game relay: ' + this.lapM + ' messages, ' + Math.round(this.lapB / 1024) + ' KB in ' + Math.round((now - this.lapT) / 1000) + 's, ' + this.open + ' open'); this.lapM = 0; this.lapB = 0; this.lapT = now; }
   }
-  held() { const now = Date.now(); this.holds = this.holds.filter(h => now - h.t < HOLD_MS && h.left > 0); return this.holds.reduce((a, h) => a + h.left, 0); }
-  seat() { const h = this.holds[0]; if (h && --h.left <= 0) this.holds.shift(); }
+  held() { const now = Date.now(); this.holds = this.holds.filter(h => now - h.t < HOLD_MS && (h.left > 0 || h.w > 0)); return this.holds.reduce((a, h) => a + h.left + h.w, 0); }
+  seat(ai) { const h = this.holds[0]; if (!h) return; h.left--; if (ai) h.w = 0; if (h.left <= 0 && !h.w) this.holds.shift(); }
+  load() { return this.open + this.aiLoad + this.held(); }
   async fetch(request) {
     const hs = request.headers.get('x-noctem-size');
     if (hs !== null) this.size = hs;
     const path = new URL(request.url).pathname;
     if (path === '/__place') {
-      const q = new URL(request.url).searchParams, cap = +q.get('cap') || CAP, seats = Math.min(6, Math.max(2, +q.get('seats') || 2));
-      const load = this.open + this.held(), ok = q.get('force') === '1' || load < cap;
-      if (ok) this.holds.push({ t: Date.now(), left: seats });
-      return json({ ok, load, open: this.open, running: !!this.ctx.container.running });
+      const q = new URL(request.url).searchParams, cap = +q.get('cap') || CAP, seats = Math.min(6, Math.max(2, +q.get('seats') || 2)), ai = Math.min(seats - 1, Math.max(0, +q.get('ai') || 0));
+      const load = this.load(), want = seats - ai + ai * AI_WEIGHT, ok = q.get('force') === '1' || load + want <= cap || load === 0;
+      if (ok) this.holds.push({ t: Date.now(), left: seats - ai, w: ai * AI_WEIGHT });
+      return json({ ok, load, want, open: this.open, ai: this.aiLoad, running: !!this.ctx.container.running });
     }
     if (path === '/__warm') {
       if (!this.ctx.container.running && !this.starting) {
@@ -62,7 +65,7 @@ export class GameServer extends DurableObject {
       }
       return json({ ok: true });
     }
-    if (path === '/__stats') { const c = this.ctx.container; return json({ open: this.open, holds: this.held(), seen: this.seen, up: Math.round((Date.now() - this.born) / 1000), messages: this.msgs, kb: Math.round(this.bytes / 1024), running: !!c.running, size: await this.ctx.storage.get('size') || null }); }
+    if (path === '/__stats') { const c = this.ctx.container; return json({ open: this.open, ai: this.aiLoad, load: this.load(), holds: this.held(), seen: this.seen, up: Math.round((Date.now() - this.born) / 1000), messages: this.msgs, kb: Math.round(this.bytes / 1024), running: !!c.running, size: await this.ctx.storage.get('size') || null }); }
     if (path === '/__stop') { if (this.size === null) return json({ error: 'not a test server' }, 403); if (this.ctx.container.running) await this.stop('test ended'); return json({ ok: true }); }
     this.starting ??= this.ready().finally(() => { this.starting = undefined; });
     await this.starting;
@@ -77,13 +80,14 @@ export class GameServer extends DurableObject {
     const pair = new WebSocketPair(), client = pair[0], server = pair[1];
     upstream.accept();
     server.accept();
-    const id = ++this.seen;
+    const id = ++this.seen, ai = Math.min(5, Math.max(0, +new URL(request.url).searchParams.get('ai') || 0));
     let live = true;
     this.open++;
-    this.seat();
+    this.aiLoad += ai * AI_WEIGHT;
+    this.seat(ai);
     this.ctx.waitUntil(this.ctx.storage.getAlarm().then(a => a || this.ctx.storage.setAlarm(Date.now() + SAVE_MS)).catch(() => { }));
-    console.log('game socket ' + id + ' opened, ' + this.open + ' open, front door up ' + Math.round((Date.now() - this.born) / 1000) + 's');
-    const gone = who => { if (!live) return; live = false; this.open--; console.log('game socket ' + id + ' closed by the ' + who + ', ' + this.open + ' open'); };
+    console.log('game socket ' + id + ' opened, ' + this.open + ' open' + (ai ? ', with ' + ai + ' AI' : '') + ', front door up ' + Math.round((Date.now() - this.born) / 1000) + 's');
+    const gone = who => { if (!live) return; live = false; this.open--; this.aiLoad -= ai * AI_WEIGHT; console.log('game socket ' + id + ' closed by the ' + who + ', ' + this.open + ' open'); };
     const shut = (ws, e) => { try { ws.close(e && (e.code === 1000 || (e.code >= 3000 && e.code < 5000)) ? e.code : 1000, e && e.reason ? String(e.reason).slice(0, 100) : ''); } catch (x) { try { ws.close(); } catch (y) { } } };
     server.addEventListener('message', e => { try { this.count(e.data); upstream.send(e.data); } catch (x) { shut(server); } });
     upstream.addEventListener('message', e => { try { this.count(e.data); server.send(e.data); } catch (x) { shut(upstream); } });
@@ -260,9 +264,9 @@ export class GameServer extends DurableObject {
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
 
-async function place(env, ctx, base, size, cap, seats) {
+async function place(env, ctx, base, size, cap, seats, ai) {
   const names = poolNames(base), seen = [];
-  const ask = (n, extra) => { const h = size === undefined ? {} : { 'x-noctem-size': size }; return env.GAME_SERVER.get(env.GAME_SERVER.idFromName(n)).fetch(new Request('http://container/__place?cap=' + cap + '&seats=' + (seats || 2) + (extra || ''), { headers: h })).then(r => r.json()).catch(() => null); };
+  const ask = (n, extra) => { const h = size === undefined ? {} : { 'x-noctem-size': size }; return env.GAME_SERVER.get(env.GAME_SERVER.idFromName(n)).fetch(new Request('http://container/__place?cap=' + cap + '&seats=' + (seats || 2) + '&ai=' + (ai || 0) + (extra || ''), { headers: h })).then(r => r.json()).catch(() => null); };
   let pick = -1;
   for (let i = 0; i < names.length; i++) {
     const r = await ask(names[i]);
@@ -275,7 +279,7 @@ async function place(env, ctx, base, size, cap, seats) {
     pick = best;
     await ask(names[pick], '&force=1');
     console.log('every game server is at its limit, overflow to ' + names[pick]);
-  } else if (pick + 1 < names.length && seen[pick].load + (seats || 2) >= cap * WARM_AT) {
+  } else if (pick + 1 < names.length && seen[pick].load + (seen[pick].want || seats || 2) >= cap * WARM_AT) {
     const h = size === undefined ? {} : { 'x-noctem-size': size };
     ctx.waitUntil(env.GAME_SERVER.get(env.GAME_SERVER.idFromName(names[pick + 1])).fetch(new Request('http://container/__warm', { headers: h })).then(r => r.body && r.body.cancel()).catch(() => { }));
   }
@@ -297,7 +301,7 @@ export default {
       if (fleet !== null) {
         if (!/^load[a-z0-9]{0,12}$/.test(fleet)) return json({ error: 'Test fleets only' }, 403);
         const names = poolNames(fleet), stub = n => env.GAME_SERVER.get(env.GAME_SERVER.idFromName(n));
-        if (url.pathname === '/place') { const cap = Math.min(400, Math.max(2, +url.searchParams.get('cap') || CAP)); return json(await place(env, ctx, fleet, size, cap, +url.searchParams.get('seats') || 2)); }
+        if (url.pathname === '/place') { const cap = Math.min(400, Math.max(2, +url.searchParams.get('cap') || CAP)); return json(await place(env, ctx, fleet, size, cap, +url.searchParams.get('seats') || 2, +url.searchParams.get('ai') || 0)); }
         if (url.pathname === '/fleet') return json({ pools: await Promise.all(names.map(n => stub(n).fetch(clean('http://container/__stats', undefined, size)).then(r => r.json()).then(j => ({ pool: n, ...j })).catch(() => ({ pool: n, error: true })))) });
         if (url.pathname === '/stop') { await Promise.all(names.map(n => stub(n).fetch(clean('http://container/__stop', undefined, size)).then(r => r.body && r.body.cancel()).catch(() => { }))); return json({ ok: true }); }
         if (url.pathname === '/ws') { if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'WebSocket only' }, 426); const i = poolIndex(url.searchParams.get('g')); if (i < 0) return json({ error: 'Unknown game' }, 404); return stub(names[i]).fetch(clean('http://container/ws', req, size)); }
@@ -324,7 +328,7 @@ export default {
     if (url.pathname === '/place') {
       const t = await verifyTicket(env, url.searchParams.get('ticket'));
       if (!t) return json({ error: 'Sign in again to play online' }, 401);
-      return json({ code: (await place(env, ctx, '', undefined, CAP, +url.searchParams.get('seats') || 2)).code });
+      return json({ code: (await place(env, ctx, '', undefined, CAP, +url.searchParams.get('seats') || 2, +url.searchParams.get('ai') || 0)).code });
     }
 
     if (url.pathname === '/health') {
