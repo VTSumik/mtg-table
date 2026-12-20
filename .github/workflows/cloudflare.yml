@@ -59,6 +59,7 @@ jobs:
         with:
           path: db
           key: card-db-v1-${{ steps.day.outputs.d }}
+          restore-keys: card-db-v1-
 
       - uses: actions/setup-python@v5
         if: steps.cdb.outputs.cache-hit != 'true'
@@ -70,16 +71,20 @@ jobs:
         run: |
           set -uo pipefail
           pip install --quiet ijson
-          if python3 -u site/tools/fetch_bulk.py cdb-src && python3 -u site/tools/build_card_db.py cdb-src db; then
+          ok() { python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d, dict) else 1)" "$1" 2>/dev/null; }
+          if python3 -u site/tools/fetch_bulk.py cdb-src && python3 -u site/tools/build_card_db.py cdb-src dbnew && ok dbnew/cards.json; then
+            rm -rf db && mv dbnew db
             echo "fresh=1" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Couldn't build a fresh card copy (Scryfall's bulk data may be down). Keeping the live one."
-            rm -rf db && mkdir -p db
-            for f in cards prints sets rulings meta; do
-              curl -fsSL "https://$PROJECT.pages.dev/db/$f.json" -o "db/$f.json" || echo "::warning::No live copy of $f.json yet"
-            done
+            echo "::warning::Couldn't build a fresh card copy. Keeping the last good one."
+            if ! ok db/cards.json; then
+              rm -rf db && mkdir -p db
+              for f in cards prints sets rulings meta; do
+                curl -fsSL "https://$PROJECT.pages.dev/db/$f.json" -o "db/$f.json" && ok "db/$f.json" || { rm -f "db/$f.json"; echo "::warning::No good live copy of $f.json"; }
+              done
+            fi
           fi
-          rm -rf cdb-src
+          rm -rf cdb-src dbnew
           ls -la db
 
       - name: Keep today's card copy for later deploys
