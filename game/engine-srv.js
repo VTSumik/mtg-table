@@ -75,11 +75,11 @@ async function srvRoom(st){
  SRV.room=true;const sp=step('Game server'),fail=(msg,tell)=>{sp.bad(msg);SRV.onStart=null;SRV.onCode=null;srvClose();SRV.room=false;if(tell&&window.MP_CONN)window.MP_CONN.send({type:'mpServer',fail:true});else{SRV.dead=m.srv&&m.srv.code;const b=$('startB');if(b)b.textContent='Could not reach the game'}};
  if(seat===0&&m.srv&&!kept)return fail('This browser can’t rejoin the game. Start a new match');
  let ticket;try{ticket=await srvTicket()}catch(e){return fail(e.message||String(e),seat===0&&!m.srv)}
- const mine=m.decks[st.you]||{},deck={main_deck:mine.main||[],sideboard:[],commander:mine.commander||[]},fmt=m.format||'FreeformCommander';
+ const mine=m.decks[st.you]||{},deck={main_deck:mine.main||[],sideboard:[],commander:mine.commander||[]},fmt=m.format||'FreeformCommander',life=[20,30,40].includes(+m.life)?+m.life:null;
  SRV.over=false;SRV.q.length=0;SRV.rev=null;SRV.tries=0;SRV.roomSeat=seat;SRV.code=SRV.token=SRV.key=null;SRV.want=null;
  if(kept){SRV.code=kept.code;SRV.token=kept.token;SRV.key=kept.key;SRV.hello=['Reconnect',{game_code:kept.code,player_token:kept.token,full_key:kept.key}]}
  else if(seat===0){SRV.want=await srvPlace(ticket);const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(fmt)+')||{}).default_config||null'});
-  SRV.hello=['CreateGameWithSettings',{deck,display_name:srvName(),public:false,password:null,timer_seconds:null,player_count:nS,ai_seats:[],format_config:fc&&fc.value||null,room_name:null,host_peer_id:null,draft_metadata:null,start_when_full:true,ranked:false,requested_code:SRV.want}];
+  SRV.hello=['CreateGameWithSettings',{deck,display_name:srvName(),public:false,password:null,timer_seconds:null,player_count:nS,ai_seats:[],format_config:fc&&fc.value?(life?{...fc.value,starting_life:life}:fc.value):null,room_name:null,host_peer_id:null,draft_metadata:null,start_when_full:true,ranked:false,requested_code:SRV.want}];
   SRV.onCode=code=>{sp.ok('game '+code+(nS>2?' · waiting for the other players to connect':' · waiting for your opponent to connect'));window.MP_CONN.send({type:'mpServer',code})}}
  else{SRV.code=m.srv.code;SRV.hello=['JoinGameWithPassword',{game_code:m.srv.code,deck,display_name:srvName(),password:null,reservation_token:null}];}
  const v=await new Promise(res=>{const f=x=>{clearTimeout(tm);res(x)};SRV.onStart=f;const tm=setTimeout(()=>{if(SRV.onStart===f)res({error:'no answer from the game server'})},90000);try{srvOpen(ticket)}catch(e){res({error:String(e.message||e)})}});

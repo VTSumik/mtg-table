@@ -72,7 +72,7 @@ async function startSharedMatch(st){
    opponent:{main_deck:d1.main,commander:d1.commander,sideboard:[]},
    ai_decks:dx.map(d=>({main_deck:d.main,commander:d.commander,sideboard:[]})),ai_difficulties:Array(Math.max(1,nS-1)).fill('Medium')
   },
-  seed:m0.seed,first:m0.first,mySeat,players:nS,format:m0.solo!=null?'FreeformCommander':engFmt(m0.format||'FreeformCommander'),noctem:/^Noctem/.test(m0.format||'')
+  seed:m0.seed,first:m0.first,mySeat,players:nS,life:m0.solo!=null?undefined:+m0.life||undefined,format:m0.solo!=null?'FreeformCommander':engFmt(m0.format||'FreeformCommander'),noctem:/^Noctem/.test(m0.format||'')
  });
  if(r.error){step('Could not start match: '+r.error,'bad');MP_BOOTED=false;return}
  resetTable();
@@ -187,7 +187,7 @@ function applyHostPref(st){
  let p=null;try{p=JSON.parse(localStorage.getItem('tt.host')||'null')}catch{}
  if(!p||p.code!==window.MP_ROOM||!(Date.now()-p.at<6e5))return;try{localStorage.removeItem('tt.host')}catch{}
  const ok=['FreeformCommander','NoctemCommander','NoctemAnything'];if(!ok.includes(p.format))return;
- if((st.match.format||'FreeformCommander')!==p.format)window.MP_CONN.send({type:'mpFormat',format:p.format});if(p.seats>=2&&p.seats<=4&&p.seats!==(st.match.seats||2))window.MP_CONN.send({type:'mpSeats',n:p.seats});
+ if((st.match.format||'FreeformCommander')!==p.format)window.MP_CONN.send({type:'mpFormat',format:p.format});if(p.seats>=2&&p.seats<=4&&p.seats!==(st.match.seats||2))window.MP_CONN.send({type:'mpSeats',n:p.seats});if([20,30].includes(p.life))window.MP_CONN.send({type:'mpLife',n:p.life});
  const L=p.limits;if(L&&p.format!=='NoctemAnything'&&L.lo>=1&&L.hi>=L.lo&&L.hi<=brkTop(p.format))window.MP_CONN.send({type:'mpLimits',lo:L.lo,hi:L.hi})}
 let LOBBY_MSG=null;
 function lobbyMsg(t){if(LOBBY_MSG)LOBBY_MSG.remove();LOBBY_MSG=null;if(!t)return;const d=document.createElement('div');d.className='bad';d.textContent=t;stepsEl.append(d);LOBBY_MSG=d}
