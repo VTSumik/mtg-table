@@ -25,7 +25,7 @@ function deckFrom(key){
 async function canonAll(lists){const m=await eng('canon',{lists});if(m.error)throw new Error(m.error);return m.res}
 
 const roomFormat=()=>(window.MP_STATE&&window.MP_STATE.match&&window.MP_STATE.match.format)||'FreeformCommander';
-const isCmdrFormat=f=>/Commander|Brawl|Oathbreaker|TinyLeaders|NoctemAnything/.test(f);
+const isCmdrFormat=f=>/Commander|Oathbreaker|TinyLeaders|NoctemAnything/.test(f);
 const engFmt=f=>/^Noctem/.test(f)?'FreeformCommander':f;
 const fmtLabel=f=>f==='FreeformCommander'?'Commander':f==='NoctemCommander'?'Noctem Commander':f==='NoctemAnything'?'Noctem Anything Goes':f;
 const BRKN={1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited',6:'cEDH'},NBRKN={1:'Battlecruiser',2:'Clash',3:'High-Power',4:'Unlimited',5:'cEDH'};

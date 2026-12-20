@@ -2,7 +2,7 @@
 let MP_BOOTED=false,MP_SENT_DECK=false,MP_SENT_AT=0,MP_SENT_FMT=null,MP_RESULT_SENT=false,MP_CHAIN=Promise.resolve();
 const mpId=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const roomFormat=()=>(window.MP_STATE&&window.MP_STATE.match&&window.MP_STATE.match.format)||'FreeformCommander';
-const isCmdrFormat=f=>/Commander|Brawl|Oathbreaker|TinyLeaders|NoctemAnything/.test(f);
+const isCmdrFormat=f=>/Commander|Oathbreaker|TinyLeaders|NoctemAnything/.test(f);
 const engFmt=f=>/^Noctem/.test(f)?'FreeformCommander':f;
 const fmtLabel=f=>f==='FreeformCommander'?'Commander':f==='NoctemCommander'?'Noctem Commander':f==='NoctemAnything'?'Noctem Anything Goes':f;
 const BRKN={1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited',6:'cEDH'},NBRKN={1:'Battlecruiser',2:'Clash',3:'High-Power',4:'Unlimited',5:'cEDH'};
