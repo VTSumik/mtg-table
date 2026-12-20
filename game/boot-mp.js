@@ -55,31 +55,32 @@ async function sendMyMpDeck(type){
   MP_SENT_FMT=fmt;
   {const sk=$('myDeck').value,sd=sk&&sk[0]==='s'?saved[+sk.slice(1)]:null;window.MPLOG=null;try{localStorage.removeItem('tt.mplog')}catch{}if(sd&&sd.id&&type!=='mpSolo'&&window.TTGames){const V=sd.vers||[],L=V[V.length-1],rk=rankedOf();window.MPLOG={room:window.MP_ROOM,id:sd.id,v:L&&L.h===TTGames.hash(sd)?L.t:0,m:rk?'ranked':'online',lvl:rk?(rk.ladder||''):'',at:Date.now()};try{localStorage.setItem('tt.mplog',JSON.stringify(window.MPLOG))}catch{}}}
   window.MP_CONN.send({type,name:me.name,main:a.out,commander:ac.out,...(type==='mpReady'&&typeof SRV!=='undefined'&&SRV.on?{srv:true}:{})});
-  $('startB').textContent=type==='mpSolo'?'Starting solo test…':'Ready · waiting for an opponent…';
+  $('startB').textContent=type==='mpSolo'?'Starting solo test…':((window.MP_STATE&&+window.MP_STATE.match?.seats||2)>2?'Ready · waiting for the other players…':'Ready · waiting for an opponent…');
  }catch(e){lobbyMsg('Could not send your deck: '+(e.message||e));MP_SENT_DECK=false;lobbyButtons()}}
 
 async function startSharedMatch(st){
  if(MP_BOOTED||!ENG.ready||!st.match||!st.match.started)return;
  if(st.match.server&&typeof srvRoom==='function'){if(!st.match.final&&!(SRV.dead&&st.match.srv&&SRV.dead===st.match.srv.code))await srvRoom(st);return}
  MP_BOOTED=true;
- const m0=st.match,d0=m0.decks[0],d1=m0.decks[1];
- const mySeat=st.you===1?1:0;
- ME=mySeat;OP=1-mySeat;
+ const m0=st.match,d0=m0.decks[0],d1=m0.decks[1],nS=m0.solo!=null?2:Math.min(4,Math.max(2,+m0.seats||2)),dx=[...Array(Math.max(0,nS-2)).keys()].map(i=>m0.decks[i+2]||{main:[],commander:[]});
+ const mySeat=Number.isInteger(st.you)&&st.you>=0&&st.you<nS?st.you:0;
+ ME=mySeat;OP=mySeat===0?1:0;
  window.MP_SOLO=m0.solo!=null&&m0.solo===mySeat;
  const r=await eng('start',{
   decks:{
    player:{main_deck:d0.main,commander:d0.commander,sideboard:[]},
    opponent:{main_deck:d1.main,commander:d1.commander,sideboard:[]},
-   ai_decks:[],ai_difficulties:['Medium']
+   ai_decks:dx.map(d=>({main_deck:d.main,commander:d.commander,sideboard:[]})),ai_difficulties:Array(Math.max(1,nS-1)).fill('Medium')
   },
-  seed:m0.seed,first:m0.first,mySeat,format:m0.solo!=null?'FreeformCommander':engFmt(m0.format||'FreeformCommander'),noctem:/^Noctem/.test(m0.format||'')
+  seed:m0.seed,first:m0.first,mySeat,players:nS,format:m0.solo!=null?'FreeformCommander':engFmt(m0.format||'FreeformCommander'),noctem:/^Noctem/.test(m0.format||'')
  });
  if(r.error){step('Could not start match: '+r.error,'bad');MP_BOOTED=false;return}
  resetTable();
- const myD=mySeat===0?d0:d1,opD=mySeat===0?d1:d0;
- DC[ME]=deckCombos(myD.main,myD.commander);DC[OP]=deckCombos(opD.main,opD.commander);
- const oppSeat=st.seats?.find(p=>p.seat!==mySeat);
+ const allD=[d0,d1,...dx],myD=allD[mySeat],opD=allD[OP];
+ allD.forEach((d,i)=>{DC[i]=deckCombos(d.main,d.commander)});
+ const oppSeat=st.seats?.find(p=>p.seat===OP);
  P.o1.av=oppSeat?.avatar||''; P.o1.name=window.MP_SOLO?'Goldfish':(oppSeat?.name||(opD.commander[0]?opD.commander[0].split(',')[0]:'Opponent'));
+ if(nS>2){[...Array(nS).keys()].filter(i=>i!==ME).forEach((sn,j)=>{const k='o'+(j+1),so=st.seats?.find(p=>p.seat===sn),dd=allD[sn];seatP(k);P[k].name=so?.name||(dd&&dd.commander[0]?dd.commander[0].split(',')[0]:'Opponent');P[k].av=so?.avatar||''})}
  P.me.name=st.seats?.find(p=>p.seat===mySeat)?.name||'You';
  $('intro').classList.remove('show');$('seats').innerHTML='';
  document.body.classList.toggle('solo',window.MP_SOLO);
@@ -112,11 +113,12 @@ function setBadge(t){const b=$('mpBadge');if(b)b.textContent=t}
 function lobbyButtons(){
  const st=window.MP_STATE,started=!!(st&&st.match&&st.match.started),mine=st&&st.match&&st.match.decks&&st.match.decks[st.you]?{ready:true}:null;
  const go=$('startB'),solo=$('soloB'),ready=ENG.ready&&window.MP_CONN&&st&&!started&&!MP_SENT_DECK&&!(mine&&mine.ready);
- go.disabled=!ready;solo.disabled=!ready||!!rankedOf();$('myDeck').disabled=!ready;solo.style.display=rankedOf()?'none':'';
+ go.disabled=!ready;solo.disabled=!ready||!!rankedOf();$('myDeck').disabled=!ready;solo.style.display=rankedOf()?'none':'';go.onclick=()=>sendMyMpDeck('mpReady');const m=st&&st.match;
  if(st&&st.match&&st.match.final&&!started){go.disabled=true;go.textContent=st.match.final.void||'Match cancelled';return}
  if(!ENG.ready)go.textContent='Loading engine…';else if(!st)go.textContent='Joining room…';
- else if(started)go.textContent='Match in progress…';else if(!MP_SENT_DECK&&!(mine&&mine.ready))go.textContent='Ready up';
- else if(mine&&mine.ready)go.textContent='Ready · waiting for an opponent…'}
+ else if(started)go.textContent='Match in progress…';else if(m.allReady&&st.you===0&&!st.ranked){go.disabled=false;go.textContent='Start game';go.onclick=()=>{go.disabled=true;go.textContent='Starting…';window.MP_CONN.send({type:'mpStart'})}}
+ else if(!MP_SENT_DECK&&!(mine&&mine.ready))go.textContent='Ready up';
+ else if(mine&&mine.ready)go.textContent=(m.allReady?'Ready · waiting for the host to start':(+m.seats||2)>2?'Ready · waiting for the other players…':'Ready · waiting for an opponent…')}
 const TIERS=[{n:'Bronze',min:0,c:'#fdba74'},{n:'Silver',min:900,c:'#e2e8f0'},{n:'Gold',min:1000,c:'#fde047'},{n:'Platinum',min:1100,c:'#6ee7b7'},{n:'Diamond',min:1200,c:'#e0f2fe'},{n:'Eclipse',min:1300,c:'#c084fc'}];
 function tierOf(elo){elo=Math.round(+elo||0);let i=0;TIERS.forEach((t,k)=>{if(elo>=t.min)i=k});const t=TIERS[i],next=TIERS[i+1]||null,lo=i===0&&next?next.min-100:t.min;
  const div=next?['III','II','I'][Math.max(0,Math.min(2,Math.floor((elo-lo)/((next.min-lo)/3))))]:'';return{n:t.n,c:t.c,label:t.n+(div?' '+div:'')}}
@@ -144,7 +146,7 @@ function paintLobby(st){
  if(MP_SENT_DECK&&MP_SENT_FMT&&MP_SENT_FMT!==cur&&!(st.match&&st.match.started)){MP_SENT_DECK=false;MP_SENT_FMT=null;lobbyMsg('The format changed to '+fmtLabel(cur)+'. Pick a deck and ready up again')}
  else if(MP_SENT_DECK&&st.match&&!st.match.started&&!(st.match.decks&&st.match.decks[st.you])&&(Date.now()-MP_SENT_AT>4000||(st.match.checks&&st.match.checks[st.you]&&!st.match.checks[st.you].ok&&!st.match.checks[st.you].pending))){MP_SENT_DECK=false;MP_SENT_FMT=null;const ck=st.match.checks&&st.match.checks[st.you];lobbyMsg(ck&&!ck.ok?'Your deck was turned down. The reason is next to your name. Pick another deck and ready up':'The room settings changed. Pick a deck and ready up again')}
  applyHostPref(st);paintLimits(st);paintDeckPick(st);
- const need=st.ranked?st.ranked.seats:2,slots=Math.max(need,st.seats.length);
+ const need=st.ranked?st.ranked.seats:(st.match&&+st.match.seats||2),slots=Math.max(need,st.seats.length);
  const nReady=st.seats.filter(p=>st.match&&st.match.decks&&st.match.decks[p.seat]).length;
  let html=`<div class="lhead"><span>Players</span><span>${nReady} of ${need} ready</span></div>`;
  for(let i=0;i<slots;i++){const p=st.seats[i];
@@ -156,13 +158,13 @@ function paintLobby(st){
   const left=Math.max(0,Math.round((st.ranked.readyBy-Date.now())/1000));
   setBadge(`Match found · ready up within ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`);
   const hint=$('lobbyHint');if(hint)hint.textContent='Ranked match: pick a deck that is legal in this format and ready up. If someone doesn’t ready up in time, the match is cancelled with no rating change.';
- }else setBadge(n<2?'Waiting for players · share the code':nReady>=need?'Everyone is ready':'Players here: '+n);
+ }else setBadge(n<need?'Waiting for players · '+n+' of '+need+' here · share the code':nReady>=need?'Everyone is ready':'Players here: '+n);
  paintInvites(st);lobbyButtons()}
 const FR_ACT={home:'Online',decks:'Building decks',explore:'Exploring',ranked:'Looking for a ranked game',rankings:'Checking the rankings',friends:'On the friends page',room:'In a room',play:'Setting up a game',playtest:'Playtesting','game-ai':'Playing against the AI','game-online':'In a game','game-ranked':'In a ranked game'};
 const FR_SENT=new Set();
 function paintInvites(st){
  const box=$('lobbyFr'),lc=$('lcode');if(!box)return;
- const open=st&&!st.ranked&&!(st.match&&st.match.started)&&Array.isArray(st.seats)&&st.seats.length<2;
+ const open=st&&!st.ranked&&!(st.match&&st.match.started)&&Array.isArray(st.seats)&&st.seats.length<(st.match&&+st.match.seats||2);
  if(lc)lc.style.display=st&&st.ranked?'none':'';
  const d=window.TTFriends&&TTFriends.data,on=d&&Array.isArray(d.friends)?d.friends.filter(f=>f.online&&!(st.seats||[]).some(p=>p.handle&&p.handle===f.handle)):[];
  if(!open||!d||!d.friends||!d.friends.length){if(box.style.display!=='none'){box.style.display='none';box._h=''}return}
@@ -185,7 +187,7 @@ function applyHostPref(st){
  let p=null;try{p=JSON.parse(localStorage.getItem('tt.host')||'null')}catch{}
  if(!p||p.code!==window.MP_ROOM||!(Date.now()-p.at<6e5))return;try{localStorage.removeItem('tt.host')}catch{}
  const ok=['FreeformCommander','NoctemCommander','NoctemAnything'];if(!ok.includes(p.format))return;
- if((st.match.format||'FreeformCommander')!==p.format)window.MP_CONN.send({type:'mpFormat',format:p.format});
+ if((st.match.format||'FreeformCommander')!==p.format)window.MP_CONN.send({type:'mpFormat',format:p.format});if(p.seats>=2&&p.seats<=4&&p.seats!==(st.match.seats||2))window.MP_CONN.send({type:'mpSeats',n:p.seats});
  const L=p.limits;if(L&&p.format!=='NoctemAnything'&&L.lo>=1&&L.hi>=L.lo&&L.hi<=brkTop(p.format))window.MP_CONN.send({type:'mpLimits',lo:L.lo,hi:L.hi})}
 let LOBBY_MSG=null;
 function lobbyMsg(t){if(LOBBY_MSG)LOBBY_MSG.remove();LOBBY_MSG=null;if(!t)return;const d=document.createElement('div');d.className='bad';d.textContent=t;stepsEl.append(d);LOBBY_MSG=d}

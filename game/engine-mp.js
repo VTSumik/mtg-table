@@ -5,9 +5,9 @@ function engTrail(t){const a=window.__engTrail||(window.__engTrail=[]);a.push(ne
 function engReply(m){const p=ENG.pend.get(m.id);if(!p)return;try{engTrail('< '+(m.error?'ERROR '+m.error:(m.r?.status||'ok')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' waiting '+m.view.state.state.waiting_for.type:'')+(m.p?' '+JSON.stringify(m.p.action).slice(0,100):'')))}catch(e){}if(window.__engLog)console.log('ENG<',m.id,m.error?'ERROR '+m.error:(m.r?.status||'')+(m.r?.rejection?' '+m.r.rejection.message:'')+(m.view?' +view '+m.view.state.state.waiting_for.type:'')+(m.p?' p='+JSON.stringify(m.p.action).slice(0,80):''));ENG.pend.delete(m.id);const rt=performance.now()-p.t0;ENG.st.calls++;ENG.st.rt=rt;ENG.st.work=m.workMs||0;PERF.mark('trip',rt);p.res(m)}
 function engBoot(onProgress){ENG.onProgress=onProgress;
  return new Promise(resolve=>{
-  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import(new URL('../engine-core.js?v=29',document.baseURI).href);const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
+  const local=async why=>{ENG.mode='page';ENG.why=why;try{const core=await import(new URL('../engine-core.js?v=30',document.baseURI).href);const info=await core.bootEngine(p=>onProgress(p));ENG.core=core;ENG.ready=true;ENG.info=info;resolve(info)}catch(e){ENG.failed=true;resolve({error:String(e.message||e)})}};
   if(/[?&]engine=page\b/.test(location.search))return local('requested by ?engine=page');
-  let w;try{w=new Worker('../engine-worker.js?v=29',{type:'module'})}catch(e){return local('no module workers')}
+  let w;try{w=new Worker('../engine-worker.js?v=30',{type:'module'})}catch(e){return local('no module workers')}
   ENG.w=w;ENG.mode='background';let settled=false;
   w.onmessage=e=>{const m=e.data;if(m.type==='reply')return engReply(m);if(m.type==='progress')return onProgress(m);
    if(m.type==='ready'){settled=true;ENG.ready=true;ENG.info=m;resolve(m)}else if(m.type==='fail'){settled=true;ENG.failed=true;resolve({error:m.msg})}};
@@ -81,7 +81,7 @@ async function applyMpBatch(evs){
   if(m.error){console.warn('Room moves:',m.error);return}
   takeView(m);i+=m.done;
   if(i<evs.length){const ev=evs[i];let ok=false;
-   if(ev.op==='i'&&ev.fp&&ev.fp._sim){const sub2=await remapSub(ev.actor,ev.sub,ev.fp);if(sub2){BUSY++;let m2;try{m2=await eng('i',{actor:ev.actor,sub:sub2})}finally{BUSY--}if(m2&&m2.r&&m2.r.status==='applied'){takeView(m2);ok=true}}}
+   if(ev.op==='i'&&ev.fp){const sub2=await remapSub(ev.actor,ev.sub,ev.fp);if(sub2){BUSY++;let m2;try{m2=await eng('i',{actor:ev.actor,sub:sub2})}finally{BUSY--}if(m2&&m2.r&&m2.r.status==='applied'){takeView(m2);ok=true}}}
    if(!ok)console.warn('Room move',ev.seq,'not applied:',m.r?.rejection?.message||m.r?.status);
    i++}}}
 async function applyMpAction(ev){
@@ -89,7 +89,7 @@ async function applyMpAction(ev){
  try{
   if(!ENG_PFX){const v=await opView();notePfx(v&&v.viewerInteraction)}
   let m=await eng(ev.op,ev.op==='i'?{actor:ev.actor,sub:localize(ev.sub)}:{actor:ev.actor,action:localize(ev.action)});
-  if(ev.op==='i'&&m&&m.r&&m.r.status!=='applied'&&ev.fp&&ev.fp._sim){const sub2=await remapSub(ev.actor,ev.sub,ev.fp);if(sub2)m=await eng('i',{actor:ev.actor,sub:sub2})}
+  if(ev.op==='i'&&m&&m.r&&m.r.status!=='applied'&&ev.fp){const sub2=await remapSub(ev.actor,ev.sub,ev.fp);if(sub2)m=await eng('i',{actor:ev.actor,sub:sub2})}
   if(m&&!m.error)takeView(m);
   if(m&&m.r&&m.r.status!=='applied'&&window.__mpLog!==false)console.warn('Room move',ev.seq,'not applied:',m.r.rejection?.message||m.r.status);
  }finally{BUSY--}}

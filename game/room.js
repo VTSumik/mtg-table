@@ -42,7 +42,7 @@ function seatHTML(p,st){
  return`<div class="lseat${me?' me':''}${ready?' ready':''}${p.away&&!ready?' away':''}${fresh?' in':''}"><span class="lav">${av}</span><div class="lwho"><b>${nm}${me?'<i>You</i>':''}${bchip}</b><small${ck&&!ck.ok&&!ready?' class="lbad"':''}><em class="ldot"></em>${status}</small></div></div>`}
 function paintInvites(st){
  const box=$('lobbyFr');if(!box)return;
- const open=st&&!(st.match&&st.match.started)&&Array.isArray(st.seats)&&st.seats.length<2;
+ const open=st&&!(st.match&&st.match.started)&&Array.isArray(st.seats)&&st.seats.length<(st.match&&+st.match.seats||2);
  const d=window.TTFriends&&TTFriends.data,on=d&&Array.isArray(d.friends)?d.friends.filter(f=>f.online&&!(st.seats||[]).some(p=>p.handle&&p.handle===f.handle)):[];
  if(!open||!d||!d.friends||!d.friends.length){if(box.style.display!=='none'){box.style.display='none';box._h=''}return}
  const rows=on.map(f=>{const av=f.avatar?`<img src="${esc(f.avatar)}" alt="">`:esc(String(f.name||f.handle).slice(0,2).toUpperCase()),sent=FR_SENT.has(f.handle);
@@ -55,7 +55,8 @@ function lobbyButtons(){
  go.disabled=!ready;$('myDeck').disabled=!ready;go.onclick=roomReady;
  if(m&&m.final&&started){go.disabled=false;go.textContent='Start a new match';go.onclick=()=>{window.MP_CONN.send({type:'mpReset'});go.disabled=true};return}
  if(!ENG.ready)go.textContent='Loading engine…';else if(!st)go.textContent='Joining room…';
- else if(started)go.textContent='Connecting to the game…';else if(MP_SENT_DECK||mine)go.textContent='Ready · waiting for an opponent…';else go.textContent='Ready up'}
+ else if(started)go.textContent='Connecting to the game…';else if(m.allReady&&st.you===0&&!st.ranked){go.disabled=false;go.textContent='Start game';go.onclick=()=>{go.disabled=true;go.textContent='Starting…';window.MP_CONN.send({type:'mpStart'})}}
+ else if(MP_SENT_DECK||mine)go.textContent=(m.allReady?'Ready · waiting for the host to start':(+m.seats||2)>2?'Ready · waiting for the other players…':'Ready · waiting for an opponent…');else go.textContent='Ready up'}
 function paintLobby(st){
  const box=$('lobbySeats');if(!box||!Array.isArray(st.seats))return;
  const fs=$('roomFmt'),cur=(st.match&&st.match.format)||'FreeformCommander';
@@ -63,12 +64,12 @@ function paintLobby(st){
  if(MP_SENT_DECK&&MP_SENT_FMT&&MP_SENT_FMT!==cur&&!(st.match&&st.match.started)){MP_SENT_DECK=false;MP_SENT_FMT=null;lobbyMsg('The format changed to '+fmtLabel(cur)+'. Pick a deck and ready up again')}
  else if(MP_SENT_DECK&&st.match&&!st.match.started&&!(st.match.decks&&st.match.decks[st.you])&&(Date.now()-MP_SENT_AT>4000||(st.match.checks&&st.match.checks[st.you]&&!st.match.checks[st.you].ok&&!st.match.checks[st.you].pending))){MP_SENT_DECK=false;MP_SENT_FMT=null;const ck=st.match.checks&&st.match.checks[st.you];lobbyMsg(ck&&!ck.ok?'Your deck was turned down. The reason is next to your name. Pick another deck and ready up':'The room settings changed. Pick a deck and ready up again')}
  applyHostPref(st);paintLimits(st);paintDeckPick(st);
- const nReady=st.seats.filter(p=>st.match&&st.match.decks&&st.match.decks[p.seat]).length;
- let html=`<div class="lhead"><span>Players</span><span>${nReady} of 2 ready</span></div>`;
- for(let i=0;i<Math.max(2,st.seats.length);i++){const p=st.seats[i];
+ const nReady=st.seats.filter(p=>st.match&&st.match.decks&&st.match.decks[p.seat]).length,need=st.match&&+st.match.seats||2;
+ let html=`<div class="lhead"><span>Players</span><span>${nReady} of ${need} ready</span></div>`;
+ for(let i=0;i<Math.max(need,st.seats.length);i++){const p=st.seats[i];
   html+=p?seatHTML(p,st):'<div class="lseat open"><span class="lav"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><div class="lwho"><b><span>Waiting for a player</span></b><small>Invite a friend or share the code</small></div></div>'}
  if(box._h!==html){box._h=html;box.innerHTML=html}
- setBadge(st.seats.length<2?'Waiting for players · share the code':nReady>=2?'Everyone is ready':'Players here: '+st.seats.length);
+ setBadge(st.seats.length<need?'Waiting for players · '+st.seats.length+' of '+need+' here · share the code':nReady>=need?'Everyone is ready':'Players here: '+st.seats.length);
  paintInvites(st);lobbyButtons()}
 async function roomReady(){
  if(!window.MP_CONN||!ENG.ready||MP_SENT_DECK)return;
@@ -87,7 +88,7 @@ function applyHostPref(st){
  let p=null;try{p=JSON.parse(localStorage.getItem('tt.host')||'null')}catch{}
  if(!p||p.code!==window.MP_ROOM||!(Date.now()-p.at<6e5))return;try{localStorage.removeItem('tt.host')}catch{}
  const ok=['FreeformCommander','NoctemCommander','NoctemAnything'];if(!ok.includes(p.format))return;
- if((st.match.format||'FreeformCommander')!==p.format)window.MP_CONN.send({type:'mpFormat',format:p.format});
+ if((st.match.format||'FreeformCommander')!==p.format)window.MP_CONN.send({type:'mpFormat',format:p.format});if(p.seats>=2&&p.seats<=4&&p.seats!==(st.match.seats||2))window.MP_CONN.send({type:'mpSeats',n:p.seats});
  const L=p.limits;if(L&&p.format!=='NoctemAnything'&&L.lo>=1&&L.hi>=L.lo&&L.hi<=brkTop(p.format))window.MP_CONN.send({type:'mpLimits',lo:L.lo,hi:L.hi})}
 let LOBBY_MSG=null;
 function lobbyMsg(t){if(LOBBY_MSG)LOBBY_MSG.remove();LOBBY_MSG=null;if(!t)return;const d=document.createElement('div');d.className='bad';d.textContent=t;stepsEl.append(d);LOBBY_MSG=d}
