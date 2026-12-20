@@ -170,7 +170,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --quiet --break-system-packages ijson
-          curl -fsSL --retry 3 -A "mtg-table (github.com/${{ github.repository }})" \
+          curl -fsSL --retry 3 -A "noctem-tabletop (table.noctem.cc)" \
             -o variants.json.gz https://json.commanderspellbook.com/variants.json.gz
           S=site/tools/build_combos.py; [ -f "$S" ] || S=site/build_combos.py; python3 "$S" variants.json.gz engine-out/combos.json
           ls -la engine-out/combos.json
@@ -180,7 +180,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "push" ] && \
-             curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/engine/tokens.json" -o engine-out/tokens.json; then
+             curl -fsSL "https://table.noctem.cc/engine/tokens.json" -o engine-out/tokens.json; then
             echo "Reused token art from the live site"
           else
             S=site/tools/build_tokens.py; [ -f "$S" ] || S=site/build_tokens.py
@@ -206,7 +206,3 @@ jobs:
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" engine-build
           ls -la
 
-      - name: Start the site deploy
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run site.yml --repo "${{ github.repository }}" --ref main

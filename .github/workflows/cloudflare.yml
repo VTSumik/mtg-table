@@ -47,9 +47,6 @@ jobs:
               *) cp "$f" engine/ ;;
             esac
           done
-          if [ ! -f engine/tokens.json ]; then
-            curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/engine/tokens.json" -o engine/tokens.json || true
-          fi
           ls -la engine
 
       - name: Today's date
