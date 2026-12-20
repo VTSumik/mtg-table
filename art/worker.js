@@ -214,6 +214,29 @@ export default {
       src = cdn(sz, face, id);
       const n = u.searchParams.get('n');
       if (n && n.length <= 200) alias = { name: n, id, face };
+    } else if (parts[0] === 's' && (parts.length === 4 || (parts.length === 5 && parts[4] === 'back.jpg'))) {
+      const sz = parts[1], set = parts[2], back = parts.length === 5;
+      let num;
+      try { num = decodeURIComponent(back ? parts[3] : parts[3].replace(/\.(jpg|webp)$/, '')); } catch { return fail(400, 'Bad number'); }
+      if (!SIZES.has(sz) || !/^[a-z0-9]{2,8}$/.test(set) || !/^[^\/?#\s]{1,12}$/.test(num)) return fail(400, 'Bad request');
+      const face = back ? 'back' : 'front', mk = `sn/${set}/${encodeURIComponent(num)}`;
+      let id = null;
+      const known = await env.ART.get(mk);
+      if (known) { try { id = (await known.json()).id; } catch {} }
+      if (!ID.test(id || '')) {
+        const miss = await env.ART.head('x/' + mk);
+        if (miss && Date.now() - miss.uploaded.getTime() < 86400000) return fail(404, 'No card with that set and number', 'public, max-age=3600');
+        let r;
+        try { r = await scry('https://api.scryfall.com/cards/' + set + '/' + encodeURIComponent(num), true); } catch { return fail(502, 'Scryfall is not answering (lookup failed to connect)'); }
+        if (r.status === 404) { ctx.waitUntil(env.ART.put('x/' + mk, '')); return fail(404, 'No card with that set and number', 'public, max-age=3600'); }
+        if (!r.ok) return fail(502, 'Scryfall is not answering (lookup ' + r.status + ')');
+        const c = await r.json();
+        id = c && c.id;
+        if (!ID.test(id || '')) return fail(404, 'No card with that set and number', 'public, max-age=3600');
+        ctx.waitUntil(env.ART.put(mk, JSON.stringify({ id }), { httpMetadata: { contentType: 'application/json' } }));
+      }
+      key = `p/${sz}/${face}/${id}`;
+      src = cdn(sz, face, id);
     } else if (u.pathname === '/back.jpg') {
       key = 'back/large';
       src = BACK;
