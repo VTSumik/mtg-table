@@ -664,7 +664,7 @@ export function handle(m) {
         // Online rooms say which rules to use (ranked 1v1: Standard, Pauper...); otherwise free Commander.
         const reg = E.getFormatRegistry().find(x => x.format === (m.format || 'FreeformCommander'));
         if (!reg) return { error: 'This engine has no ' + m.format + ' rules' };
-        const fmt = reg.default_config;
+        const fmt = [20, 30, 40].includes(m.life) ? { ...reg.default_config, starting_life: m.life } : reg.default_config;
         const r0 = E.initialize_game(m.decks, m.seed, fmt,
           // Loops are ours (beta.js recorder + loopRun below). Phase's own detector re-plays
           // your play history at every repeat to prove a loop, and counts how many times one
