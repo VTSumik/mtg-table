@@ -22,6 +22,7 @@
 <script src="/shared/account.js"></script>
 <script src="/account/tt-account.js"></script>
 <link rel="stylesheet" href="/shared/tt-scroll.css">
+<script src="/shared/tt-img.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
  --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;--green:#6ee7b7;
@@ -467,7 +468,7 @@ function verdict(c){
  const slot=c.from===0?'':c.slot?(c.fm?'Yes, fast mana':'Yes'):c.off?'No. Off the list':'No';
  const cz=c.cz?c.cz.label?c.cz.label:(c.cz.from===5?'cEDH only. The deck is placed there':'Legal from '+tierName(c.cz.from)+' up'+(c.cz.slot?', counts as an Eclipse':'')):'';
  const rows=[['Noctem',where],slot&&['Eclipse',slot],cz&&['As a commander',cz],c.cond&&['Condition',c.cond],['Official',c.official],['Anything Goes',c.out?'Banned':'Legal']].filter(Boolean);
- const img='https://noctem-art.noctem.workers.dev/c/normal/'+encodeURIComponent(c.name),alt='https://api.scryfall.com/cards/named?exact='+encodeURIComponent(c.name)+'&format=image&version=normal';
+ const img='https://noctem-art.noctem.workers.dev/c/normal/'+encodeURIComponent(c.name),alt='https://api.scryfall.com/cards/named?exact='+encodeURIComponent(c.name)+'&format=image&version=grid';
  return `<div class="verdict${c.kept?' nowhy':''}" style="--t:${tone(c.from)}"><div class="vimg"><img alt="${esc(c.name)}" src="${img}" data-alt="${alt}" onload="this.classList.add('ok')" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}"></div><div><h4>${esc(c.name)}</h4>
    ${rows.map(([k,v])=>`<div class="vrow"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
   ${c.kept?'':`<div class="why"><div class="lbl">Why it sits here</div>

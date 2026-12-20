@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/game/game.css?v=130">
 <link rel="stylesheet" href="/shared/tt-scroll.css">
+<script src="/shared/tt-img.js"></script>
 <style>
 /* Solo practice: nobody across the table. Their board is hidden; their life ring stays as a target. */
 body.solo #matO,body.solo #oL,body.solo #oR,body.solo #oBack,body.solo #oFront,body.solo #seats,
@@ -81,7 +82,7 @@ body.solo #board::after{content:"Solo practice";grid-column:1/4;grid-row:1/3;ali
 <script src="/shared/tt-cursor.js?v=113"></script>
 <script src="/account/tt-account.js?v=113"></script>
 <script src="/account/tt-mp.js"></script>
-<script src="/game/state.js?v=128"></script>
+<script src="/game/state.js?v=129"></script>
 <script src="/game/abil-icons.js?v=113"></script>
 <script src="/game/abil.js?v=113"></script><script src="/game/piles.js?v=114"></script>
 <script src="/game/table.js?v=129"></script>
@@ -94,8 +95,8 @@ body.solo #board::after{content:"Solo practice";grid-column:1/4;grid-row:1/3;ali
 <script src="/game/input.js?v=130"></script>
 <script src="/game/perf.js?v=117"></script>
 <script src="/game/formats.js?v=113"></script>
-<script src="/shared/deck-store.js?v=3"></script>
+<script src="/shared/deck-store.js?v=5"></script>
 <script src="/shared/deck-games.js?v=2"></script>
-<script>TTDecks.ready.then(function(){["/game/boot.js?v=119", "/game/engine-srv.js?v=131", "/game/room.js?v=129", "/game/gl3.js?v=113"].forEach(function(u){var s=document.createElement("script");s.src=u;s.async=false;document.body.appendChild(s)})})</script>
+<script>TTDecks.ready.then(function(){["/game/boot.js?v=120", "/game/engine-srv.js?v=131", "/game/room.js?v=129", "/game/gl3.js?v=114"].forEach(function(u){var s=document.createElement("script");s.src=u;s.async=false;document.body.appendChild(s)})})</script>
 </body>
 </html>

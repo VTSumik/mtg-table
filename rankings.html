@@ -20,10 +20,11 @@
 <link rel="stylesheet" href="/shared/tt-header.css">
 <script src="/shared/account.js"></script>
 <script src="/account/tt-account.js"></script>
-<script src="/shared/deck-store.js?v=3"></script>
+<script src="/shared/deck-store.js?v=5"></script>
 <script src="/account/tt-sync.js"></script>
 <script src="/shared/cards-db.js?v=2"></script>
 <link rel="stylesheet" href="/shared/tt-scroll.css">
+<script src="/shared/tt-img.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#020203;--ink:#ede8dc;--text:#e5e2e1;--sub:#ccc3da;--dim:#a39cb2;--faint:#8a8798;
  --line:rgba(45,45,68,.85);--violet:#a855f7;--lilac:#d1bcff;--deep:#7000ff;--amber:#ffb783;--rose:#ffb4ab;--green:#6ee7b7;
@@ -367,7 +368,7 @@ function donut(parts){
   return`<svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="${R}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="11"/>${parts.map(p=>{const l=p.v/tot*C,s=`<circle cx="46" cy="46" r="${R}" fill="none" stroke="${p.c}" stroke-width="11" stroke-dasharray="${Math.max(0,l-2).toFixed(1)} ${(C-l+2).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 46 46)"/>`;off+=l;return s}).join('')}</svg>`;
 }
 const ini=n=>String(n||'?').replace(/[^A-Za-z0-9 ]/g,'').trim().slice(0,2).toUpperCase()||'?';
-const cmdrArt=n=>n?`https://api.scryfall.com/cards/named?format=image&version=art_crop&fuzzy=${encodeURIComponent(String(n).split(/ \/\/? /)[0])}`:'';
+const cmdrArt=n=>n?`https://api.scryfall.com/cards/named?format=image&version=art&fuzzy=${encodeURIComponent(String(n).split(/ \/\/? /)[0])}`:'';
 const ART=(()=>{try{return JSON.parse(localStorage.getItem('tt.rkart')||'{}')}catch{return{}}})();
 const artKey=n=>String(n).split(/ \/\/? /)[0].trim();
 const artImg=(n,cls='')=>{if(!n)return'';const k=artKey(n),u=ART[k.toLowerCase()];return `<img class="${cls}" alt="" data-art="${esc(k)}"${u?` src="${esc(u)}"`:''} onerror="this.style.visibility='hidden'">`};

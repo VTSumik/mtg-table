@@ -20,7 +20,7 @@
 <link href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.min.css" rel="stylesheet">
 <script src="/shared/account.js"></script>
 <script src="/account/tt-account.js"></script>
-<script src="/shared/deck-store.js?v=3"></script>
+<script src="/shared/deck-store.js?v=5"></script>
 <script src="/account/tt-sync.js"></script>
 <script src="/shared/prints.js?v=1"></script>
 <script src="/shared/pairs.js?v=1"></script>
@@ -28,6 +28,7 @@
 <script src="/shared/noctem-list.js?v=12"></script>
 <link rel="stylesheet" href="/shared/tt-header.css">
 <link rel="stylesheet" href="/shared/tt-scroll.css">
+<script src="/shared/tt-img.js"></script>
 <style>
 :root{
   color-scheme:dark;
@@ -531,7 +532,7 @@ function saveLocalDecks(all){return TTDecks.save(all)}
   }
   if(dirty)saveLocalDecks(all);
 })();
-const sfCdn=(id,ver='normal')=>/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(id||'')?`https://cards.scryfall.io/${ver}/front/${id[0]}/${id[1]}/${id}.jpg`:'';
+const sfCdn=(id,ver='normal')=>/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(id||'')?`https://noctem-art.noctem.workers.dev/p/${ver}/front/${id}.jpg`:'';
 const sfKey=n=>String(n||'').split(' // ')[0].trim().toLowerCase();
 const SFC=new Map();
 try{const o=JSON.parse(localStorage.getItem('tt.sfc.v1')||'{}');for(const k in o)SFC.set(k,o[k])}catch{}
