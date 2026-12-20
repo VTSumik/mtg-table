@@ -58,8 +58,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: db
-          key: card-db-v1-${{ steps.day.outputs.d }}
-          restore-keys: card-db-v1-
+          key: card-db-v2-${{ steps.day.outputs.d }}
+          restore-keys: card-db-v2-
 
       - uses: actions/setup-python@v5
         if: steps.cdb.outputs.cache-hit != 'true'
@@ -79,7 +79,7 @@ jobs:
             echo "::warning::Couldn't build a fresh card copy. Keeping the last good one."
             if ! ok db/cards.json; then
               rm -rf db && mkdir -p db
-              for f in cards prints sets rulings meta; do
+              for f in cards prints sets meta; do
                 curl -fsSL "https://$PROJECT.pages.dev/db/$f.json" -o "db/$f.json" && ok "db/$f.json" || { rm -f "db/$f.json"; echo "::warning::No good live copy of $f.json"; }
               done
             fi
@@ -92,7 +92,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: db
-          key: card-db-v1-${{ steps.day.outputs.d }}
+          key: card-db-v2-${{ steps.day.outputs.d }}
 
       - name: Assemble the site
         run: |
@@ -101,7 +101,7 @@ jobs:
           rsync -a --exclude '.git' --exclude '.github' site/ _site/
           mkdir -p _site/engine
           cp -r engine/. _site/engine/
-          if [ -s db/cards.json ]; then mkdir -p _site/db && cp db/*.json _site/db/; fi
+          if [ -s db/cards.json ]; then mkdir -p _site/db && cp -r db/. _site/db/; fi
           big=$(find _site -type f -size +25M)
           if [ -n "$big" ]; then echo "::error::Files over 25 MB (Cloudflare's limit): $big"; exit 1; fi
           du -sh _site
