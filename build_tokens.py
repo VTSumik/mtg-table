@@ -30,7 +30,7 @@ def search(q):
     url = "https://api.scryfall.com/cards/search?" + urllib.parse.urlencode(
         {"q": q, "unique": "art", "order": "released", "dir": "desc"})
     req = urllib.request.Request(url, headers={
-        "User-Agent": "mtg-table/1.0 (github.com/VTSumik/mtg-table)",
+        "User-Agent": "noctem-tabletop/1.0 (table.noctem.cc)",
         "Accept": "application/json"})
     for attempt in range(3):
         try:
