@@ -27,6 +27,7 @@
 <script src="/shared/cards-db.js?v=2"></script>
 <script src="/shared/noctem-list.js?v=12"></script>
 <link rel="stylesheet" href="/shared/tt-header.css">
+<link rel="stylesheet" href="/shared/tt-scroll.css">
 <style>
 :root{
   color-scheme:dark;
@@ -51,11 +52,6 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--lav);outline-offset:2px}
 .mono{font-family:var(--mono)}
-*{scrollbar-width:thin;scrollbar-color:rgba(169,145,255,.35) transparent}
-::-webkit-scrollbar{width:9px;height:9px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:rgba(169,145,255,.28);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-thumb:hover{background:rgba(169,145,255,.55);background-clip:padding-box;border:2px solid transparent}
 .btn{height:38px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:600 13.5px/1 var(--ui);color:var(--text);background:rgba(18,13,34,.82);border:1px solid var(--line2);border-radius:999px;white-space:nowrap;text-decoration:none;transition:border-color .16s,background .16s,color .16s,transform .15s,filter .15s}
 .btn:hover{border-color:var(--lav);background:rgba(168,85,247,.16);color:#fff}
 .btn:active{transform:scale(.98)}
