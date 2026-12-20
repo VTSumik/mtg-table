@@ -98,6 +98,14 @@ for c in items('oracle_cards.json'):
 print('oracle cards', len(cards), round(time.time() - t0, 1), 's', flush=True)
 
 prints, pidx, illus, artists, aidx = [], {}, {}, [], {}
+xs = {}
+
+
+def shard(oid):
+    k = (oid or '')[:2].lower()
+    return xs.setdefault(k, {'r': {}, 'f': {}}) if len(k) == 2 else None
+
+
 games_union = [0] * len(cards)
 for c in items('default_cards.json'):
     if c.get('layout') in SKIP_LAYOUT or c.get('digital'):
@@ -118,6 +126,13 @@ for c in items('default_cards.json'):
     g = bits(c.get('games'), GAMES)
     games_union[oi] |= g
     pidx[c['id']] = len(prints)
+    ft = c.get('flavor_text') or ''
+    ff = [f.get('flavor_text') or '' for f in (c.get('card_faces') or [])]
+    fl = ft or (ff if any(ff) else None)
+    if fl:
+        sh = shard(oid_of(c))
+        if sh is not None:
+            sh['f'][c['id']] = fl
     prints.append([
         oi, c['id'], c.get('set', ''), c.get('collector_number', ''), int((c.get('released_at') or '0000-00-00').replace('-', '')),
         RAR.get(c.get('rarity'), 'c'), aidx[a], bits(c.get('finishes'), FIN) or 1, BORDER.get(c.get('border_color'), 'b'),
@@ -141,13 +156,14 @@ for s in items('sets.json'):
         continue
     sets.append([s.get('code', ''), s.get('name', ''), s.get('set_type', ''), (s.get('released_at') or ''), s.get('icon_svg_uri', ''), s.get('parent_set_code', ''), s.get('card_count', 0)])
 
-rulings = {}
 if os.path.exists(os.path.join(SRC, 'rulings.json')) or os.path.exists(os.path.join(SRC, 'rulings.jsonl')):
     for r in items('rulings.json'):
         oi = index.get(r.get('oracle_id'))
         if oi is None:
             continue
-        rulings.setdefault(str(oi), []).append([r.get('published_at', ''), r.get('source', ''), r.get('comment', '')])
+        sh = shard(r.get('oracle_id'))
+        if sh is not None:
+            sh['r'].setdefault(r.get('oracle_id'), []).append([r.get('published_at', ''), r.get('source', ''), r.get('comment', '')])
 
 meta = {'v': 1, 'built': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'cards': len(cards), 'prints': len(prints), 'sets': len(sets), 'formats': formats or [], 'source': 'Scryfall bulk data'}
 if os.path.exists(os.path.join(SRC, 'updated.txt')):
@@ -164,7 +180,15 @@ def dump(name, obj):
 dump('cards.json', {'v': 1, 'built': meta['built'], 'formats': meta['formats'], 'cards': cards})
 dump('prints.json', {'v': 1, 'built': meta['built'], 'artists': artists, 'prints': prints})
 dump('sets.json', {'v': 1, 'built': meta['built'], 'sets': sets})
-dump('rulings.json', {'v': 1, 'built': meta['built'], 'rulings': rulings})
+os.makedirs(os.path.join(OUT, 'x'), exist_ok=True)
+xsize = 0
+for a in '0123456789abcdef':
+    for b in '0123456789abcdef':
+        path = os.path.join(OUT, 'x', a + b + '.json')
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(xs.get(a + b, {'r': {}, 'f': {}}), f, ensure_ascii=False, separators=(',', ':'))
+        xsize += os.path.getsize(path)
+print('x/ 256 files', round(xsize / 1e6, 2), 'MB', flush=True)
 dump('meta.json', meta)
 if len(cards) < 100 or len(prints) < 100:
     sys.exit('The card copy looks too small, so it was not kept')
