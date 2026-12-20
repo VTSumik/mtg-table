@@ -19,7 +19,7 @@ const mpFirstMissing=()=>{let f=0;while(MP_LOG[f])f++;return f};
 function deckFrom(key){
  const d=saved[+key.slice(1)],cm=[],mn=[];
  if(!d)throw new Error('Pick one of your decks first. Build one in Your Decks');
- for(const e of d.cards){if(!e.card||e.section==='side'||e.section==='maybe')continue;const n=e.card.name;if(e.card.img){IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
+ for(const e of d.cards){if(!e.card||e.section==='side'||e.section==='maybe')continue;const n=e.card.name;if(e.card.img){OWNART.add(n);IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
   for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
  return{name:d.name,commander:cm,main:mn}}
 async function canonAll(lists){const m=await eng('canon',{lists});if(m.error)throw new Error(m.error);return m.res}
@@ -54,7 +54,7 @@ async function sendMyMpDeck(type){
   }
   MP_SENT_FMT=fmt;
   {const sk=$('myDeck').value,sd=sk&&sk[0]==='s'?saved[+sk.slice(1)]:null;window.MPLOG=null;try{localStorage.removeItem('tt.mplog')}catch{}if(sd&&sd.id&&type!=='mpSolo'&&window.TTGames){const V=sd.vers||[],L=V[V.length-1],rk=rankedOf();window.MPLOG={room:window.MP_ROOM,id:sd.id,v:L&&L.h===TTGames.hash(sd)?L.t:0,m:rk?'ranked':'online',lvl:rk?(rk.ladder||''):'',at:Date.now()};try{localStorage.setItem('tt.mplog',JSON.stringify(window.MPLOG))}catch{}}}
-  window.MP_CONN.send({type,name:me.name,main:a.out,commander:ac.out,...(type==='mpReady'&&typeof SRV!=='undefined'&&SRV.on?{srv:true}:{})});
+  window.MP_CONN.send({type,name:me.name,main:a.out,commander:ac.out,cart:cmdrArt(ac.out),...(type==='mpReady'&&typeof SRV!=='undefined'&&SRV.on?{srv:true}:{})});
   $('startB').textContent=type==='mpSolo'?'Starting solo test…':((window.MP_STATE&&+window.MP_STATE.match?.seats||2)>2?'Ready · waiting for the other players…':'Ready · waiting for an opponent…');
  }catch(e){lobbyMsg('Could not send your deck: '+(e.message||e));MP_SENT_DECK=false;lobbyButtons()}}
 
@@ -224,7 +224,7 @@ function initMultiplayerRoom(){
    lobbyButtons()},
   onBatch:d=>mpReceive(d.actions||[]),
   onState:st=>{
-   window.MP_STATE=st;
+   window.MP_STATE=st;applyCmdrArt(st);
    if(!MP_BOOTED)paintLobby(st);
    showFinal(st);
    if(st.match&&st.match.started&&ENG.ready&&!MP_BOOTED)MP_CHAIN=MP_CHAIN.then(()=>startSharedMatch(st));
