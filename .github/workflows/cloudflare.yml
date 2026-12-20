@@ -58,8 +58,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: db
-          key: card-db-v2-${{ steps.day.outputs.d }}
-          restore-keys: card-db-v2-
+          key: card-db-v3-${{ steps.day.outputs.d }}
+          restore-keys: card-db-v3-
 
       - uses: actions/setup-python@v5
         if: steps.cdb.outputs.cache-hit != 'true'
@@ -92,7 +92,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: db
-          key: card-db-v2-${{ steps.day.outputs.d }}
+          key: card-db-v3-${{ steps.day.outputs.d }}
 
       - name: Assemble the site
         run: |
