@@ -2,7 +2,7 @@
   'use strict';
   var BASE = '/db/', API = 'https://api.scryfall.com', ART = 'https://noctem-art.noctem.workers.dev';
   var DB = null, PR = null, SETS = null, ready = null, loaded = false;
-  var LOCAL = /^\/cards\/((search|autocomplete|named)\?|[0-9a-f-]{36}(\/rulings)?(\?|$))/;
+  var LOCAL = /^\/cards\/((search|autocomplete|named)\?|collection(\?|$)|[0-9a-f-]{36}(\/rulings)?(\?|$))/;
   var RAR = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic', s: 'special', b: 'bonus' };
   var RORD = { c: 0, u: 1, r: 2, m: 3, s: 4, b: 5 };
   var BORD = { b: 'black', w: 'white', l: 'borderless', s: 'silver', g: 'gold', y: 'yellow' };
@@ -534,7 +534,8 @@
   function warm() { if (!ready) load().catch(function () { }); }
   function fast(path, opt) {
     path = String(path).replace(API, '');
-    if (!LOCAL.test(path) || (opt && opt.method && opt.method !== 'GET')) return Promise.resolve(null);
+    var post = !!(opt && opt.method && opt.method !== 'GET');
+    if (!LOCAL.test(path) || (post && !/^\/cards\/collection/.test(path))) return Promise.resolve(null);
     if (!loaded) { warm(); return Promise.resolve(null); }
     var t0 = Date.now();
     return answer(path, opt).then(function (j) {
@@ -544,8 +545,17 @@
       delete j.noctem_backup;
       j.noctem_local = true;
       try { console.debug('[cards] answered from the card copy in ' + (Date.now() - t0) + 'ms', path); } catch (e) { }
-      return j;
+      return Array.isArray(j.not_found) && j.not_found.length ? rest(j) : j;
     }, function () { return null; });
+  }
+  function rest(j) {
+    var miss = j.not_found;
+    return fetch(API + '/cards/collection', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ identifiers: miss }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (n) {
+        if (n && Array.isArray(n.data)) { j.data = j.data.concat(n.data); j.not_found = n.not_found || []; }
+        return j;
+      }, function () { return j; });
   }
   function sfetch(url, opt) {
     var path = String(url).replace(API, '');
