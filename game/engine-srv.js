@@ -16,6 +16,7 @@ function srvOpen(ticket){const first=null,g=SRV.code||SRV.want||'';
  ws.onclose=()=>{if(SRV.ws!==ws)return;SRV.ws=null;srvLost()}}
 function srvMsg(m){const t=m.type,d=m.data||{};
  if(t==='Error'&&/Noctem/.test(d.message||'')){if(SRV.sugWait)SRV.sugWait({error:'Engine suggestions need the newer game server. Try again in a few minutes'});return}
+ if(t==='AiDriverFault'){SRV.aiFault=true;try{toast('An AI player ran into a problem, so this game can’t continue. You can leave from the menu.')}catch{}try{refresh()}catch{}return}
  if(t==='NoctemSuggestion'){if(SRV.sugWait)SRV.sugWait({p:d.action?{action:d.action,actor:ME}:null});return}
  if(t==='ServerHello'){SRV.corr=d.command_correlation==='CommandIdV1';srvSend('ClientHello',{client_version:'noctem-table',build_commit:'',protocol_version:d.protocol_version,lobby_protocol_version:d.lobby_protocol_version??null,wire_formats:typeof DecompressionStream==='function'?['GzipEnvelopeV1']:[],state_codecs:[]});
   const h=SRV.hello&&!SRV.live?SRV.hello:SRV.code&&SRV.token?['Reconnect',{game_code:SRV.code,player_token:SRV.token,full_key:SRV.key}]:null;SRV.recon=!!(h&&h[0]==='Reconnect'&&SRV.live);if(h)srvSend(h[0],h[1]);return}
@@ -60,7 +61,7 @@ async function srvLost(){if(!SRV.live&&SRV.onStart){const f=SRV.onStart;SRV.onSt
  try{srvOpen(await srvTicket())}catch(e){srvLost()}}
 async function srvStart(d){
  const sp=typeof step==='function'?step('Game server'):null;let ticket;try{ticket=await srvTicket()}catch(e){sp&&sp.bad(e.message||String(e));return{error:e.message||String(e)}}
- SRV.nx=!!d.noctem;const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(d.format||'FreeformCommander')+')||{}).default_config||null'});
+ SRV.nx=!!d.noctem;SRV.aiFault=false;const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(d.format||'FreeformCommander')+')||{}).default_config||null'});
  const p=d.decks.player,o=d.decks.opponent,bt=p.bracket_tier?{bracket_tier:p.bracket_tier}:{};
  SRV.create={deck:{main_deck:p.main_deck,sideboard:[],commander:p.commander||[],...bt},display_name:srvName(),public:false,password:null,timer_seconds:null,player_count:Math.min(6,Math.max(2,+d.players||2)),
   ai_seats:[o,...(d.decks.ai_decks||[])].slice(0,Math.min(5,Math.max(1,(+d.players||2)-1))).map((x,i)=>({seatIndex:i+1,difficulty:(d.decks.ai_difficulties||[])[i]||(d.decks.ai_difficulties||[])[0]||'Medium',deckName:null,deck:{type:'DeckList',data:{main_deck:x.main_deck,sideboard:[],commander:x.commander||[],...(x.bracket_tier?{bracket_tier:x.bracket_tier}:{})}}})),
@@ -129,7 +130,7 @@ async function srvRoom(st){
  if(seat===cr&&m.srv&&!kept)return fail('This browser can’t rejoin the game. Start a new match');
  let ticket;try{ticket=await srvTicket()}catch(e){return fail(e.message||String(e),true)}
  const mine=m.decks[st.you]||{},deck={main_deck:mine.main||[],sideboard:[],commander:mine.commander||[],...(Array.isArray(mine.printings)&&mine.printings.length?{printings:mine.printings}:{})},fmt=/^Noctem/.test(m.format||'')?'FreeformCommander':m.format||'FreeformCommander',life=[20,30,40].includes(+m.life)?+m.life:null;
- SRV.over=false;SRV.q.length=0;SRV.rev=null;SRV.tries=0;SRV.roomSeat=seat;SRV.nx=/^Noctem/.test(m.format||'');SRV.timer=[60,120,300].includes(+m.timer)?+m.timer:0;SRV.clk=null;SRV.tos={};SRV.code=SRV.token=SRV.key=null;SRV.want=null;
+ SRV.over=false;SRV.q.length=0;SRV.rev=null;SRV.tries=0;SRV.roomSeat=seat;SRV.nx=/^Noctem/.test(m.format||'');SRV.timer=[60,120,300].includes(+m.timer)?+m.timer:0;SRV.clk=null;SRV.tos={};SRV.aiFault=false;SRV.code=SRV.token=SRV.key=null;SRV.want=null;
  if(kept){SRV.code=kept.code;SRV.token=kept.token;SRV.key=kept.key;SRV.hello=['Reconnect',{game_code:kept.code,player_token:kept.token,full_key:kept.key}]}
  else if(seat===cr){SRV.want=await srvPlace(ticket);const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(fmt)+')||{}).default_config||null'});
   SRV.hello=['CreateGameWithSettings',{deck,display_name:srvName(),public:false,password:null,timer_seconds:[60,120,300].includes(+m.timer)?+m.timer:null,player_count:nS,ai_seats:[],format_config:fc&&fc.value?(life?{...fc.value,starting_life:life}:fc.value):null,room_name:null,host_peer_id:null,draft_metadata:null,start_when_full:true,ranked:false,requested_code:SRV.want}];

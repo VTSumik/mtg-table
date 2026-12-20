@@ -93,7 +93,7 @@ function shields(box,p){if(box.dataset.p!==p){box.dataset.p=p;box.innerHTML=''}
   const old=+e.dataset.v;if(old!==v){e.dataset.v=v;tweenNum(e.querySelector('b'),old,v);e.classList.toggle('hot',v>=15);e.animate([{transform:'scale(1)'},{transform:'scale(1.28)',filter:'drop-shadow(0 0 8px currentColor)',offset:.35},{transform:'scale(1)'}],{duration:560,easing:'cubic-bezier(.2,.8,.2,1)'})}}}
 function tweenNum(el,a,b,ms=480){const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(a+(b-a)*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
 const TK={k:null,t:0,on:false};
-function thinkSync(){const w=G&&G.waiting_for,p=w&&w.data&&w.data.player,pl=p!=null&&Array.isArray(G.players)?G.players.find(x=>x.id===p):null;const k=!S.over&&w&&w.type!=='GameOver'&&p!=null&&p!==ME&&pl&&!pl.is_eliminated?KEY(p):null;
+function thinkSync(){const w=G&&G.waiting_for,p=w&&w.data&&w.data.player,pl=p!=null&&Array.isArray(G.players)?G.players.find(x=>x.id===p):null;const k=!S.over&&!(typeof SRV!=='undefined'&&SRV.aiFault)&&w&&w.type!=='GameOver'&&p!=null&&p!==ME&&pl&&!pl.is_eliminated?KEY(p):null;
  if(k!==TK.k){TK.k=k;TK.on=false;clearTimeout(TK.t);document.querySelectorAll('.think').forEach(e=>e.classList.remove('think'));if(k)TK.t=setTimeout(()=>{if(TK.k===k){TK.on=true;thinkPaint()}},450)}else if(TK.on)thinkPaint()}
 function thinkPaint(){const k=TK.k;if(!k)return;const s=document.querySelector(`#seats [data-seat="${k}"]`);if(s)s.classList.add('think');$('oPlate').classList.toggle('think',S.spot===k||OPPS.length<2)}
 function thinkLabel(){const n=(TK.k&&P[TK.k]&&P[TK.k].name||'').split(/[\s,]/)[0];return(n&&n.length<=14?n:'Opponent')+' is thinking…'}
