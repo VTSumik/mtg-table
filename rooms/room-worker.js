@@ -19,6 +19,18 @@ const LADDERS = {
 
 const ROOM_FORMATS = ['FreeformCommander', 'NoctemCommander', 'NoctemAnything', 'Standard', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper'];
 const CHECKED = ['FreeformCommander', 'NoctemCommander', 'NoctemAnything'];
+const ART_OK = /^https:\/\/(noctem-art\.noctem\.workers\.dev|cards\.scryfall\.io)\/[\w\-./%?=&]+$/;
+function cmdrArt(raw, names) {
+  const out = {}, ok = new Set(names);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const n of Object.keys(raw).slice(0, 8)) {
+    const v = raw[n];
+    if (!ok.has(n) || !Array.isArray(v)) continue;
+    const u = v.slice(0, 2).map(x => String(x || '').slice(0, 400)).filter(x => ART_OK.test(x));
+    if (u.length) out[n] = u;
+  }
+  return out;
+}
 const FMT_NAME = f => f === 'FreeformCommander' ? 'Commander' : f === 'NoctemCommander' ? 'Noctem Commander' : f === 'NoctemAnything' ? 'Noctem Anything Goes' : f;
 function deckSig(d) {
   const s = JSON.stringify([d.commander || [], d.main || []]);
@@ -650,11 +662,15 @@ export class GameRoom {
       state.log.push({ at: Date.now(), seat: seat.seat, text });
       if (state.log.length > 80) state.log.shift();
     };
-    const deckFrom = msg => ({
-      name: String(msg.name || seat.deckName || 'Deck').slice(0, 60),
-      main: Array.isArray(msg.main) ? msg.main.slice(0, 2000).map(x => String(x).slice(0, 160)) : [],
-      commander: Array.isArray(msg.commander) ? msg.commander.slice(0, 4).map(x => String(x).slice(0, 160)) : [],
-    });
+    const deckFrom = msg => {
+      const commander = Array.isArray(msg.commander) ? msg.commander.slice(0, 4).map(x => String(x).slice(0, 160)) : [];
+      return {
+        name: String(msg.name || seat.deckName || 'Deck').slice(0, 60),
+        main: Array.isArray(msg.main) ? msg.main.slice(0, 2000).map(x => String(x).slice(0, 160)) : [],
+        commander,
+        cart: cmdrArt(msg.cart, commander),
+      };
+    };
 
     const startIfReady = (go) => {
       const m = state.match, n = this.seatsNeeded(state), all = [...Array(n).keys()];
@@ -1009,7 +1025,7 @@ export class GameRoom {
     let decks = m ? m.decks : null;
     if (m && (hide || m.server)) {
       decks = {};
-      for (const k of Object.keys(m.decks)) decks[k] = +k === viewerSeat ? m.decks[k] : { name: s.ranked ? '' : (m.decks[k].name || '') };
+      for (const k of Object.keys(m.decks)) decks[k] = +k === viewerSeat ? m.decks[k] : { name: s.ranked ? '' : (m.decks[k].name || ''), ...(m.started && m.decks[k].cart ? { cart: m.decks[k].cart } : {}) };
     }
     const checks = {};
     if (m && m.checks) for (const k of Object.keys(m.checks)) { const c = m.checks[k]; checks[k] = { ok: !!c.ok, pending: !!c.pending, b: c.b, p: c.p, why: c.why, k: c.k }; }
