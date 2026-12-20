@@ -240,6 +240,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 
+if (!document.querySelector('link[href*="tt-scroll.css"]')) {
+  const sc = document.createElement('link');
+  sc.rel = 'stylesheet';
+  sc.href = '/shared/tt-scroll.css';
+  document.head.appendChild(sc);
+}
 if (!document.querySelector('script[src*="tt-cursor.js"]')) {
   const cu = document.createElement('script');
   cu.src = '../shared/tt-cursor.js';
