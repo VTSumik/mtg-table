@@ -58,8 +58,8 @@ async function srvStart(d){
  const sp=typeof step==='function'?step('Game server'):null;let ticket;try{ticket=await srvTicket()}catch(e){sp&&sp.bad(e.message||String(e));return{error:e.message||String(e)}}
  const fc=await SRV_ENG('run',{code:'return (E.getFormatRegistry().find(x=>x.format==='+JSON.stringify(d.format||'FreeformCommander')+')||{}).default_config||null'});
  const p=d.decks.player,o=d.decks.opponent,bt=p.bracket_tier?{bracket_tier:p.bracket_tier}:{};
- SRV.create={deck:{main_deck:p.main_deck,sideboard:[],commander:p.commander||[],...bt},display_name:srvName(),public:false,password:null,timer_seconds:null,player_count:2,
-  ai_seats:[{seatIndex:1,difficulty:(d.decks.ai_difficulties||[])[0]||'Medium',deckName:null,deck:{type:'DeckList',data:{main_deck:o.main_deck,sideboard:[],commander:o.commander||[],...(o.bracket_tier?{bracket_tier:o.bracket_tier}:{})}}}],
+ SRV.create={deck:{main_deck:p.main_deck,sideboard:[],commander:p.commander||[],...bt},display_name:srvName(),public:false,password:null,timer_seconds:null,player_count:Math.min(6,Math.max(2,+d.players||2)),
+  ai_seats:[o,...(d.decks.ai_decks||[])].slice(0,Math.min(5,Math.max(1,(+d.players||2)-1))).map((x,i)=>({seatIndex:i+1,difficulty:(d.decks.ai_difficulties||[])[i]||(d.decks.ai_difficulties||[])[0]||'Medium',deckName:null,deck:{type:'DeckList',data:{main_deck:x.main_deck,sideboard:[],commander:x.commander||[],...(x.bracket_tier?{bracket_tier:x.bracket_tier}:{})}}})),
   format_config:fc&&fc.value||null,room_name:null,host_peer_id:null,draft_metadata:null,start_when_full:true,ranked:false,requested_code:null};
  SRV.want=await srvPlace(ticket);SRV.create.requested_code=SRV.want;
  SRV.hello=['CreateGameWithSettings',SRV.create];SRV.live=false;SRV.over=false;SRV.q.length=0;SRV.code=SRV.token=SRV.key=null;SRV.rev=null;SRV.tries=0;
