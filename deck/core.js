@@ -30,7 +30,7 @@ function parse(text){
 const NCdb=p=>typeof NoctemCards!=='undefined'&&NoctemCards.handles(p);
 async function sfPlain(path,opt){for(let t=0;t<3;t++){const r=await fetch(API+path,{headers:{'Accept':'application/json',...(opt&&opt.body?{'Content-Type':'application/json'}:{})},...opt});if(r.status===429){await sleep(600*(t+1));continue}return r.ok||r.status===404?r.json():Promise.reject(new Error('Scryfall '+r.status))}throw new Error('Scryfall is busy, try again in a moment')}
 async function sfBackup(path,opt){try{return await NoctemCards.backup(path,opt)}catch(e){return sfPlain(path,opt)}}
-async function sf(path,opt){if(NCdb(path)&&NoctemCards.isDown())return sfBackup(path,opt);
+async function sf(path,opt){if(typeof NoctemCards!=='undefined'&&NoctemCards.fast){const lj=await NoctemCards.fast(path,opt);if(lj)return lj}if(NCdb(path)&&NoctemCards.isDown())return sfBackup(path,opt);
  for(let t=0;t<3;t++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);let r;
   try{r=await fetch(API+path,{headers:{'Accept':'application/json',...(opt&&opt.body?{'Content-Type':'application/json'}:{})},...opt,signal:ac.signal})}catch(e){clearTimeout(tm);if(NCdb(path))return sfBackup(path,opt);throw new Error('Scryfall isn\'t answering')}
   clearTimeout(tm);
