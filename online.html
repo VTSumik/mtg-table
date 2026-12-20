@@ -432,6 +432,7 @@ $('seats').onclick=e=>{
 };
 
 $('createBtn').onclick=async()=>{
+  if(!(window.TTAccount&&TTAccount.user&&TTAccount.user())){toast('Sign in to play online');return}
   if(!decks.length){toast('Build a deck first');return}
   if(!MP_AVAILABLE){toast('Multiplayer client not loaded');return}
   const btn=$('createBtn');btn.disabled=true;
@@ -449,6 +450,7 @@ $('createBtn').onclick=async()=>{
 $('joinBtn').onclick=async()=>{
   const c=$('codeIn').value.trim().toUpperCase(),er=$('joinErr');er.textContent='';
   if(!/^[A-Z0-9]{4,12}$/.test(c)){er.textContent='Room codes are six letters and numbers.';return}
+  if(!(window.TTAccount&&TTAccount.user&&TTAccount.user())){er.textContent='Sign in to play online.';return}
   if(!decks.length){er.textContent='Pick a deck first. Build one in Your Decks.';return}
   if(!MP_AVAILABLE){er.textContent='Multiplayer client not loaded.';return}
   goTable(c);
