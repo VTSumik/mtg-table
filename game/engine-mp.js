@@ -115,7 +115,7 @@ function refresh0(){
  const quiet=!!LOOP||PASS?.mode==='hard'||SPEED===0;
  const now=performance.now();
  if(LOOP)loopFrame();else{loopFrame();render();lastRender=now;animateDiff(before,quiet)}
- lifeFx();comboWatch();
+ lifeFx();comboWatch();try{outWatch()}catch{}
  const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey&&!(window.MP_SOLO&&G.active_player!==ME))turnBanner(G.active_player===ME?'Your turn':oppTurn(1),G.active_player!==ME);lastTurnKey=tk}
  if(S.over){hud();marks();$('endT').textContent=G.waiting_for.data?.winner===ME?'Victory':G.waiting_for.data?.winner==null?'Draw':'Defeat';if(window.MP_ENDHTML)$('endS').innerHTML=window.MP_ENDHTML;else $('endS').textContent=`Round ${S.turn}`;$('end').classList.add('show');return}
  if(LOOPASK&&isMine()){marks();return}LOOPASK=false;

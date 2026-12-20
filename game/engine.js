@@ -51,7 +51,7 @@ function refresh0(){
  const quiet=!!LOOP||PASS?.mode==='hard'||SPEED===0;
  const now=performance.now();
  if(LOOP)loopFrame();else{loopFrame();render();lastRender=now;animateDiff(before,quiet)}
- lifeFx();comboWatch();
+ lifeFx();comboWatch();try{outWatch()}catch{}
  const tk=G.turn_number+'|'+G.active_player;if(tk!==lastTurnKey&&!S.over){if(lastTurnKey)turnBanner(G.active_player===ME?'Your turn':oppTurn(1),G.active_player!==ME);lastTurnKey=tk}
  if(S.over){hud();marks();{const w=G.waiting_for.data?.winner,k=w===ME?'win':w==null?'draw':'loss';if(window.GLOG&&!window.GLOG.done&&window.TTGames){const g=window.GLOG;g.done=1;try{TTGames.record(g.id,{r:k==='win'?'w':k==='loss'?'l':'d',lvl:g.lvl,opp:g.opp,tn:S.turn,f:g.f,v:g.v});localStorage.removeItem('tt.glog')}catch(e){}}const fin=()=>{if(!(window.Entrance&&Entrance.finish&&Entrance.finish(k,endInfo(k),skyPos))){$('endT').textContent=k==='win'?'Victory':k==='draw'?'Draw':'Defeat';$('endS').textContent=`Round ${S.turn}`;$('end').classList.add('show')}};if(refresh0.fin)return;refresh0.fin=1;const oh=typeof oldMid==='function'&&!oldMid()&&S.cards.some(c=>c.owner!=='me'&&c.zone==='hand'&&c.name);if(oh)setTimeout(fin,1600);else fin()}return}
  if(LOOPASK&&isMine()){marks();return}LOOPASK=false;

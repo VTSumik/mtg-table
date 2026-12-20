@@ -55,12 +55,12 @@ function lobbyButtons(){
  go.disabled=!ready;$('myDeck').disabled=!ready;go.onclick=roomReady;
  if(m&&m.final&&started){go.disabled=false;go.textContent='Start a new match';go.onclick=()=>{window.MP_CONN.send({type:'mpReset'});go.disabled=true};return}
  if(!ENG.ready)go.textContent='Loading engine…';else if(!st)go.textContent='Joining room…';
- else if(started)go.textContent='Connecting to the game…';else if(m.allReady&&st.you===0&&!st.ranked){go.disabled=false;go.textContent='Start game';go.onclick=()=>{go.disabled=true;go.textContent='Starting…';window.MP_CONN.send({type:'mpStart'})}}
+ else if(started)go.textContent='Connecting to the game…';else if(m.allReady&&st.you===(st.host??0)&&!st.ranked){go.disabled=false;go.textContent='Start game';go.onclick=()=>{go.disabled=true;go.textContent='Starting…';window.MP_CONN.send({type:'mpStart'})}}
  else if(MP_SENT_DECK||mine)go.textContent=(m.allReady?'Ready · waiting for the host to start':(+m.seats||2)>2?'Ready · waiting for the other players…':'Ready · waiting for an opponent…');else go.textContent='Ready up'}
 function paintLobby(st){
  const box=$('lobbySeats');if(!box||!Array.isArray(st.seats))return;
  const fs=$('roomFmt'),cur=(st.match&&st.match.format)||'FreeformCommander';
- if(document.activeElement!==fs)fs.value=cur;fs.disabled=st.you!==0||!!(st.match&&st.match.started);fs.title=st.you===0?'Pick the format for this room':'The first player in the room picks the format';
+ if(document.activeElement!==fs)fs.value=cur;fs.disabled=st.you!==(st.host??0)||!!(st.match&&st.match.started);fs.title=st.you===(st.host??0)?'Pick the format for this room':'The host picks the format';
  if(MP_SENT_DECK&&MP_SENT_FMT&&MP_SENT_FMT!==cur&&!(st.match&&st.match.started)){MP_SENT_DECK=false;MP_SENT_FMT=null;lobbyMsg('The format changed to '+fmtLabel(cur)+'. Pick a deck and ready up again')}
  else if(MP_SENT_DECK&&st.match&&!st.match.started&&!(st.match.decks&&st.match.decks[st.you])&&(Date.now()-MP_SENT_AT>4000||(st.match.checks&&st.match.checks[st.you]&&!st.match.checks[st.you].ok&&!st.match.checks[st.you].pending))){MP_SENT_DECK=false;MP_SENT_FMT=null;const ck=st.match.checks&&st.match.checks[st.you];lobbyMsg(ck&&!ck.ok?'Your deck was turned down. The reason is next to your name. Pick another deck and ready up':'The room settings changed. Pick a deck and ready up again')}
  applyHostPref(st);paintLimits(st);paintDeckPick(st);
@@ -84,7 +84,7 @@ async function roomReady(){
   MP_SENT_AT=Date.now();MP_SENT_FMT=fmt;window.MP_CONN.send({type:'mpReady',name:me.name,main:a.out,commander:ac.out,srv:true});lobbyButtons();
  }catch(e){back('Could not send your deck: '+(e.message||e))}}
 function applyHostPref(st){
- if(applyHostPref.done||st.you!==0||st.ranked||!st.match||st.match.started||!window.MP_CONN)return;applyHostPref.done=1;
+ if(applyHostPref.done||st.you!==(st.host??0)||st.ranked||!st.match||st.match.started||!window.MP_CONN)return;applyHostPref.done=1;
  let p=null;try{p=JSON.parse(localStorage.getItem('tt.host')||'null')}catch{}
  if(!p||p.code!==window.MP_ROOM||!(Date.now()-p.at<6e5))return;try{localStorage.removeItem('tt.host')}catch{}
  const ok=['FreeformCommander','NoctemCommander','NoctemAnything'];if(!ok.includes(p.format))return;
@@ -96,7 +96,7 @@ function paintLimits(st){
  const row=$('brkRow'),lo=$('brkLo'),hi=$('brkHi'),hint=$('lobbyHint');if(!row||!lo||!hi)return;
  const m=st.match||{},f=m.format||'FreeformCommander',show=!st.ranked&&isCmdrFormat(f)&&f!=='NoctemAnything';
  row.style.display=show?'':'none';if(!show)return;
- const N=brkNames(f),L=m.limits,host=st.you===0&&!m.started,key=f+'|'+JSON.stringify(L||null)+'|'+host;
+ const N=brkNames(f),L=m.limits,host=st.you===(st.host??0)&&!m.started,key=f+'|'+JSON.stringify(L||null)+'|'+host;
  if(row._k!==key&&document.activeElement!==lo&&document.activeElement!==hi){row._k=key;
   const lv=Array.from({length:brkTop(f)},(_,i)=>i+1),op=n=>`<option value="${n}">${brkLbl(n,f)}</option>`;
   lo.innerHTML='<option value="">No limit</option>'+lv.map(op).join('');

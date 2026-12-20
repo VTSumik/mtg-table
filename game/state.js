@@ -48,6 +48,9 @@ function seatsSync(){if(!G||!Array.isArray(G.players))return;const ops=G.players
  if(OPS.length>1&&G.active_player!=null&&G.active_player!==ME){const tk=G.turn_number+'|'+G.active_player;if(tk!==SPOTK){SPOTK=tk;const k=KEY(G.active_player);if(OPPS.includes(k))S.spot=k}}
  if(S.spot!=='me')OP=SEAT(S.spot)}
 function oppTurn(short){if(OPS.length<2||!G)return"Opponent's turn";let n=P[KEY(G.active_player)]?.name||'';if(short){n=n.split(/[\s,]/)[0];if(n.length>10)n=''}return n?n+"'s turn":"Opponent's turn"}
+function outWatch(){const out=!!(G&&!S.over&&Array.isArray(G.players)&&G.players.length>2&&(G.players.find(p=>p.id===ME)||{}).is_eliminated);document.documentElement.classList.toggle('tt-out',out);let el=document.getElementById('outPill');
+ if(!out){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='outPill';el.innerHTML='<span>You’re out · watching the rest of the game</span><button type="button">Leave game</button>';el.querySelector('button').onclick=()=>{try{if(!window.MP_ROOM)localStorage.removeItem('tt.resume')}catch{}location.href=window.MP_ROOM?'/online':'/play'};document.body.append(el)}}
 function spotTo(k){if(!OPPS.includes(k)||S.spot===k)return;S.spot=k;OP=SEAT(k);refresh()}
 function build(){seatsSync();
  const cards=[],atk={},blk=G.combat?.blocker_to_attacker||{},NP=Math.max(1,G.players.length),prevTop=S.stack.at(-1);
