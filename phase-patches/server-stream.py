@@ -10,20 +10,64 @@ def edit(path, old, new, name, count=1):
     p.write_text(src.replace(old, new))
 
 
+run = "crates/server-core/src/session/ai_run.rs"
 edit(
-    "crates/server-core/src/session/ai_run.rs",
+    run,
     "pub struct AiRunCursor {\n    transitions: Vec<AiTransition>,\n}\n",
     """pub struct AiRunCursor {
     transitions: Vec<AiTransition>,
+    published: usize,
 }
 
 impl AiRunCursor {
-    pub fn transitions_from(&self, start: usize) -> &[AiTransition] {
-        self.transitions.get(start..).unwrap_or(&[])
+    pub fn unpublished(&self) -> &[AiTransition] {
+        &self.transitions
+    }
+
+    pub fn forget_published(&mut self) {
+        self.published += self.transitions.len();
+        self.transitions.clear();
     }
 }
 """,
     "AiRunCursor",
+)
+edit(
+    run,
+    "        ControlFlow::Continue(AiRunCursor {\n            transitions: Vec::new(),\n        })\n",
+    "        ControlFlow::Continue(AiRunCursor {\n            transitions: Vec::new(),\n            published: 0,\n        })\n",
+    "cursor construction",
+)
+edit(
+    run,
+    "                } else if cursor.transitions.len() >= MAX_AI_ACTIONS_PER_SEQUENCE {\n",
+    "                } else if cursor.transitions.len() + cursor.published >= MAX_AI_ACTIONS_PER_SEQUENCE {\n",
+    "cap check",
+)
+edit(
+    run,
+    "            AiActionsStop::ActionSafetyCapReached { limit } if self.ai_seat_can_act() => {\n",
+    "            AiActionsStop::ActionSafetyCapReached { limit } if self.ai_seat_can_act() && !self.nt_ai_only() => {\n",
+    "cap failure",
+)
+edit(
+    run,
+    "    fn finish_ai_run(&mut self, mut cursor: AiRunCursor, stop: AiActionsStop) -> AiRunOutcome {\n",
+    """    pub fn nt_end_ai_run(&mut self, cursor: AiRunCursor) -> AiRunOutcome {
+        self.finish_ai_run(cursor, AiActionsStop::NoEligibleAiActor)
+    }
+
+    pub fn nt_ai_only(&self) -> bool {
+        self.state
+            .players
+            .iter()
+            .filter(|player| !player.is_eliminated)
+            .all(|player| self.ai_seats.contains(&player.id))
+    }
+
+    fn finish_ai_run(&mut self, mut cursor: AiRunCursor, stop: AiActionsStop) -> AiRunOutcome {
+""",
+    "finish_ai_run",
 )
 
 ex = "crates/phase-server/src/game_executor.rs"
@@ -41,20 +85,30 @@ edit(
         StateUpdatePublisher,
         usize,
     ) {
+        const NT_AI_ONLY_LIMIT: usize = 3000;
         let mut sent = 0usize;
         loop {
             let (lease, (step, back, count)) = self
                 .with_session(session, move |session| {
-                    let step = session.advance_ai_run(cursor);
+                    let mut step = session.advance_ai_run(cursor);
                     let mut publisher = publisher;
                     let mut count = sent;
-                    if let std::ops::ControlFlow::Continue(next) = &step {
-                        for transition in next.transitions_from(count) {
+                    if let std::ops::ControlFlow::Continue(next) = &mut step {
+                        for transition in next.unpublished() {
                             let source = StateUpdateSource::from_transition(transition);
                             if let Ok(source) = source.guarded(&publisher.full_key.game_code) {
                                 publisher.publish(&source);
                             }
                             count += 1;
+                        }
+                        next.forget_published();
+                    }
+                    if let std::ops::ControlFlow::Continue(_) = &step {
+                        if !publisher.has_open_seats() && session.nt_ai_only() {
+                            let std::ops::ControlFlow::Continue(next) = step else {
+                                unreachable!("checked above")
+                            };
+                            step = std::ops::ControlFlow::Break(session.nt_end_ai_run(next));
                         }
                     }
                     (step, publisher, count)
@@ -63,9 +117,47 @@ edit(
             session = lease;
             publisher = back;
             sent = count;
-            match step {
-                std::ops::ControlFlow::Break(outcome) => return (session, outcome, publisher, sent),
-                std::ops::ControlFlow::Continue(next) => cursor = next,
+            let outcome = match step {
+                std::ops::ControlFlow::Continue(next) => {
+                    cursor = next;
+                    continue;
+                }
+                std::ops::ControlFlow::Break(outcome) => outcome,
+            };
+            if outcome.failure.is_some()
+                || outcome.fault.is_some()
+                || sent >= NT_AI_ONLY_LIMIT
+                || !publisher.has_open_seats()
+            {
+                return (session, outcome, publisher, sent);
+            }
+            let (lease, (resumed, back, kept, count)) = self
+                .with_session(session, move |session| {
+                    let mut publisher = publisher;
+                    let mut count = sent;
+                    if !session.nt_ai_only() {
+                        return (None, publisher, Some(outcome), count);
+                    }
+                    let std::ops::ControlFlow::Continue(next) = session.begin_ai_run() else {
+                        return (None, publisher, Some(outcome), count);
+                    };
+                    for transition in &outcome.transitions {
+                        let source = StateUpdateSource::from_transition(transition);
+                        if let Ok(source) = source.guarded(&publisher.full_key.game_code) {
+                            publisher.publish(&source);
+                        }
+                        count += 1;
+                    }
+                    (Some(next), publisher, None, count)
+                })
+                .await;
+            session = lease;
+            publisher = back;
+            sent = count;
+            match (resumed, kept) {
+                (Some(next), _) => cursor = next,
+                (None, Some(outcome)) => return (session, outcome, publisher, sent),
+                (None, None) => unreachable!("an unresumed run keeps its outcome"),
             }
         }
     }
@@ -73,6 +165,17 @@ edit(
     pub(crate) async fn drain_contest(
 """,
     "drain_contest anchor",
+)
+edit(
+    ex,
+    "    pub(crate) fn notify_players(&self, message: ServerMessage) {\n",
+    """    pub(crate) fn has_open_seats(&self) -> bool {
+        self.players.values().any(|sender| !sender.is_closed())
+    }
+
+    pub(crate) fn notify_players(&self, message: ServerMessage) {
+""",
+    "notify_players",
 )
 
 main = "crates/phase-server/src/main.rs"
@@ -85,7 +188,7 @@ edit(
     let ai_actions = ai.transitions.len();
     let has_followup = !ai.transitions.is_empty();
 """,
-    """    let (session, mut ai, human_result, nt_early, nt_sent) = match ai {
+    """    let (session, ai, human_result, nt_early, nt_sent) = match ai {
         std::ops::ControlFlow::Break(outcome) => (session, outcome, human_result, false, 0usize),
         std::ops::ControlFlow::Continue(cursor) => {
             let code = game_code.clone();
@@ -109,12 +212,6 @@ edit(
             publisher = streamed_publisher;
             (session, outcome, human_result, true, sent)
         }
-    };
-    let nt_streamed: Vec<_> = ai.transitions.drain(..nt_sent.min(ai.transitions.len())).collect();
-    let nt_last = if nt_early && ai.transitions.is_empty() {
-        nt_streamed.into_iter().last()
-    } else {
-        None
     };
     let ai_actions = ai.transitions.len() + nt_sent;
     let has_followup = !ai.transitions.is_empty() || nt_early;
@@ -165,27 +262,14 @@ edit(
     publisher = publisher.publish_ai(executor, ai.transitions).await;
     if nt_need {
         let code = game_code.clone();
-        let fallback = nt_last
-            .is_none()
-            .then(|| (session.state.clone(), session.state_revision));
+        let final_state = session.state.clone();
+        let final_revision = session.state_revision;
         publisher = executor
             .run(move || {
-                let (state, revision, decision) = match nt_last {
-                    Some(last) => {
-                        let decision = last
-                            .decision
-                            .unwrap_or_else(|| DecisionSnapshot::from_state(&last.state));
-                        (last.state, last.state_revision, decision)
-                    }
-                    None => {
-                        let (state, revision) = fallback.expect("no streamed transition");
-                        let decision = DecisionSnapshot::from_state(&state);
-                        (state, revision, decision)
-                    }
-                };
+                let decision = DecisionSnapshot::from_state(&final_state);
                 let source = game_executor::StateUpdateSource {
-                    revision,
-                    state: &state,
+                    revision: final_revision,
+                    state: &final_state,
                     events: std::borrow::Cow::Borrowed(&[]),
                     log_entries: &[],
                     decision: Some((&decision).into()),
