@@ -672,6 +672,14 @@ export class GameRoom {
         return null;
       }
 
+      case 'mpTimer': {
+        const m = state.match, n = Math.round(+msg.n);
+        if (state.ranked || m.started || m.final || seat.seat !== 0 || ![0, 60, 120, 300].includes(n) || (state.timer || 0) === n) return null;
+        state.timer = n;
+        pushLog(n ? `${seat.name} set a ${n < 120 ? n + ' second' : n / 60 + ' minute'} turn timer` : `${seat.name} turned the timer off`);
+        return null;
+      }
+
       case 'mpStart': {
         if (state.ranked || state.match.started || seat.seat !== 0 || !this.allReady(state)) return null;
         startIfReady(true);
@@ -985,7 +993,7 @@ export class GameRoom {
         started: m.started, seed: m.seed, first: m.first, decks, solo: m.solo, moves: (m.actions || []).length,
         format: m.format || 'FreeformCommander', seats: this.seatsNeeded(s), conceded: m.conceded,
         final: m.final || null, rated: m.rated || null, limits: m.limits || null, checks,
-        server: !!m.server, srv: m.srv || null, allReady: this.allReady(s), life: s.startingLife || 40
+        server: !!m.server, srv: m.srv || null, allReady: this.allReady(s), life: s.startingLife || 40, timer: s.timer || 0
       },
       seats: s.seats.map(p => ({
         seat: p.seat,
