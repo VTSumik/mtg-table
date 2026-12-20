@@ -83,8 +83,8 @@ async function cardDetails(i){const e=deck.cards[i];if(!e?.card)return;CD={i,fac
  K.r.then(r=>{if(CD.i===i&&CD.c){CD.rul=r;paintDetails()}});K.p.then(p=>{if(CD.i===i&&CD.c){CD.prints=p;paintDetails()}})}
 const CDCACHE={};
 function cdWarm(i){const e=deck.cards[i];if(!e?.card||CDCACHE[e.card.id])return;const id=e.card.id;CDCACHE[id]={c:sf('/cards/'+id),r:sf(`/cards/${id}/rulings`).then(x=>x.data||[]).catch(()=>[]),p:sf('/cards/search?unique=prints&order=released&q='+enc(e.card.oracle_id?'oracleid:'+e.card.oracle_id:'!"'+e.card.name.split(' // ')[0]+'"')).then(x=>(x.data||[]).slice(0,24)).catch(()=>[])};CDCACHE[id].c.catch(()=>delete CDCACHE[id])}
-async function downloadCard(c,face){const u=(face?.image_uris||c.image_uris||{}).png||(face?.image_uris||c.image_uris||{}).large,name=(face?.name||c.name).replace(/[^\w\- ,']+/g,'')+'.png';if(!u)return;
- try{const r=await fetch(u);if(!r.ok)throw 0;const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Downloaded '+name)}
+async function downloadCard(c,face){const u=(face?.image_uris||c.image_uris||{}).png||(face?.image_uris||c.image_uris||{}).large,base=(face?.name||c.name).replace(/[^\w\- ,']+/g,'');if(!u)return;let name=base+'.png';
+ try{const r=await fetch(u);if(!r.ok)throw 0;const b=await r.blob();name=base+(/webp/.test(b.type)?'.webp':/jpe?g/.test(b.type)?'.jpg':'.png');const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Downloaded '+name)}
  catch(e){open(u,'_blank','noopener');toast('Opened the full-size image. Long-press or right-click to save it')}}
 const ptColour=cs=>{cs=cs||[];if(cs.length>1)return'#c9a44c';return{W:'#e9e1c4',U:'#3f7fc4',B:'#5b4f5e',R:'#c4473a',G:'#3f8a4c'}[cs[0]]||'#9aa1a8'};
 function paintDetails(){const O=$('cdet'),c=CD.c,e=deck.cards[CD.i];if(!O||!c||!e)return;const faces=c.card_faces&&!c.image_uris?c.card_faces:null,F=faces?faces[CD.face]:c;
