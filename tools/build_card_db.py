@@ -1,4 +1,4 @@
-import json, os, sys, time, datetime
+import json, os, sys, time, datetime, unicodedata
 
 try:
     import ijson
@@ -180,6 +180,39 @@ def dump(name, obj):
 dump('cards.json', {'v': 1, 'built': meta['built'], 'formats': meta['formats'], 'cards': cards})
 dump('prints.json', {'v': 1, 'built': meta['built'], 'artists': artists, 'prints': prints})
 dump('sets.json', {'v': 1, 'built': meta['built'], 'sets': sets})
+NEXTRA = {'token', 'double_faced_token', 'emblem', 'planar', 'scheme', 'vanguard', 'augment', 'host'}
+
+
+def nkey(n):
+    return ' '.join(unicodedata.normalize('NFKC', n or '').lower().split())
+
+
+def name_shards(cards, prints):
+    names = {}
+    for card in cards:
+        pi = card[20]
+        if pi is None or pi < 0:
+            continue
+        pid, ex = prints[pi][1], card[1] in NEXTRA
+        for nm in [card[0], card[0].split(' // ')[0]] + [f[0] for f in (card[17] or [])]:
+            k = nkey(nm)
+            if k and (k not in names or (names[k][1] and not ex)):
+                names[k] = (pid, ex)
+    out = {}
+    for k, (pid, ex) in names.items():
+        out.setdefault(k[0] if 'a' <= k[0] <= 'z' else '_', {})[k] = pid
+    return out
+
+
+os.makedirs(os.path.join(OUT, 'n'), exist_ok=True)
+nsh = name_shards(cards, prints)
+nsize = 0
+for ch in 'abcdefghijklmnopqrstuvwxyz_':
+    path = os.path.join(OUT, 'n', ch + '.json')
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(nsh.get(ch, {}), f, ensure_ascii=False, separators=(',', ':'))
+    nsize += os.path.getsize(path)
+print('n/ 27 files', round(nsize / 1e6, 2), 'MB', flush=True)
 os.makedirs(os.path.join(OUT, 'x'), exist_ok=True)
 xsize = 0
 for a in '0123456789abcdef':
