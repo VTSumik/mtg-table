@@ -372,9 +372,9 @@ export class GameRoom {
     }
 
     let seatObj = state.seats.find(s => s.id === playerId);
-    if (state.ranked && !seatObj) {
+    if (!t || (state.ranked && !seatObj)) {
       this.ctx.acceptWebSocket(server, ['seat:-1']);
-      server.send(JSON.stringify({ type: 'denied', error: t ? 'This ranked match is for other players' : 'Sign in to join ranked matches' }));
+      server.send(JSON.stringify({ type: 'denied', error: !t ? 'Sign in to play online' : 'This ranked match is for other players' }));
       server.close(1008, 'denied');
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -660,7 +660,7 @@ export class GameRoom {
       const m = state.match, n = this.seatsNeeded(state), all = [...Array(n).keys()];
       if (!this.allReady(state)) return;
       if (!state.ranked && !go) return;
-      m.server = !state.ranked && !/^Noctem/.test(m.format || '') && all.every(i => m.want && m.want[i]);
+      m.server = !state.ranked;
       m.started = true;
       m.creator = this.hostSeat(state);
       m.startedAt = Date.now();
@@ -679,8 +679,6 @@ export class GameRoom {
         delete m.checks[seat.seat];
         seat.deckName = m.decks[seat.seat].name;
         seat.ready = true;
-        m.want = m.want || {};
-        m.want[seat.seat] = msg.srv === true && seat.id[0] === 'u';
         const fmt = m.format || 'FreeformCommander';
         if (!state.ranked && CHECKED.includes(fmt)) {
           const k = deckSig(m.decks[seat.seat]);
@@ -777,8 +775,13 @@ export class GameRoom {
 
       case 'mpServer': {
         const m = state.match;
+        if (msg.fail) {
+          if (!m.started || m.final || !m.server || Date.now() - (m.startedAt || 0) > 180000) return null;
+          m.started = false; m.server = false; m.srv = null; m.actions = []; delete m.startedAt;
+          pushLog('The game server is unavailable. Try again in a minute');
+          return null;
+        }
         if (!m.started || m.final || !m.server || m.srv || seat.seat !== (Number.isInteger(m.creator) ? m.creator : 0)) return null;
-        if (msg.fail) { m.server = false; pushLog('Game server unavailable. Playing the usual way'); return null; }
         const code = String(msg.code || '').toUpperCase();
         if (!/^[A-Z0-9]{4,12}$/.test(code)) return null;
         m.srv = { code };
