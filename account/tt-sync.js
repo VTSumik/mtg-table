@@ -3,10 +3,21 @@
   var META = 'tt.decksync';
   var ls = window.localStorage, rawSet = ls.setItem.bind(ls), rawGet = ls.getItem.bind(ls);
   var D = window.TTDecks;
-  var DEV = (function () { var v = ''; try { v = rawGet('tt.dev') || ''; if (!/^[a-z0-9]{8,20}$/.test(v)) { v = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); rawSet('tt.dev', v); } } catch (e) { v = 'x'; } return v; })();
+  var CACHES = ['tt.sfc.v1', 'tt.imgc', 'tt.tokimg2', 'tt.tokimg3', 'tt.sets2', 'tt-artmap', 'tt-tokart', 'tt.rkart'];
+  function put(k, v) {
+    try { rawSet(k, v); return true; } catch (e) { }
+    CACHES.forEach(function (c) { try { ls.removeItem(c); } catch (x) { } });
+    try { rawSet(k, v); return true; } catch (e) { return false; }
+  }
+  var DEV = (function () { var v = ''; try { v = rawGet('tt.dev') || ''; } catch (e) { } if (!/^[a-z0-9]{8,20}$/.test(v)) { v = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); put('tt.dev', v); } return v; })();
 
-  function meta() { var m = null; try { m = JSON.parse(rawGet(META) || 'null'); } catch (e) { } m = m || {}; m.sent = m.sent || {}; m.base = m.base || {}; m.tomb = m.tomb || {}; return m; }
-  function saveMeta(m) { try { rawSet(META, JSON.stringify(m)); } catch (e) { } }
+  var memo = null, stuck = false;
+  function fill(m) { m = m || {}; m.sent = m.sent || {}; m.base = m.base || {}; m.tomb = m.tomb || {}; return m; }
+  function meta() {
+    if (stuck && memo) return fill(JSON.parse(memo));
+    var m = null; try { m = JSON.parse(rawGet(META) || 'null'); } catch (e) { } return fill(m);
+  }
+  function saveMeta(m) { memo = JSON.stringify(m); stuck = !put(META, memo); }
   function upd(fn) { var m = meta(); fn(m); saveMeta(m); return m; }
   function lock(fn) { try { if (navigator.locks && navigator.locks.request) return navigator.locks.request('tt-decksync', fn); } catch (e) { } return Promise.resolve().then(fn); }
   function cur(id) { var d = null; decks().forEach(function (x) { if (x && x.id === id) d = x; }); return d; }
@@ -109,7 +120,12 @@
   function count(d) { var n = 0; (d && d.cards || []).forEach(function (e) { n += slim(e)[1]; }); return n; }
   function ago(t) { var s = Math.max(0, (Date.now() - t) / 1000); return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 129600 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; }
 
+  var tries = {};
   function conflict(id, mine, server) {
+    var t = tries[id] = tries[id] || [];
+    t.push(Date.now()); while (t.length && t[0] < Date.now() - 60000) t.shift();
+    if (t.length > 3) { note('“' + ((mine && mine.name) || 'A deck') + '” could not sync. Reload the page to try again.'); return Promise.resolve(); }
+    if (mine) mine = cur(id) || mine;
     if (mine && server && !server.deleted && server.data && (server.data._dev === DEV || core(mine) === core(server.data))) {
       var arr0 = decks().filter(function (d) { return d && d.id !== id; }), useMine = at(mine) >= at(server.data);
       if (useMine) arr0.push(mine); else { arr0.push(server.data); dirtyPage = true; }
@@ -171,7 +187,7 @@
 
   var LP = 'tt.libprefs', lpTimer = null;
   function lpGet() { var o = null; try { o = JSON.parse(rawGet(LP) || 'null'); } catch (e) { } o = o || {}; o.value = o.value && typeof o.value === 'object' ? o.value : {}; o.at = +o.at || 0; o.sent = +o.sent || 0; return o; }
-  function lpSave(o) { try { rawSet(LP, JSON.stringify(o)); } catch (e) { } }
+  function lpSave(o) { put(LP, JSON.stringify(o)); }
   function lpEmit() { try { document.dispatchEvent(new CustomEvent('tt-libprefs')); } catch (e) { } }
   function lpTake(j) { var o = lpGet(); if (j && j.value && +j.at > o.at) { o.value = j.value; o.at = +j.at; o.sent = +j.at; lpSave(o); lpEmit(); return true; } return false; }
   function lpPush() {
