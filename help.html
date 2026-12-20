@@ -184,11 +184,13 @@ details[open] summary::after{transform:rotate(-135deg) translateY(-2px);border-c
   <div class="layout">
    <nav class="toc" aria-label="Help topics">
     <a href="#decks" class="on">Decks</a>
+    <a href="#power">Power Calculator</a>
     <a href="#explore">Explore</a>
     <a href="#play">Playing</a>
     <a href="#rankings">Rankings</a>
     <a href="#profile">Profile &amp; Account</a>
     <a href="#data">Your Data &amp; Security</a>
+    <a href="#about">About</a>
    </nav>
 
    <div class="sections" id="sections">
@@ -233,6 +235,41 @@ details[open] summary::after{transform:rotate(-135deg) translateY(-2px);border-c
       <summary>Can I make a deck public?</summary>
       <div class="ans">
        <p>Yes. Set a deck's visibility to public and it can appear on your profile and in <a href="/explore">Explore</a>. Private decks stay visible only to you.</p>
+      </div>
+     </details>
+    </section>
+
+    <section class="card" id="power" data-sec>
+     <h2>Power Calculator</h2>
+     <p class="sub">How decks get scored, what the calculator can't see, and what to do when it's wrong.</p>
+
+     <details>
+      <summary>How does the power calculator work?</summary>
+      <div class="ans">
+       <p>I've been building it on my own time for about a year, and it's now a real tool that anyone can use. To make it as accurate and fair as I can, I collected as much data as I could find.</p>
+       <p>That meant a lot of reading: Wizards' own rules and official pages, Reddit, forums, TopDeck, EDHREC, other power calculator sites, and plenty more. I used AI to help tune that data until the numbers made sense, and I check the results against real decks and tournament records.</p>
+      </div>
+     </details>
+
+     <details>
+      <summary>How accurate is it? What can't it see?</summary>
+      <div class="ans">
+       <p>It's still in beta. It's weak in some areas, there are things it can't see, and it will make mistakes. Known gaps right now:</p>
+       <ul>
+        <li>Stax decks read a little low.</li>
+        <li>It can't rank cEDH decks against each other, only tell that a deck is cEDH.</li>
+        <li>It tests decks alone, with no opponents interacting.</li>
+        <li>It only knows the combos on Commander Spellbook plus a few added by hand, so a brand new or unlisted combo gets missed.</li>
+        <li>It reads what cards do from their rules text, so unusual or very new cards can be misread.</li>
+        <li>Commanders that are banned officially have no tournament record to learn from.</li>
+       </ul>
+      </div>
+     </details>
+
+     <details>
+      <summary>The calculator got my deck wrong. What do I do?</summary>
+      <div class="ans">
+       <p>If you think the calculator misjudged your deck, <a href="/report">send a report</a>. A thorough explanation helps, and so does your decklist.</p>
       </div>
      </details>
     </section>
@@ -372,6 +409,19 @@ details[open] summary::after{transform:rotate(-135deg) translateY(-2px);border-c
       <summary>A page looks stuck or outdated.</summary>
       <div class="ans">
        <p>Hard-reload with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> (or <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> on Mac) to bypass cached files. On a phone, or in the installed app, close it fully and open it again. If the issue persists, <a href="/report#bug">report the bug</a> with the page name and what you clicked.</p>
+      </div>
+     </details>
+    </section>
+
+    <section class="card" id="about" data-sec>
+     <h2>About</h2>
+     <p class="sub">Who is behind Noctem Tabletop.</p>
+
+     <details>
+      <summary>Who makes Noctem Tabletop?</summary>
+      <div class="ans">
+       <p>Noctem Tabletop is a solo project that lives under Noctem Studios. I founded Tabletop and I'm its only developer, with about four years of development experience.</p>
+       <p>I co-founded the studio itself with a friend. Tabletop is my own extension of the studio that I build and run on my own.</p>
       </div>
      </details>
     </section>
