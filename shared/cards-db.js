@@ -1,7 +1,8 @@
 (function () {
   'use strict';
   var BASE = '/db/', API = 'https://api.scryfall.com', ART = 'https://noctem-art.noctem.workers.dev';
-  var DB = null, PR = null, SETS = null, RUL = null, ready = null, rulP = null;
+  var DB = null, PR = null, SETS = null, RUL = null, ready = null, rulP = null, loaded = false;
+  var LOCAL = /^\/cards\/(search|autocomplete)\?/;
   var RAR = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic', s: 'special', b: 'bonus' };
   var RORD = { c: 0, u: 1, r: 2, m: 3, s: 4, b: 5 };
   var BORD = { b: 'black', w: 'white', l: 'borderless', s: 'silver', g: 'gold', y: 'yellow' };
@@ -44,6 +45,7 @@
       });
       DB.byName = byName; DB.byOid = byOid; DB.low = low; DB.flav = flav;
       PR.byId = byId; PR.bySet = bySet; PR.byOra = byOra;
+      loaded = true;
       return true;
     }).catch(function (e) { ready = null; throw e; });
     return ready;
@@ -514,8 +516,29 @@
     DOWN = Date.now();
     return answer(path, opt).then(function (j) { notice(); return j; }, function (e) { DOWN = 0; throw e; });
   }
+  function warm() { if (!ready) load().catch(function () { }); }
+  function fast(path, opt) {
+    path = String(path).replace(API, '');
+    if (!LOCAL.test(path) || (opt && opt.method && opt.method !== 'GET')) return Promise.resolve(null);
+    if (!loaded) { warm(); return Promise.resolve(null); }
+    var t0 = Date.now();
+    return answer(path, opt).then(function (j) {
+      if (!j || j.object === 'error') return null;
+      if (j.object === 'list' && !j.total_cards) return null;
+      if (j.object === 'catalog' && !(j.data && j.data.length)) return null;
+      delete j.noctem_backup;
+      j.noctem_local = true;
+      try { console.debug('[cards] answered from the card copy in ' + (Date.now() - t0) + 'ms', path); } catch (e) { }
+      return j;
+    }, function () { return null; });
+  }
   function sfetch(url, opt) {
     var path = String(url).replace(API, '');
+    if (loaded && LOCAL.test(path)) return fast(path, opt).then(function (j) { return j ? toResponse(j) : net(url, opt, path); });
+    if (LOCAL.test(path)) warm();
+    return net(url, opt, path);
+  }
+  function net(url, opt, path) {
     var plain = function () { return fetch(url, opt); };
     var viaCopy = function () { return backup(path, opt).then(toResponse, plain); };
     if (isDown() && handles(path)) return viaCopy();
@@ -534,5 +557,10 @@
   function toResponse(j) { return new Response(JSON.stringify(j), { status: j && j.object === 'error' ? j.status || 400 : 200, headers: { 'Content-Type': 'application/json' } }); }
 
   window.scryFetch = sfetch;
-  window.NoctemCards = { answer: answer, backup: backup, handles: handles, fetch: sfetch, isDown: isDown, markDown: markDown, notice: notice, load: load, _parse: parse };
+  window.NoctemCards = { answer: answer, backup: backup, handles: handles, fetch: sfetch, fast: fast, warm: warm, isDown: isDown, markDown: markDown, notice: notice, load: load, _parse: parse };
+  var me = document.currentScript;
+  if (me && me.hasAttribute('data-warm')) {
+    var go = function () { (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(warm, { timeout: 4000 }); };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  }
 })();
