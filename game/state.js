@@ -42,9 +42,10 @@ const cre=c=>c.zone==='bf'&&isType(c.o,'Creature');
 const pw=c=>c.o?.power??0,tf=c=>c.o?.toughness??0;
 const inZ=(o,z)=>S.cards.filter(c=>(z==='bf'?c.ctrl:c.owner)===o&&c.zone===z);
 const nm=p=>p==='me'?'You':P[p].name;
-let PREV=new Map(),PREVLIFE={};let LASTRES=null;
+let PREV=new Map(),PREVLIFE={},SPOTK='';let LASTRES=null;
 function seatsSync(){if(!G||!Array.isArray(G.players))return;const ops=G.players.map((x,i)=>x.id??i).filter(i=>i!==ME);
  if(ops.join()!==OPS.join()){OPS=ops;OPPS=ops.map((_,i)=>'o'+(i+1));ORDER=['me',...OPPS];OPPS.forEach(seatP);if(S.spot!=='me'&&!OPPS.includes(S.spot))S.spot='o1';const sb=$('seats');if(sb)sb.innerHTML=''}
+ if(OPS.length>1&&G.active_player!=null&&G.active_player!==ME){const tk=G.turn_number+'|'+G.active_player;if(tk!==SPOTK){SPOTK=tk;const k=KEY(G.active_player);if(OPPS.includes(k))S.spot=k}}
  if(S.spot!=='me')OP=SEAT(S.spot)}
 function oppTurn(short){if(OPS.length<2||!G)return"Opponent's turn";let n=P[KEY(G.active_player)]?.name||'';if(short){n=n.split(/[\s,]/)[0];if(n.length>10)n=''}return n?n+"'s turn":"Opponent's turn"}
 function spotTo(k){if(!OPPS.includes(k)||S.spot===k)return;S.spot=k;OP=SEAT(k);refresh()}

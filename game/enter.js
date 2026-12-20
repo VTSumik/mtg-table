@@ -8,7 +8,7 @@
   function hold(){if(ENT.held)return true;var t=gtype();if(t&&!/Mulligan/i.test(t)){try{BUSY++;ENT.held=true}catch(e){}}return ENT.held}
   function release(){clearInterval(ENT.hp);ENT.hp=0;if(!ENT.held)return;ENT.held=false;try{BUSY=Math.max(0,BUSY-1);refresh()}catch(e){}}
   function clear(){ENT.ts.forEach(clearTimeout);ENT.ts=[];clearInterval(ENT.poll);ENT.poll=0}
-  function end(){clear();release();ENT.on=false;ENT.stage=0;root.classList.remove('ent','erdy','stg','g1','g2','g3','gh');var h=$i('hand');if(h)h.classList.remove('eflip','eglide')}
+  function end(){clear();release();ENT.on=false;ENT.stage=0;root.classList.remove('ent','erdy','stg','g1','g2','g3','gh');var h=$i('hand');if(h)h.classList.remove('eflip','eglide');try{if(typeof refresh==='function')setTimeout(refresh,0)}catch(e){}}
   function abort(){var intro=$i('intro');try{BootFX.traceFade(.2)}catch(e){}end();try{if(!BootFX.isAmbient()&&!BootFX.ambient(window.skyPos?skyPos():null))intro.classList.remove('show')}catch(e){if(intro)intro.classList.remove('show')}if(intro)intro.classList.remove('dealing')}
   function begin(){
     if(!ok())return false;
@@ -168,5 +168,5 @@
   function finPeek(on){var root=document.documentElement;root.classList.toggle('gpeek',!!on);finSet();try{window.BootFX.cue('click')}catch(e){}if(FIN.kind==='win')finArc(on?0:1,on?300:700)}
   addEventListener('resize',function(){if(FIN.on)finSet()});
   document.addEventListener('keydown',function(e){if(FIN.on&&e.key==='Escape'&&document.documentElement.classList.contains('gpeek'))finPeek(false)});
-  window.Entrance={begin:function(){try{return begin()}catch(e){try{abort()}catch(x){}return false}},hand:function(){try{hand()}catch(e){try{abort()}catch(x){}}},active:function(){return ENT.on},finish:function(k,i,h){try{return finish(k,i,h)}catch(e){return false}},finishing:function(){return FIN.on&&!document.documentElement.classList.contains('gpeek')},finPos:finPos};
+  window.Entrance={begin:function(){try{return begin()}catch(e){try{abort()}catch(x){}return false}},hand:function(){try{hand()}catch(e){try{abort()}catch(x){}}},active:function(){return ENT.on},gliding:function(){return ENT.on&&ENT.stage>=3},finish:function(k,i,h){try{return finish(k,i,h)}catch(e){return false}},finishing:function(){return FIN.on&&!document.documentElement.classList.contains('gpeek')},finPos:finPos};
 })();

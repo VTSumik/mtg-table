@@ -57,6 +57,7 @@ function aiSig(who=OP){try{if(!G||G.waiting_for.type!=='Priority'||!G.stack||!G.
 function aiSeat(){if(OPS.length<2)return OP;const wd=G.waiting_for&&G.waiting_for.data,wp=wd&&typeof wd.player==='number'?wd.player:null;if(wp!=null&&wp!==ME)return wp;const a=(VI&&VI.authorizedSubmitters||[]).find(x=>x!==ME);if(a!=null)return a;if(typeof G.priority_player==='number'&&G.priority_player!==ME)return G.priority_player;return OP}
 async function aiStep(){
  if(window.MP_ROOM)return;
+ if(window.Entrance&&Entrance.gliding&&Entrance.gliding())return;
  if(AIBUSY||BUSY||!SNAP)return;if(isMine()||G.waiting_for.type==='GameOver')return refresh();
  AIBUSY=true;let soft=0;
  try{

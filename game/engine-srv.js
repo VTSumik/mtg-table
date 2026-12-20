@@ -36,7 +36,7 @@ const srvSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function srvSettleFx(){let w=0;const cap=RA||PASS?.mode==='hard'?120:G&&G.stack.length>=3?300:1400;await srvSleep(30);while(typeof FLYN!=='undefined'&&FLYN>0&&w<cap){w+=50;await srvSleep(50)}}
 async function srvPump(){if(SRV.pumping)return;SRV.pumping=true;
  try{while(SRV.q.length){const f=SRV.q[0],d=f.d,ours=!!(SRV.pend&&(SRV.corr?f.cid===SRV.pend.cid:true));
-   if(!ours){const wait=(SRV.nextAt||0)-performance.now();if(wait>0)await srvSleep(wait);if(SRV.fx)await srvSettleFx()}
+   if(!ours){let ew=0;while(window.Entrance&&Entrance.gliding&&Entrance.gliding()&&ew<8000){await srvSleep(60);ew+=60}const wait=(SRV.nextAt||0)-performance.now();if(wait>0)await srvSleep(wait);if(SRV.fx)await srvSettleFx()}
    SRV.q.shift();if(d.state_revision!=null&&SRV.rev!=null&&d.state_revision<SRV.rev&&!ours)continue;if(d.state_revision!=null)SRV.rev=d.state_revision;
    const v=srvView(d);SRV.view=v;takeView(v);const ev=d.events||[];
    if(ours&&SRV.pend){srvSettle(f.cid,{status:'applied',result:{events:ev}},true);await srvSleep(0)}else{lastEv=ev;refresh()}
