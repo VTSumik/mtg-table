@@ -155,7 +155,7 @@ function subObj(x){const id=x?.response?.data?.choiceId;if(id==null)return null;
 function untapChoice(id){return(byRef[id]||[]).find(c=>surf(c,'action')[0]?.code==='untapLandForMana')}
 function anyUntap(){for(const id in byRef)if(untapChoice(+id))return+id;return null}
 function undoWrap(fn){return async function(actor,x){
- if(actor!==ME||LOOP||UNDOING||!G||window.MP_ROOM)return fn(actor,x);
+ if(actor!==ME||LOOP||UNDOING||!G||(window.MP_ROOM&&!(typeof SRV!=='undefined'&&SRV.live)))return fn(actor,x);
  const pre=new Set(myTappedIds());let ck=false,json=null;BUSY++;
  try{try{ck=!!(await eng('ckSave')).saved}catch(e){}
   const so=subObj(x);if(so!=null&&G.objects[so]&&!isLandId(so)&&G.objects[so].controller===ME&&!window.MP_SOLO&&ME===0){try{const j=await eng('save');if(j&&j.json)json=j.json}catch(e){}}}finally{BUSY--}
@@ -168,7 +168,7 @@ doA=undoWrap(doA);doI=undoWrap(doI);
 function canUndo(){if(!G||S.over||!isMine()||LOOP)return false;const e=UNDO.at(-1);return!!(e&&(e.ck||e.json||e.lands.some(id=>untapChoice(id))))||midCast()||anyUntap()!=null}
 async function undoLast(){if(BUSY||!canUndo())return;
  const e=UNDO.at(-1);
- if(e&&e.ck&&!window.MP_ROOM){UNDOING++;let m=null;try{m=await eng('rollback')}catch(x){}finally{UNDOING--}
+ if(e&&e.ck&&(!window.MP_ROOM||(typeof SRV!=='undefined'&&SRV.live))){UNDOING++;let m=null;try{m=await eng('rollback')}catch(x){}finally{UNDOING--}
   if(m&&m.rolledBack){takeView(m);UNDO.pop();closeUI();refresh();sfx('tap');return}}
  if(e&&e.json&&!window.MP_ROOM){UNDOING++;let m=null;try{m=await eng('load',{json:e.json})}catch(x){}finally{UNDOING--}
   if(m&&!m.error){takeView(m);UNDO.pop();closeUI();refresh();sfx('tap');return}}

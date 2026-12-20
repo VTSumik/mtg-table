@@ -23,13 +23,14 @@ function srvMsg(m){const t=m.type,d=m.data||{};
   if(SRV.onStart){const f=SRV.onStart;SRV.onStart=null;SRV.live=true;ME=SRV.me;OP=ME===0?1:0;const v=srvView(d);SRV.view=v;SRV.rev=d.state_revision;f(v);return}
   SRV.q.push({d});srvPump();return}
  if(t==='StateUpdate'){if(SRV.pend&&!SRV.pend.t1&&m.command_id===SRV.pend.cid){SRV.pend.t1=performance.now();SRV.pend.at=SRV.at;SRV.pend.un=SRV.un}if(d.full_key)SRV.key=d.full_key;SRV.q.push({d,cid:m.command_id});srvPump();return}
- if(t==='ActionRejected'||t==='ActionFailed'||t==='RequestRejected'){const msg=t==='ActionFailed'?d.message:t==='RequestRejected'?d.reason:(d.rejection&&(d.rejection.message||d.rejection.reason))||'The engine said no';srvSettle(m.command_id,{status:'rejected',rejection:{message:String(msg)}},true);return}
+ if(t==='ActionRejected'||t==='ActionFailed'||t==='RequestRejected'){const msg=t==='ActionFailed'?d.message:t==='RequestRejected'?d.reason:(d.rejection&&(d.rejection.message||d.rejection.reason))||'The engine said no';if(SRV.tbWait&&!SRV.pend){SRV.tbWait({error:String(msg)});return}srvSettle(m.command_id,{status:'rejected',rejection:{message:String(msg)}},true);return}
  if(t==='ActionNoOp'){srvSettle(m.command_id,{status:'applied',result:{events:[]}},true);return}
  if(t==='OpponentDisconnected'){toast('Your opponent lost connection. Waiting for them…');return}
  if(t==='OpponentReconnected'){toast('Your opponent is back');return}
  if(t==='StateWithheld'){srvSend('ResyncState');return}  if(t==='TimerUpdate'){srvClock(d);return}
  if(t==='Conceded'){const left=G&&Array.isArray(G.players)?G.players.filter(p=>!p.is_eliminated&&p.id!==d.player).length:0;if(!G||G.players.length<=2||left<=1)SRV.over=true;return}if(t==='TerminalResult'||t==='GameAbandoned'){SRV.over=true;return}
- if(t==='Error'){const msg=d.message||d.reason||'The game server reported an error';if(SRV.onStart){const f=SRV.onStart;SRV.onStart=null;f({error:msg});srvClose();return}toast('Game server: '+msg)}}
+ if(t==='TakebackRequested'){srvTbReq(d);return}if(t==='TakebackResolved'){srvTbDone(d);return}
+ if(t==='Error'){const msg=d.message||d.reason||'The game server reported an error';if(SRV.tbWait&&!SRV.pend){SRV.tbWait({error:String(msg)});return}if(SRV.onStart){const f=SRV.onStart;SRV.onStart=null;f({error:msg});srvClose();return}toast('Game server: '+msg)}}
 function srvSettle(cid,r,now){const p=SRV.pend;if(!p)return false;if(SRV.corr&&cid!==undefined&&cid!==p.cid)return false;if(SRV.corr&&cid===undefined&&!now)return false;clearTimeout(p.t);SRV.pend=null;BUSY--;try{PERF.mark('trip',(p.t1||performance.now())-p.t0);if(p.at&&PERF.avg.ping!=null){PERF.mark('srv',Math.max(0,p.at-p.t0-PERF.avg.ping));PERF.mark('myun',p.un||0)}}catch{}p.res(r);return true}
 function srvGap(ev){if(LOOP||PASS?.mode==='hard'||RA)return 0;if(G.stack.length>=3)return 120*SPEED;const big=(ev||[]).some(e=>SHOW.has(e.type)||e.type==='ZoneChanged'&&['Battlefield','Graveyard','Stack'].includes(e.data?.to));return(big?(G.stack.length?450:300):110)*SPEED}
 const srvSleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -73,6 +74,47 @@ function srvClock(d){const per=+(SRV.timer||0);if(!per)return;const prev=SRV.clk
 function srvClockPaint(){if(typeof clockDraw!=='function')return;const c=SRV.clk;if(!c||SRV.over||!G||G.waiting_for?.type==='GameOver'){clockDraw(null);return}
  const age=(performance.now()-c.at)/1000;if(age>3){clockDraw(null);return}
  clockDraw({left:Math.max(0,c.left-age),max:c.per,bank:c.bank,bankMax:c.bankMax,mine:c.p===ME,who:(P[KEY(c.p)]||{}).name})}
+function srvTakeback(){if(LOOP)return Promise.resolve({error:'Undo isn’t available while a loop runs'});if(SRV.tbWait)return Promise.resolve({error:'Already asking to undo'});
+ return new Promise(res=>{const done=r=>{clearTimeout(SRV.tbT);SRV.tbWait=null;if(r.error)toast(r.error);res(r)};SRV.tbWait=done;SRV.tbT=setTimeout(()=>done({error:'The game server did not answer the undo'}),8000);if(!srvSend('RequestTakeback'))done({error:'Not connected to the game server'})})}
+function srvTbReq(d){const by=+d.requester,voters=(d.voters||[]).map(Number);
+ if(by===ME){if(voters.length&&SRV.tbWait){clearTimeout(SRV.tbT);SRV.tbT=setTimeout(()=>{srvSend('CancelTakeback');if(SRV.tbWait)SRV.tbWait({error:'Nobody answered the undo request'})},35000);toast('Asked the table to undo your last action')}return}
+ if(voters.includes(ME))srvTbAsk(d.requester_name||(P[KEY(by)]||{}).name||'A player')}
+function srvTbAsk(name){srvTbClose();const el=document.createElement('div');el.id='tbAsk';el.innerHTML='<span></span><button type="button" class="ok">Allow</button><button type="button">Decline</button>';el.querySelector('span').textContent=name+' wants to undo their last action';const[a,b]=el.querySelectorAll('button');a.onclick=()=>{srvSend('RespondTakeback',{approve:true});srvTbClose()};b.onclick=()=>{srvSend('RespondTakeback',{approve:false});srvTbClose()};document.body.append(el)}
+function srvTbClose(){const el=document.getElementById('tbAsk');if(el)el.remove()}
+function srvTbDone(d){srvTbClose();const r=String(d.resolution||'').toLowerCase(),ok=r==='approved';
+ if(SRV.tbWait){const w=SRV.tbWait;if(!ok){w({error:r==='declined'?'The table declined the undo':r==='withdrawn'?'The undo was withdrawn because a player left':'The undo was cancelled'});return}
+  const fin=(n=0)=>{if((SRV.q.length||SRV.pumping)&&n<100){setTimeout(()=>fin(n+1),50);return}w({rolledBack:true,...(SRV.view||{})})};fin();return}
+ if(ok)toast('A player undid their last action')}
+async function srvTapLands(names){if(!isMine()||BUSY)return;const wt=G.waiting_for.type;let n=0;
+ for(;n<80;n++){const op=opps()[0];if(!op||op.response.type!=='exactChoices')break;const c=op.response.data.choices.find(c=>surf(c,'action')[0]?.code==='tapLandForMana'&&(!names||names.includes(surf(c,'object')[0]?.name)));if(!c)break;
+  const r=await srvSubmit('Interaction',{submission:{interactionId:op.interactionId,response:{type:'choose',data:{choiceId:c.id}}}});if(r.status!=='applied'){if(!n)toast(r.rejection?.message||'The game server refused that');break}}
+ if(n&&wt==='Priority'&&!LOOP)pushStep({t:wt,k:'tapAll',s:[],r:[],v:names,d:G.stack.length,tn:G.turn_number,ph:G.phase,b:boardSig(),act:1});
+ if(n)sfx('tap');refresh()}
+function srvLoopSub(st,op){if(G.waiting_for.type!==st.t)return null;const list=op.response.type==='exactChoices'?op.response.data.choices:op.response.data.candidates||[],used=[],find=sg=>list.find(c=>!used.includes(c.id)&&sigC(c)===sg);
+ if(st.k==='choose'){const c=find(st.s[0]);return c?{type:'choose',data:{choiceId:c.id}}:null}
+ if(st.k==='number'){const d=op.response.data.spec.data;return{type:'number',data:{value:Math.max(d.min,Math.min(d.max,st.v))}}}
+ if(['select','sequence','mana'].includes(st.k)){for(const sg of st.s){const c=find(sg);if(!c)return null;used.push(c.id)}return st.k==='mana'?{type:'manaGroups',data:{choiceIds:used,count:1}}:{type:st.k,data:{choiceIds:used}}}
+ return null}
+async function srvLoopTick(){if(!LOOP||BUSY||SRV.pend)return;
+ const again=ms=>{clearTimeout(timer);timer=setTimeout(runLoop,ms)};
+ if(LOOP.stopNow)return;
+ if(!isMine()){LOOP.wait=(LOOP.wait||0)+1;if(LOOP.wait>120)return stopLoop('Loop paused: another player has a decision to make.');return again(100)}
+ LOOP.wait=0;const wt=G.waiting_for.type,op=opps()[0];
+ if(wt==='LoopShortcut'){await doI(ME,{interactionId:op.interactionId,response:{type:'shortcut',data:{decision:{type:'decline'},pins:[]}}});return again(0)}
+ if(ENGINE_LOOP.includes(wt)){stopLoop(null,true);return refresh()}
+ if(LOOP.i===0&&LOOP.iter>=LOOP.max)return stopLoop(LOOP.finishing?`Loop stopped after ${LOOP.iter} round${LOOP.iter===1?'':'s'}`:null);
+ if(wt==='ManaPayment'){await autoPay();if(G.waiting_for.type==='ManaPayment')return stopLoop('Loop paused: choose how to pay for this one.');return again(0)}
+ const st=LOOP.steps[LOOP.i];
+ if(st&&st.k==='tapAll'&&wt==='Priority'){await srvTapLands(st.v);LOOP.i++}
+ else{
+  const sub=st&&op&&(st.d==null||st.d===G.stack.length||wt!=='Priority')?srvLoopSub(st,op):null;
+  if(sub){if(st.h&&LOOP.askHidden){LOOP.ckHeld=false;LOOPHOLD=LOOP;LOOP=null;drawLoopBtn();flash('Loop paused for your choice. It carries on once you answer');return refresh()}
+   const r=await doI(ME,{interactionId:op.interactionId,response:sub});if(r.status!=='applied')return stopLoop(whyBlocked());LOOP.i++}
+  else if(wt==='OrderTriggers'&&op&&op.response.type!=='exactChoices'){const ids=(op.response.data.candidates||[]).map(c=>c.id);const r=await doI(ME,{interactionId:op.interactionId,response:{type:'sequence',data:{choiceIds:ids}}});if(r.status!=='applied')return stopLoop('Loop paused: order these triggers.')}
+  else if(wt==='Priority'&&G.stack.length&&(!st||st.d==null||G.stack.length>st.d)){const r=await doA(ME,{type:'PassPriority'});if(r.status!=='applied')return stopLoop('Loop paused: the stack could not resolve.')}
+  else return stopLoop(whyBlocked())}
+ if(LOOP&&LOOP.i>=LOOP.steps.length){LOOP.i=0;LOOP.iter++;if(LOOP.finishing)LOOP.max=LOOP.iter}
+ if(LOOP){drawLoopBtn();loopFrame();again(0)}else refresh()}
 async function srvRoom(st){
  if(SRV.room||SRV.live)return;const m=st.match,room=window.MP_ROOM,seat=Number.isInteger(st.you)&&st.you>=0?st.you:0,nS=Math.min(4,Math.max(2,+m.seats||2)),cr=Number.isInteger(m.creator)?m.creator:0;
  if(seat!==cr&&!m.srv)return;
@@ -102,13 +144,15 @@ const SRV_ENG=eng,SRV_OFF={pay:'Auto-pay',tapAll:'Tap all',loop:'The loop runner
 eng=async function(op,data={}){
  if(op==='start'&&SRV.on&&!window.MP_ROOM){const r=await srvStart(data);if(!r.error){toast('Playing on the game server');return r}toast('Game server unavailable ('+r.error+'). Playing on this device');SRV.live=false}
  if(SRV.live&&op==='outcome'){const wf=G&&G.waiting_for;if(!wf||wf.type!=='GameOver')return{over:false};const w=wf.data&&wf.data.winner!=null?wf.data.winner:null,life=[];G.players.forEach((p,i)=>{life[window.MP_ROOM?srvSeat(i):i]=p.life});return{over:true,winner:window.MP_ROOM?srvSeat(w):w,turn:G.turn_number,life,seats:G.players.length}}
- if(SRV.live){if(op==='view')return SRV.view?{...SRV.view}:{error:'No state from the game server yet'};if(op==='costs')return{costs:window.HCOST||{}};if(op in SRV_OFF)return{error:(SRV_OFF[op]||op)+' isn’t available on the game server yet'}}
+ if(SRV.live){if(op==='view')return SRV.view?{...SRV.view}:{error:'No state from the game server yet'};if(op==='ckSave')return{saved:true};if(op==='rollback')return srvTakeback();if(op==='costs')return{costs:window.HCOST||{}};if(op in SRV_OFF)return{error:(SRV_OFF[op]||op)+' isn’t available on the game server yet'}}
  return SRV_ENG(op,data)};
 {const _doI=doI,_doA=doA,_pay=autoPay,_prop=propose,_opv=opView,_fb=aiFallback,_ai=aiStep;
- doI=async function(actor,sub){if(!SRV.live)return _doI(actor,sub);if(actor!==SRV.me)return{status:'rejected',rejection:{message:'Not your seat'}};const st=!LOOP?stepOf(sub):null;const r=await srvSubmit('Interaction',{submission:sub});if(st&&r.status==='applied')pushStep(st);return r};
- doA=async function(actor,action){if(!SRV.live)return _doA(actor,action);if(actor!==SRV.me)return{status:'rejected',rejection:{message:'Not your seat'}};
+ const _srvI=undoWrap(async function(actor,sub){if(actor!==SRV.me)return{status:'rejected',rejection:{message:'Not your seat'}};const st=!LOOP?stepOf(sub):null;const r=await srvSubmit('Interaction',{submission:sub});if(st&&r.status==='applied')pushStep(st);return r});
+ doI=async function(actor,sub){if(!SRV.live)return _doI(actor,sub);return _srvI(actor,sub)};
+ const _srvA=undoWrap(async function(actor,action){if(actor!==SRV.me)return{status:'rejected',rejection:{message:'Not your seat'}};
   if(action&&action.type==='Concede'){srvSend('Concede');if(window.MP_ROOM&&window.MP_CONN)window.MP_CONN.send({type:'mpAction',op:'a',cid:mpId(),action:{type:'Concede',data:{player_id:SRV.roomSeat}}});return{status:'applied',result:{events:[]}}}
-  return srvSubmit('Action',{action})};
+  return srvSubmit('Action',{action})});
+ doA=async function(actor,action){if(!SRV.live)return _doA(actor,action);return _srvA(actor,action)};
  autoPay=async function(convoke){if(!SRV.live)return _pay(convoke);if(BUSY)return;if(G.waiting_for.type!=='ManaPayment')return refresh();
   const used=[];let msg='',ev=[];
   for(let n=0;n<40&&G.waiting_for.type==='ManaPayment';n++){const op=opps()[0];if(!op||op.response.type!=='exactChoices'){msg='This payment needs your input';break}
@@ -118,7 +162,8 @@ eng=async function(op,data={}){
    if(nx.fin){const r=await srvSubmit('Interaction',{submission:sub(nx.fin)});if(r.status==='applied'){ev=r.result?.events||ev;continue}}
    msg=nx.stop||'Not enough mana';break}
   lastEv=ev;if(G.waiting_for.type==='ManaPayment'){PAYHOLD=VER;PAYMSG=msg}else PAYMSG='';refresh()};
- propose=async function(level,player){if(!SRV.live)return _prop(level,player);return null};
+ propose=async function(level,player){if(!SRV.live)return _prop(level,player);if(player===ME)throw new Error('Engine suggestions aren’t available in server games yet');return null};
+ {const _tap=tapLands,_rl=runLoop;tapLands=async function(names){if(!SRV.live)return _tap(names);return srvTapLands(names)};runLoop=async function(){if(!SRV.live)return _rl();return srvLoopTick()}}
  opView=async function(){if(!SRV.live)return _opv();return null};
  aiFallback=async function(){if(!SRV.live)return _fb();return false};
  const _ref=refresh;refresh=function(){if(SRV.live&&G&&!BUSY&&G.waiting_for.type==='ChooseStartingPlayer'&&isMine()&&SRV.fsp!==VER){const cs=opps()[0]?.response?.data?.choices||[],want=$('first')?.value==='1'?OP:ME,c=cs.find(c=>surf(c,'player')[0]?.seat===want);if(c){SRV.fsp=VER;if(!(window.Entrance&&Entrance.active&&Entrance.active()))toast(want===ME?'You won the roll and go first':'You won the roll. The opponent goes first');setTimeout(()=>choose(c,true),0)}}return _ref()};
