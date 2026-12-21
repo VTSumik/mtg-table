@@ -43,3 +43,7 @@ namespace_id = "2102"
   [ratelimits.simple]
   limit = 90
   period = 60
+
+[[services]]
+binding = "GAME"
+service = "noctem-game"

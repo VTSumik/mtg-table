@@ -451,6 +451,7 @@ export class GameRoom {
 
     if (msg.type === 'sync') {
       const from = Math.max(0, Math.floor(+msg.from || 0));
+      if (state.match.own && state.match.own.on) { const o = await this.ctx.storage.get('own'); if (o) { try { ws.send(JSON.stringify({ type: 'mpOwnState', ...o })); } catch {} } }
       const actions = state.match.actions.slice(from);
       try { ws.send(JSON.stringify({ type: 'mpBatch', from, actions })); } catch {}
       return;
@@ -831,6 +832,21 @@ export class GameRoom {
         return null;
       }
 
+      case 'mpOwn': {
+        const m = state.match;
+        if (state.ranked || !m.started || m.final || !m.server || !m.srv || (m.own && (m.own.on || m.own.busy))) return null;
+        m.own = m.own || { votes: {}, map: {} };
+        m.own.map = m.own.map || {};
+        if (Number.isInteger(msg.pid) && msg.pid >= 0 && msg.pid < 6) m.own.map[seat.seat] = msg.pid;
+        if (msg.yes && m.own.map[seat.seat] == null) return null;
+        if (msg.yes) m.own.votes[seat.seat] = Date.now(); else delete m.own.votes[seat.seat];
+        delete m.own.err;
+        const need = state.seats.filter(q => q && !q.goneAt && m.conceded[q.seat] == null).map(q => q.seat);
+        if (msg.yes) pushLog(`${seat.name} wants to continue on their own devices`);
+        if (need.length && need.every(k => m.own.votes[k])) { m.own.busy = true; this.ctx.waitUntil(this.goOwn()); }
+        return null;
+      }
+
       case 'mpSolo': {
         const m = state.match;
         if (m.started || state.ranked) return null;
@@ -1069,7 +1085,7 @@ export class GameRoom {
         started: m.started, seed: m.seed, first: m.first, decks, solo: m.solo, moves: (m.actions || []).length,
         format: m.format || 'FreeformCommander', seats: this.seatsNeeded(s), conceded: m.conceded,
         final: m.final || null, rated: m.rated || null, limits: m.limits || null, checks,
-        server: !!m.server, srv: m.srv || null, creator: Number.isInteger(m.creator) ? m.creator : 0, allReady: this.allReady(s), life: s.startingLife || 40, timer: s.timer || 0
+        server: !!m.server, srv: m.srv || null, own: m.own ? { on: !!m.own.on, votes: Object.keys(m.own.votes || {}).map(Number), err: m.own.err || null, busy: !!m.own.busy, at: m.own.at || null } : null, creator: Number.isInteger(m.creator) ? m.creator : 0, allReady: this.allReady(s), life: s.startingLife || 40, timer: s.timer || 0
       },
       seats: s.seats.map(p => ({
         seat: p.seat,
@@ -1098,6 +1114,34 @@ export class GameRoom {
 
   sendAll(payload) {
     for (const sock of this.ctx.getWebSockets()) { try { sock.send(payload); } catch {} }
+  }
+
+  async goOwn() {
+    const state = await this.loadState(), m = state.match;
+    const done = async (err, o) => {
+      const s2 = await this.loadState(), m2 = s2.match;
+      if (!m2.own) return;
+      m2.own.busy = false;
+      if (o) { m2.own.on = true; m2.own.at = Date.now(); m2.actions = []; m2.conceded = {}; await this.clearMoves(); await this.ctx.storage.put('own', o); s2.log.push({ at: Date.now(), seat: -1, text: 'The table continued on their own devices' }); if (s2.log.length > 80) s2.log.shift(); }
+      else { m2.own.err = err; m2.own.votes = {}; }
+      await this.saveState();
+      if (o) this.sendAll(JSON.stringify({ type: 'mpOwnState', ...o }));
+      this.broadcastViews();
+      if (o) await this.arm(Date.now() + 1000);
+    };
+    try {
+      if (!this.env.GAME) return done('This room can’t reach saved games');
+      const code = m.srv.code, exp = Math.floor(Date.now() / 1000) + 60;
+      const sig = b64u(new Uint8Array(await crypto.subtle.sign('HMAC', await rankedKey(this.env), new TextEncoder().encode('own|' + code + '|' + exp))));
+      const r = await this.env.GAME.fetch('https://noctem-game/own', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: true, code, exp, sig }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.state) return done((j && j.error) || 'There’s no saved copy of this game yet');
+      const gz = await new Response(new Blob([new TextEncoder().encode(j.state)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+      let b = ''; const u = new Uint8Array(gz); for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      const map = { ...(m.own && m.own.map || {}) }, used = new Set(Object.values(map));
+      for (const q of state.seats) if (q && map[q.seat] == null) { let k = 0; while (used.has(k)) k++; map[q.seat] = k; used.add(k); }
+      await done(null, { gz: btoa(b), seats: j.seats, names: j.names, updated: j.updated, map });
+    } catch (e) { console.log('continue on our own failed: ' + (e && e.message || e)); await done('Something went wrong loading the save. Try again'); }
   }
 
   broadcastViews() {
