@@ -19,7 +19,7 @@ const cfg = { seats, url: base.replace(/^http/, 'ws') + '/ws' + (local ? '' : q)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : null;
 const f = v => v == null ? 'no data' : v < 10 ? v.toFixed(1) : String(Math.round(v));
-const door = async path => { if (local) return null; try { const r = await fetch(base + (fleet && path === '/stats' ? '/fleet' : path) + q, { headers, signal: AbortSignal.timeout(20000) }), j = await r.json(); if (!fleet || path !== '/stats' || !j.pools) return j; const on = j.pools.filter(p => p.running || p.open); return { open: on.reduce((a, p) => a + (p.open || 0), 0), messages: on.reduce((a, p) => a + (p.messages || 0), 0), kb: on.reduce((a, p) => a + (p.kb || 0), 0), up: on.length ? Math.min(...on.map(p => p.up || 0)) : 0, size: (on[0] || {}).size || null, pools: on.map(p => p.pool + ' ' + p.open) }; } catch (e) { return { error: String(e.message || e) }; } };
+const door = async path => { if (local) return null; try { const r = await fetch(base + (fleet && path === '/stats' ? '/fleet' : path) + q, { headers, signal: AbortSignal.timeout(20000) }), j = await r.json(); if (!fleet || path !== '/stats' || !j.pools) return j; const on = j.pools.filter(p => p.running || p.open); return { open: on.reduce((a, p) => a + (p.open || 0), 0), messages: on.reduce((a, p) => a + (p.messages || 0), 0), kb: on.reduce((a, p) => a + (p.kb || 0), 0), up: on.length ? Math.min(...on.map(p => p.up || 0)) : 0, size: (on[0] || {}).size || null, inside: on.filter(p => p.inside).map(p => ({ pool: p.pool, ...p.inside })), pools: on.map(p => p.pool + ' ' + p.open) }; } catch (e) { return { error: String(e.message || e) }; } };
 
 const kids = [], need = Math.ceil(Math.max(...steps) / per);
 let acc = { s: {}, c: {} }, live = [], lag = [];
@@ -75,6 +75,13 @@ for (const n of steps) {
   say('Games created ' + whole('games created') + ', joined by every player ' + Math.floor(whole('games joined') / seats) + ', ended ' + whole('games ended') + ', counting the warm-up. Time to start a game: typical ' + f((st.start || {}).p50) + ' ms, slowest 5 percent ' + f((st.start || {}).p95) + ' ms.' + (st.rejoin ? ' Time to get back in after a drop: typical ' + f(st.rejoin.p50) + ' ms, worst ' + f(st.rejoin.max) + ' ms.' : ''));
   say('');
   if (now && now.pools) say('Servers in use and their open connections: ' + (now.pools.join(', ') || 'none') + '.');
+  const ins = now && (Array.isArray(now.inside) ? now.inside : now.inside ? [now.inside] : []);
+  for (const x of ins || []) {
+    const L = (o, w) => o && o.jobs ? o.jobs + ' ' + w + ', waited for a slot ' + o.wait_ms + ' ms on average (worst ' + o.wait_max_ms + '), ran ' + o.run_ms + ' ms on average (worst ' + o.run_max_ms + ')' : 'none';
+    say('Inside the server' + (x.pool ? ' ' + x.pool : '') + ': game slots ' + x.slots_busy_pct + ' percent busy (' + x.cpu_slots + ' slots, AI may use ' + x.ai_slots + '). ' + (x.games || 0) + ' games, ' + (x.games_with_players || 0) + ' with a player connected.');
+    say('Players\' work: ' + L(x.players, 'jobs') + '. AI: ' + L(x.ai, 'decisions') + '.');
+    say('Saves: ' + L(x.save, 'saves') + (x.save_write && x.save_write.jobs ? ', writing ' + x.save_write.run_ms + ' ms on average' : '') + '. Copying saves out: ' + (x.copy_out && x.copy_out.jobs ? x.copy_out.jobs + ' copies, ' + x.copy_out.run_ms + ' ms on average, ' + x.copy_out.kb + ' KB, ' + x.copy_out_core_pct + ' percent of a core' : 'none') + '.');
+  }
   if (now && !now.error) say('Front door: ' + now.open + ' connections open, up ' + now.up + ' seconds, server size ' + (now.size || 'unknown') + (relay ? ', relaying ' + relay.perSec + ' messages and ' + relay.kbPerSec + ' KB per second' : '') + '.'); else if (now) say('Front door stats could not be read: ' + now.error + '.');
   say('');
   say('Bot machine: worst stall ' + lagMax + ' ms' + (lagMax > 150 ? '. That is high enough to distort the numbers in this step; the bots, not the server, may be the limit here.' : ', which is fine.'));
