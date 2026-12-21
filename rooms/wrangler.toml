@@ -27,3 +27,19 @@ new_sqlite_classes = ["GameRoom"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["MatchQueue"]
+
+[[ratelimits]]
+name = "RL_CREATE"
+namespace_id = "2101"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[[ratelimits]]
+name = "RL_JOIN"
+namespace_id = "2102"
+
+  [ratelimits.simple]
+  limit = 90
+  period = 60

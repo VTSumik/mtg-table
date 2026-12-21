@@ -3,6 +3,17 @@ const CORS = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
+const ORIGIN_OK = /^https:\/\/((table|www)\.noctem\.cc|noctem\.cc|(www\.)?noctemstudios\.com|([a-z0-9-]+\.)?noctem-tabletop\.pages\.dev)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
+const originOk = req => { const o = req.headers.get('Origin'); return !o || ORIGIN_OK.test(o); };
+async function overLimit(env, name, req) {
+  const rl = env[name];
+  if (!rl) return false;
+  const ip = req.headers.get('cf-connecting-ip') || '';
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nt-rl|' + ip)));
+  const key = Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+  try { return !(await rl.limit({ key })).success; } catch (e) { return false; }
+}
+const slowDown = () => Response.json({ error: 'Too many requests. Wait a minute and try again.' }, { status: 429, headers: { ...CORS, 'Retry-After': '60' } });
 
 const LADDERS = {
   'cedh':             { seats: 4, format: 'Commander', live: false },
@@ -91,6 +102,8 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
+    if (!originOk(req)) return Response.json({ error: 'Not allowed from this site' }, { status: 403, headers: CORS });
+    if (url.pathname !== '/' && await overLimit(env, req.method === 'POST' ? 'RL_CREATE' : 'RL_JOIN', req)) return slowDown();
 
     if (req.method === 'POST' && url.pathname === '/room') {
       return Response.json({ code: makeCode() }, { headers: CORS });
