@@ -180,7 +180,7 @@
     const issue = e => { try { return cardIssue(e); } catch (x) { return null; } };
     const PAIR = /partner|friends forever|choose a background|doctor's companion/i;
     const canSeat = c => canLead(c) && (!cmdrs().length || (cmdrs().length === 1 && PAIR.test(c.oracle || c.oracle_text || '') && PAIR.test(cmdrs()[0].card.oracle || '')));
-    const GEM = r => `<svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 9.5 12 22 3 9.5Z" fill="url(#rar-${r})"/><path d="M12 2 21 9.5 12 22 3 9.5Z" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.2"/></svg>`;
+    const GEM = r => `<svg class="gem" aria-hidden="true"><use href="#nrar-${r[0]}"/></svg>`;
     let SETL = []; Promise.resolve().then(() => loadSets()).then(l => { SETL = (l || []).slice().sort((a, b) => a.name.localeCompare(b.name)); }).catch(() => { });
 
     const cmdrs = () => D.cards.filter(e => e.section === 'cmdr' && e.card);
@@ -241,8 +241,7 @@
 <header class="b-top">
   <button class="b-ib" id="bxX" title="Back to the deck page (B)">${ic.back}</button>
   <div class="b-ttl"><b id="bxName"></b><small id="bxSub"></small></div>
-  <div class="b-pill" id="bxRing"></div>
-  <div class="b-pill t" id="bxPrice"></div>
+  <div class="chips b-chips" id="bxChips"></div>
   <span class="b-saved" id="bxSaved">Saved</span>
   <div class="b-sp"></div>
   <div class="b-flip" id="bxFlip" title="Swap which side is big (D)"><button data-mode="search">Search</button><button data-mode="deck">Deck</button></div>
@@ -257,7 +256,7 @@
   <section class="b-left">
     <div class="b-shead">
       <div class="b-srow">
-        <div class="b-sbox">${ic.search}<input id="bxQ" placeholder="Search names, rules text or types. Scryfall syntax works too" autocomplete="off" spellcheck="false"><kbd class="b-k">/</kbd><div class="b-sugg" id="bxSugg" role="listbox"></div></div>
+        <div class="b-sbox">${ic.search}<input id="bxQ" placeholder="Search cards, rules text or types" title="Plain words search names, rules text and types. Scryfall syntax works too" autocomplete="off" spellcheck="false"><kbd class="b-k">/</kbd><div class="b-sugg" id="bxSugg" role="listbox"></div></div>
         <div class="b-tabs" id="bxTabs"></div>
       </div>
       <div class="b-frow b-fil" id="bxF1"></div>
@@ -331,10 +330,9 @@
       $$('bxName').textContent = D.name || 'Untitled deck';
       const c = cmdrs()[0], fm = fmtOf(D);
       $$('bxSub').textContent = (c ? c.card.name + ' · ' : '') + (fm === 'noctem' ? 'Noctem Commander' : ({ commander: 'Commander' }[D.format] || D.format || 'Commander')) + ' · Bracket ' + bracket();
-      const n = count(), goal = isCmdr() ? 100 : 60, p = Math.min(1, n / goal), r = 9.5, C = 2 * Math.PI * r;
-      $$('bxRing').innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/><circle cx="12" cy="12" r="${r}" fill="none" stroke="${n === goal ? '#7fc8a0' : n > goal ? '#f08a7a' : '#b9a8ff'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C * p} ${C}" transform="rotate(-90 12 12)"/></svg><span>${n} / ${goal}</span>`;
+      const n = count(), cmd = isCmdr(), off = cmd ? n !== 100 : n < 60;
       const usd = D.cards.filter(e => e.section === 'main' || e.section === 'cmdr').reduce((a, e) => a + (e.card && e.card.usd || 0) * e.qty, 0);
-      $$('bxPrice').innerHTML = 'Price <b>' + (usd ? '$' + usd.toFixed(2) : '$0') + '</b>';
+      $$('bxChips').innerHTML = `<span class="chip${off ? ' warn' : ''}" title="${cmd ? 'Commander decks run exactly 100 cards' : 'At least 60 in the main deck'}"><b class="mono">${n}</b> cards</span><span class="chip b-price"><b class="mono">${usd ? '$' + usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '$0'}</b></span>`;
       $$('bxUndo').disabled = !undo.length; $$('bxRedo').disabled = !redo.length;
     }
     function paintTabs() {
@@ -349,13 +347,13 @@
       const ci = CI(), cols = S.cols || (ci ? ci.concat(['C']) : 'WUBRGC'.split(''));
       root.classList.toggle('fold', !!S.fold);
       $$('bxF1').innerHTML = `<span class="b-flab">Type</span>${TYPES.map(t => `<button class="b-ch ${S.types.includes(t) ? 'on' : ''}" data-type="${t}"><i class="ms ms-${t.toLowerCase()}"></i>${t}</button>`).join('')}<span class="b-sp"></span><button class="b-ch" data-fold title="Hide the filters">Hide filters</button>`;
-      $$('bxF2').innerHTML = `<span class="b-flab">Mana value</span>${[0, 1, 2, 3, 4, 5, 6, 7].map(v => `<button class="b-ch b-mv ${S.mv.includes(v) ? 'on' : ''}" data-mv="${v}">${v === 7 ? '7+' : v}</button>`).join('')}<span class="b-div"></span><span class="b-flab">${ci ? 'Colors in your identity' : 'Colors'}</span>${'WUBRGC'.split('').map(k => `<button class="b-ch b-cl ${cols.includes(k) ? 'on' : ''} ${ci && !ci.includes(k) && k !== 'C' ? 'out' : ''}" data-col="${k}" title="${{ W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' }[k]}"><i class="ms ms-${k.toLowerCase()} ms-cost"></i></button>`).join('')}`;
-      $$('bxF3').innerHTML = `<span class="b-flab">Role</span>${ROLE.map(r => `<button class="b-ch ${S.roles.includes(r.k) ? 'on' : ''}" data-role="${r.k}">${r.n}</button>`).join('')}<span class="b-div"></span><button class="b-ch ${S.more ? 'on' : ''}" data-more>More filters${moreCount() ? ' · ' + moreCount() : ''}</button>`;
+      $$('bxF2').innerHTML = `<span class="b-flab">Mana value</span>${[0, 1, 2, 3, 4, 5, 6, 7].map(v => `<button class="b-ch b-mv ${S.mv.includes(v) ? 'on' : ''}" data-mv="${v}">${v === 7 ? '7+' : v}</button>`).join('')}<span class="b-grp2"><span class="b-div"></span><span class="b-flab">${ci ? 'Colors in your identity' : 'Colors'}</span><span class="cks">${'WUBRGC'.split('').map(k => { const nm = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' }[k]; return `<label class="ctog" title="${nm}"${ci && !ci.includes(k) && k !== 'C' ? ' hidden' : ''}><input type="checkbox" data-col="${k}" aria-label="${nm}"${cols.includes(k) ? ' checked' : ''}><i class="ms ms-${k.toLowerCase()} ms-cost"></i></label>`; }).join('')}</span></span>`;
+      $$('bxF3').innerHTML = `<span class="b-flab">Role</span>${ROLE.map(r => `<button class="b-ch ${S.roles.includes(r.k) ? 'on' : ''}" data-role="${r.k}">${r.n}</button>`).join('')}<span class="b-grp2"><span class="b-div"></span><button class="b-ch ${S.more ? 'on' : ''}" data-more>More filters${moreCount() ? ' · ' + moreCount() : ''}</button></span>`;
       const m = $$('bxMore'); m.hidden = !S.more;
-      m.innerHTML = `<label>Power<input id="bxPow" placeholder="e.g. >=4" value="${esc(S.pow)}"></label><label>Toughness<input id="bxTou" placeholder="e.g. <=2" value="${esc(S.tou)}"></label><label>Keyword<input id="bxKw" placeholder="flying, ward" value="${esc(S.kw)}"></label><label>Max price (USD)<input id="bxPr" inputmode="decimal" placeholder="5" value="${esc(S.price)}"></label>
-      <div class="b-fld b-wide"><span>Rarity</span><span class="b-frow">${[['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['mythic', 'Mythic']].map(([r, n]) => `<button class="b-ch b-rar ${S.rar.includes(r) ? 'on' : ''}" data-rar="${r}">${GEM(r)}${n}</button>`).join('')}</span></div>
-      <div class="b-fld b-wide"><span>Set</span><div class="b-set"><button type="button" class="b-ch b-setb ${S.set ? 'on' : ''}" id="bxSetB">${S.set ? `<img alt="" src="https://svgs.scryfall.io/sets/${esc(S.set)}.svg">${esc(S.setName || S.set.toUpperCase())}` : 'Any set'}<i>▾</i></button>${S.set ? '<button type="button" class="b-ch" data-setx title="Any set">Clear</button>' : ''}<div class="b-setp" id="bxSetP" hidden><input id="bxSetQ" placeholder="Search sets" autocomplete="off" spellcheck="false"><div id="bxSetL" role="listbox"></div></div></div></div>
-      <label>${isNx(D) ? 'Eclipses' : 'Game Changers'}<span class="b-seg">${[['', 'Any'], ['is:gamechanger', 'Only'], ['-is:gamechanger', 'None']].map(([v, n]) => `<button data-gc="${v}" class="${S.gc === v ? 'on' : ''}">${n}</button>`).join('')}</span></label>`;
+      m.innerHTML = `<label>Power<input class="tagin" id="bxPow" placeholder="e.g. >=4" value="${esc(S.pow)}"></label><label>Toughness<input class="tagin" id="bxTou" placeholder="e.g. <=2" value="${esc(S.tou)}"></label><label>Keyword<input class="tagin" id="bxKw" placeholder="flying, ward" value="${esc(S.kw)}"></label><label>Max price (USD)<input class="tagin" id="bxPr" inputmode="decimal" placeholder="5" value="${esc(S.price)}"></label>
+      <div class="b-fld b-wide"><span>Rarity</span><span class="chipset">${[['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['mythic', 'Mythic']].map(([r, n]) => `<label class="rchip" title="${n}"><input type="checkbox" data-rar="${r}"${S.rar.includes(r) ? ' checked' : ''}>${GEM(r)}<span>${n}</span></label>`).join('')}</span></div>
+      <div class="b-fld b-wide"><span>Set</span><div class="b-set combo"><button type="button" class="sel cbtn" id="bxSetB" aria-haspopup="listbox">${S.set ? `<img class="sico" alt="" src="https://svgs.scryfall.io/sets/${esc(S.set)}.svg"><span>${esc(S.setName || S.set.toUpperCase())}</span>` : '<span>Any set</span>'}</button>${S.set ? '<button type="button" class="b-ch" data-setx title="Any set">Clear</button>' : ''}<div class="cpanel" id="bxSetP" hidden><input class="tagin" id="bxSetQ" placeholder="Search set / expansion" autocomplete="off" spellcheck="false"><div class="clist" id="bxSetL" role="listbox"></div></div></div></div>
+      <label>${isNx(D) ? 'Eclipses' : 'Game Changers'}<span class="seg gseg">${[['', 'Either'], ['is:gamechanger', 'Only'], ['-is:gamechanger', 'None']].map(([v, n]) => `<button type="button" data-gc="${v}" class="${S.gc === v ? 'on' : ''}">${n}</button>`).join('')}</span></label>`;
       const act = [S.set && (S.setName || S.set.toUpperCase()), S.types.join(', '), S.mv.length && 'MV ' + S.mv.map(v => v === 7 ? '7+' : v).join(', '), S.roles.map(k => ROLE.find(r => r.k === k).n).join(', '), S.cols && 'Colors ' + S.cols.join(''), moreCount() && moreCount() + ' more'].filter(Boolean);
       $$('bxSum').innerHTML = `<button class="b-ch" data-fold>Show filters</button><span>${act.length ? esc(act.join(' · ')) : 'No filters on'}</span>`;
       root.style.setProperty('--rw', RW[S.rsize] + 'px'); root.style.setProperty('--dw', DW[S.dsize] + 'px');
@@ -366,7 +364,7 @@
       const L = $$('bxSetL'); if (!L) return;
       const v = ($$('bxSetQ').value || '').toLowerCase().trim();
       const hit = SETL.filter(x => !v || x.name.toLowerCase().includes(v) || x.code === v).slice(0, 150);
-      L.innerHTML = (v ? '' : '<button type="button" data-set="">Any set</button>') + hit.map(x => `<button type="button" data-set="${esc(x.code)}" data-sn="${esc(x.name)}">${x.icon ? `<img alt="" loading="lazy" src="${esc(x.icon)}">` : '<i></i>'}<span>${esc(x.name)}</span><small>${esc(x.code.toUpperCase())}</small></button>`).join('') + (hit.length ? '' : `<p>${SETL.length ? 'No set matches.' : 'Loading sets'}</p>`);
+      L.innerHTML = (v ? '' : '<button type="button" data-set="">Any set</button>') + hit.map(x => `<button type="button" data-set="${esc(x.code)}" data-sn="${esc(x.name)}">${x.icon ? `<img class="sico" alt="" loading="lazy" src="${esc(x.icon)}">` : '<i class="sico"></i>'}<span>${esc(x.name)}</span><small>${esc(x.code.toUpperCase())}</small></button>`).join('') + (hit.length ? '' : `<p>${SETL.length ? 'No set matches.' : 'Loading sets'}</p>`);
     }
     function openSets(on) {
       const P = $$('bxSetP'); if (!P) return; P.hidden = !on;
@@ -635,8 +633,8 @@
     function paintHand() {
       const cardsIn = hand.lib.slice(0, hand.n), lands = cardsIn.filter(c => isLand(c)).length;
       const cmd = cmdrs().map(e => e.card);
-      overlay(`<div class="hd"><h3>Sample hand</h3><span class="b-pill t">${lands} land${lands === 1 ? '' : 's'} · ${cardsIn.length} cards${hand.mull ? ' · mulligan ' + hand.mull : ''}</span><span class="b-sp"></span><button class="b-ib" data-hd="draw">Draw a card <kbd>D</kbd></button><button class="b-ib" data-hd="mull">Mulligan <kbd>M</kbd></button><button class="b-ib" data-hd="new">New hand <kbd>N</kbd></button><button class="b-ib" data-hd="x">Close</button><button class="b-ib go" data-hd="play" title="Open Playtest with this exact hand (P)">Play this hand <kbd>P</kbd></button></div>
-        <div class="b-hrow">${cmd.length ? `<div class="b-cz"><small>Command zone</small>${cmd.map(c => `<img alt="${esc(c.name)}" src="${esc(c.img)}">`).join('')}</div>` : ''}<div class="b-hand" style="--hn:${Math.max(7, cardsIn.length)}">${cardsIn.map((c, i) => `<img alt="${esc(c.name)}" src="${esc(c.img)}" style="animation-delay:${Math.min(i, 9) * 45}ms">`).join('')}</div></div>`);
+      overlay(`<div class="hd"><h3>Sample hand</h3><span class="chip">${lands} land${lands === 1 ? '' : 's'} · ${cardsIn.length} cards${hand.mull ? ' · mulligan ' + hand.mull : ''}</span><span class="b-sp"></span><button class="b-ib" data-hd="draw">Draw a card <kbd>D</kbd></button><button class="b-ib" data-hd="mull">Mulligan <kbd>M</kbd></button><button class="b-ib" data-hd="new">New hand <kbd>N</kbd></button><button class="b-ib" data-hd="x">Close</button><button class="b-ib go" data-hd="play" title="Open Playtest with this exact hand (P)">Play this hand <kbd>P</kbd></button></div>
+        <div class="b-hrow" style="grid-template-columns:repeat(${cardsIn.length},minmax(0,212px))${cmd.length ? ' 1px minmax(0,212px)' : ''}">${cardsIn.map((c, i) => `<img alt="${esc(c.name)}" src="${esc(c.img)}" style="animation-delay:${Math.min(i, 9) * 45}ms">`).join('')}${cmd.length ? `<i class="b-hsep"></i><div class="b-cz"><small>Command zone</small>${cmd.map(c => `<img alt="${esc(c.name)}" src="${esc(c.img)}">`).join('')}</div>` : ''}</div>`);
     }
     function playHand() {
       if (!hand) return;
@@ -700,6 +698,7 @@
       if (o) { const h = e.target.closest('[data-hd]'); if (e.target === o || (h && h.dataset.hd === 'x')) return closeOverlay(); if (h) { const k = h.dataset.hd; if (k === 'draw') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'new') dealHand(false); if (k === 'mull') dealHand(true); if (k === 'play') playHand(); } return; }
       const t = e.target.closest('button,[data-i],[data-e],summary,input'); if (!t) return;
       const d = t.dataset;
+      if (t.tagName === 'INPUT' && t.type === 'checkbox') setTimeout(() => t.blur(), 0);
       if (t.id === 'bxX' || t.id === 'bxDone') return close();
       if (t.id === 'bxUndo') return doUndo();
       if (t.id === 'bxRedo') return doRedo();
@@ -787,7 +786,7 @@
       const ov = $$('bxOvl').classList.contains('on');
       if (ov) {
         if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); return; }
-        if (hand && $$('bxOvl').querySelector('.b-hand')) { const k = e.key.toLowerCase(); if (k === 'd') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'n') dealHand(false); if (k === 'm') dealHand(true); if (k === 'p') playHand(); }
+        if (hand && $$('bxOvl').querySelector('.b-hrow')) { const k = e.key.toLowerCase(); if (k === 'd') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'n') dealHand(false); if (k === 'm') dealHand(true); if (k === 'p') playHand(); }
         return;
       }
       const inField = e.target.matches && e.target.matches('input,select,textarea');
