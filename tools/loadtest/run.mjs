@@ -80,6 +80,7 @@ for (const n of steps) {
     const L = (o, w) => o && o.jobs ? o.jobs + ' ' + w + ', waited for a slot ' + o.wait_ms + ' ms on average (worst ' + o.wait_max_ms + '), ran ' + o.run_ms + ' ms on average (worst ' + o.run_max_ms + ')' : 'none';
     say('Inside the server' + (x.pool ? ' ' + x.pool : '') + ': game slots ' + x.slots_busy_pct + ' percent busy (' + x.cpu_slots + ' slots, AI may use ' + x.ai_slots + '). ' + (x.games || 0) + ' games, ' + (x.games_with_players || 0) + ' with a player connected.');
     say('Players\' work: ' + L(x.players, 'jobs') + '. AI: ' + L(x.ai, 'decisions') + '.');
+    for (const w of (x.slow_ai || []).slice(0, 5)) say('Slow AI decision: ' + (w.ms / 1000).toFixed(1) + ' s on turn ' + w.turn + ' (' + w.phase + ', ' + w.players + ' players, ' + w.permanents + ' permanents, ' + w.stack + ' on the stack), waiting for: ' + String(w.waiting || '').slice(0, 220));
     say('Saves: ' + L(x.save, 'saves') + (x.save_write && x.save_write.jobs ? ', writing ' + x.save_write.run_ms + ' ms on average' : '') + '. Copying saves out: ' + (x.copy_out && x.copy_out.jobs ? x.copy_out.jobs + ' copies, ' + x.copy_out.run_ms + ' ms on average, ' + x.copy_out.kb + ' KB, ' + x.copy_out_core_pct + ' percent of a core' : 'none') + '.');
   }
   if (now && !now.error) say('Front door: ' + now.open + ' connections open, up ' + now.up + ' seconds, server size ' + (now.size || 'unknown') + (relay ? ', relaying ' + relay.perSec + ' messages and ' + relay.kbPerSec + ' KB per second' : '') + '.'); else if (now) say('Front door stats could not be read: ' + now.error + '.');
@@ -96,6 +97,7 @@ say(knee != null ? 'The slowest 5 percent of moves first went over ' + limit + '
 out.knee = knee;
 for (const k of kids) k.send({ stop: true });
 await sleep(6000);
+if (!fleet && !local) { const slow = await door('/slow'); if (slow && slow.ms) { fs.writeFileSync('loadtest-slow.json', JSON.stringify(slow)); say('The slowest AI decision (' + (slow.ms / 1000).toFixed(1) + ' s) was saved with its game for replay.'); } }
 const stopped = await door('/stop');
 say('');
 say(stopped && stopped.ok ? 'The test server was shut down.' : local ? '' : 'The test server could not be shut down from here; it will sleep by itself after 15 minutes.');
