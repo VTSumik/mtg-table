@@ -315,7 +315,7 @@ function mountSelect(sel){
 }
 document.addEventListener('click',()=>document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.nsel.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nsel-btn')?.setAttribute('aria-expanded','false')})});
-const HB={FreeformCommander:{1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited',6:'cEDH'},NoctemCommander:{1:'Battlecruiser',2:'Clash',3:'High-Power',4:'Unlimited',5:'cEDH'}};
+const HB={FreeformCommander:{1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited',6:'cEDH'},NoctemCommander:{1:'Battlecruiser',2:'Clash',3:'High-Power',4:'Limitless',5:'cEDH'}};
 const hbFmt=()=>$('fmt').value;
 function paintHB(){
   const v=$('fmt').value,f=hbFmt(),N=HB[f],lo=$('hbLo'),hi=$('hbHi');
