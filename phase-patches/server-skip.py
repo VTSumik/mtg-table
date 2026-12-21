@@ -29,6 +29,8 @@ pub struct NtSkip {
     #[serde(default)]
     pub full_control: bool,
     #[serde(default)]
+    pub competitive: bool,
+    #[serde(default)]
     pub stops_me: Vec<u8>,
     #[serde(default)]
     pub stops_op: Vec<u8>,
@@ -221,6 +223,23 @@ fn nt_choices(state: &engine::types::game_state::GameState, actor: engine::types
     (pass, plays)
 }
 
+fn nt_competitive_stop(state: &engine::types::game_state::GameState, mine: bool) -> bool {
+    let phase = serde_json::to_value(&state.phase)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default();
+    let attacking = state
+        .combat
+        .as_ref()
+        .is_some_and(|combat| !combat.attackers.is_empty());
+    match phase.as_str() {
+        "Upkeep" => mine,
+        "DeclareAttackers" | "DeclareBlockers" => attacking,
+        "End" => !mine,
+        _ => false,
+    }
+}
+
 fn nt_should_pass(
     state: &engine::types::game_state::GameState,
     actor: engine::types::player::PlayerId,
@@ -246,7 +265,7 @@ fn nt_should_pass(
         return false;
     }
     if let Some(entry) = top {
-        return entry.controller != actor && !plays;
+        return entry.controller != actor && !plays && !settings.competitive;
     }
     if settings
         .hold
@@ -260,6 +279,9 @@ fn nt_should_pass(
         .find(|player| player.id == actor)
         .is_some_and(|player| !player.mana_pool.is_empty())
     {
+        return false;
+    }
+    if settings.competitive && nt_competitive_stop(state, mine) {
         return false;
     }
     let stops = if mine { &settings.stops_me } else { &settings.stops_op };
