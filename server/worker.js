@@ -66,6 +66,7 @@ export class GameServer extends DurableObject {
       return json({ ok: true });
     }
     if (path === '/__stats') { const c = this.ctx.container; let inside = null; if (c.running && !this.starting) { try { const r = await this.call('/__nt_usage', undefined, 5000); if (r.ok) inside = await r.json(); else await r.body?.cancel(); } catch (e) { } } return json({ inside, open: this.open, ai: this.aiLoad, load: this.load(), holds: this.held(), seen: this.seen, up: Math.round((Date.now() - this.born) / 1000), messages: this.msgs, kb: Math.round(this.bytes / 1024), running: !!c.running, size: await this.ctx.storage.get('size') || null }); }
+    if (path === '/__slow') { if (this.size === null) return json({ error: 'not a test server' }, 403); if (!this.ctx.container.running) return json(null); const r = await this.call('/__nt_slow', undefined, 30000); return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json' } }); }
     if (path === '/__stop') { if (this.size === null) return json({ error: 'not a test server' }, 403); if (this.ctx.container.running) await this.stop('test ended'); return json({ ok: true }); }
     this.starting ??= this.ready().finally(() => { this.starting = undefined; });
     await this.starting;
@@ -312,6 +313,7 @@ export default {
       if (!test) return json({ error: 'Test servers only' }, 403);
       const stub = env.GAME_SERVER.get(env.GAME_SERVER.idFromName(pool));
       if (url.pathname === '/stop') return stub.fetch(clean('http://container/__stop', undefined, size));
+      if (url.pathname === '/slow') return stub.fetch(clean('http://container/__slow', undefined, size));
       if (url.pathname === '/ws') { if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'WebSocket only' }, 426); return stub.fetch(clean('http://container/ws', req, size)); }
       return json({ error: 'Unknown' }, 404);
     }
