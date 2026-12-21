@@ -70,3 +70,11 @@
 
   window.TTImg = { fix: fix, direct: direct, uris: uris, card: function (c) { walk(c, 0); return c; }, art: ART };
 })();
+
+(function () {
+  if (/^\/(game|playtest|table)(\.html)?$/.test(location.pathname)) return;
+  try { document.documentElement.style.touchAction = 'pan-x pan-y'; } catch (e) { }
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('wheel', function (e) { if (e.ctrlKey && matchMedia('(pointer:coarse)').matches) e.preventDefault(); }, { passive: false });
+})();
