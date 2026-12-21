@@ -21,7 +21,7 @@ window.NOCTEM = (function () {
   var FLOOR99 = { 'library of alexandria': 2, 'primeval titan': 3, 'leovold, emissary of trest': 2, 'rofellos, llanowar emissary': 3, 'jeweled lotus': 3, 'fastbond': 3, 'karakas': 3, 'recurring nightmare': 3, 'paradox engine': 3, 'prophet of kruphix': 3, 'upheaval': 3, 'emrakul, the aeons torn': 3, 'sundering titan': 3, 'ancestral recall': 3, 'nadu, winged wisdom': 3, 'erayo, soratami ascendant': 3 };
   var FAST_BACK = ['Rofellos, Llanowar Emissary', 'Jeweled Lotus', 'Fastbond'];
   var CZ = { 'golos, tireless pilgrim': { t: 2 }, 'karn, the great creator': { t: 3 }, 'oko, thief of crowns': { t: 3 }, 'narset, parter of veils': { t: 3 }, 'leovold, emissary of trest': { t: 4 }, 'nadu, winged wisdom': { t: 4 }, 'erayo, soratami ascendant': { t: 4 } };
-  var TIER = { 1: 'Battlecruiser', 2: 'Clash', 3: 'High-Power', 4: 'Unlimited', 5: 'cEDH' };
+  var TIER = { 1: 'Battlecruiser', 2: 'Clash', 3: 'High-Power', 4: 'Limitless', 5: 'cEDH' };
   var NO_LEAD = [];
   var WHEELS = ['Wheel of Fortune', 'Timetwister', 'Windfall', 'Echo of Eons', 'Time Spiral', 'Reforge the Soul', 'Magus of the Wheel', "Day's Undoing", 'Whispering Madness', 'Winds of Change', "Jace's Archivist", 'Wheel of Fate', "Teferi's Puzzle Box", 'Incendiary Command'];
   var key = function (n) { return String(n || '').split(' // ')[0].trim().toLowerCase(); };
@@ -75,9 +75,9 @@ window.NOCTEM = (function () {
       (cmdrs || []).forEach(function (c) { var z = CZ[key(c.name)]; if (self.isEclipse(c, isGC) || (z && z.ecl)) add(c, 1); });
       (main || []).forEach(function (c) { if (self.isEclipse(c, isGC)) add(c); });
       var en = ecl.map(function (c) { return c.name; }), fn = fast.map(function (c) { return c.name; });
-      if (fast.length > 3) up(4, { k: 'Fast mana Eclipses', n: fast.length, cards: fn, line: 'Bracket 3 (High-Power) allows up to three fast mana Eclipses. Bracket 4 (Unlimited) has no limit.' });
+      if (fast.length > 3) up(4, { k: 'Fast mana Eclipses', n: fast.length, cards: fn, line: 'Bracket 3 (High-Power) allows up to three fast mana Eclipses. Bracket 4 (Limitless) has no limit.' });
       else if (fast.length) up(3, { k: 'Fast mana Eclipses', n: fast.length, cards: fn, line: 'Brackets 1 and 2 allow no fast mana Eclipses. Bracket 3 (High-Power) allows up to three.' });
-      if (ecl.length > 10) up(4, { k: 'Eclipses', n: ecl.length, cards: en, line: 'Bracket 3 (High-Power) allows up to ten Eclipses. Bracket 4 (Unlimited) has no limit.' });
+      if (ecl.length > 10) up(4, { k: 'Eclipses', n: ecl.length, cards: en, line: 'Bracket 3 (High-Power) allows up to ten Eclipses. Bracket 4 (Limitless) has no limit.' });
       else if (ecl.length > 3) up(3, { k: 'Eclipses', n: ecl.length, cards: en, line: 'Bracket 2 (Clash) allows up to three Eclipses. Bracket 3 (High-Power) allows up to ten.' });
       else if (ecl.length > 1) up(2, { k: 'Eclipses', n: ecl.length, cards: en, line: 'Bracket 1 (Battlecruiser) allows one Eclipse. Bracket 2 (Clash) allows up to three.' });
       else if (ecl.length) why.push({ t: 1, r: { k: 'Eclipses', n: 1, cards: en, line: 'Bracket 1 (Battlecruiser) allows one Eclipse, as long as it is not fast mana.' } });
