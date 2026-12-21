@@ -158,7 +158,8 @@ let fitRaf=0;addEventListener('scroll',()=>{cancelAnimationFrame(fitRaf);fitRaf=
 addEventListener('resize',fitSide);
 let SLOCK=false;
 const navH=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tt-nav-h'))||92;
-function snapY(){const t=document.querySelector('.tools');return t?Math.max(0,Math.round(scrollY+t.getBoundingClientRect().top-navH()-4)):scrollY}
+const navOff=()=>{const n=document.querySelector('.tt-nav');return n&&getComputedStyle(n).position==='absolute'?0:navH()+4};
+function snapY(){const t=document.querySelector('.tools');return t?Math.max(0,Math.round(scrollY+t.getBoundingClientRect().top-navOff())):scrollY}
 function searchLive(){const b=$('body');return !!(UI.sres&&deck&&UI.tab==='deck'&&b&&b.isConnected&&b.classList.contains('split')&&!b.classList.contains('gone')&&innerWidth>700)}
 function lockSearch(){const on=searchLive();
  document.documentElement.classList.toggle('slock',on);
@@ -166,8 +167,8 @@ function lockSearch(){const on=searchLive();
  if(!SLOCK){SLOCK=true;scrollTo(0,snapY())}
  fitSplit();backBtn()}
 function fitSplit(){const r=$('sres'),bar=document.querySelector('.dls .bar'),t=document.querySelector('.tools');if(!r||!bar||!t||!document.documentElement.classList.contains('slock'))return;
- const off=t.getBoundingClientRect().top-navH()-4;
- const box=bar.closest('.dls')||bar.parentElement,cs=getComputedStyle(box),end=box.getBoundingClientRect().bottom-(parseFloat(cs.paddingBottom)||0)-(parseFloat(cs.borderBottomWidth)||0),h=r.getBoundingClientRect().height+innerHeight-end+off-6;document.documentElement.style.setProperty('--sph',Math.max(260,Math.round(h))+'px')}
+ const off=t.getBoundingClientRect().top-navOff();
+ const box=bar.closest('.dls')||bar.parentElement,cs=getComputedStyle(box),end=box.getBoundingClientRect().bottom-(parseFloat(cs.paddingBottom)||0)-(parseFloat(cs.borderBottomWidth)||0),h=r.getBoundingClientRect().height+innerHeight-end+off-6;document.documentElement.style.setProperty('--sph',Math.max(Math.min(260,Math.round(innerHeight*.45)),Math.round(h))+'px')}
 function backBtn(){let B=$('sback');const on=document.documentElement.classList.contains('slock');
  if(!B){if(!on)return;B=document.createElement('button');B.id='sback';B.type='button';B.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';B.onclick=()=>scrollTo({top:snapY(),behavior:'smooth'});document.body.appendChild(B)}
  const d=on?snapY()-scrollY:0,show=on&&Math.abs(d)>48;

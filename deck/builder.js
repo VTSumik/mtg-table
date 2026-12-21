@@ -27,9 +27,9 @@
   try { const q = new URLSearchParams(location.search); if (q.has('m2')) { if (q.get('m2') === '0') localStorage.removeItem('tt.m2'); else localStorage.setItem('tt.m2', '1'); } if (localStorage.getItem('tt.m2') === '1') document.body.classList.add('m2'); } catch (x) { }
   if (!window.__nxPatched) {
     window.__nxPatched = true;
-    const SGW = [120, 150, 190, 240];
-    let sgi = +(localStorage.getItem('tt.sgw') ?? (innerWidth >= 2200 ? 2 : 1));
-    const applySize = () => document.documentElement.style.setProperty('--sgw', SGW[sgi] + 'px');
+    const SGW = [120, 150, 190, 240], SGC = [4, 3, 2, 1];
+    let sgi = +(localStorage.getItem('tt.sgw') ?? (innerWidth >= 2200 || Math.min(innerWidth, innerHeight) <= 520 ? 2 : 1));
+    const applySize = () => { document.documentElement.style.setProperty('--sgw', SGW[sgi] + 'px'); document.documentElement.style.setProperty('--sgc', SGC[sgi]); };
     applySize();
 
     window.runSearch = async function (raw, order, more) {
@@ -578,7 +578,7 @@
       if (!animate) root.classList.add('drag-x');
       const wi = insOn ? Math.max(260, Math.min(560, L.wi)) : 0, si = insOn ? 8 : 0;
       let wd;
-      if (R.mode === 'land') wd = Math.round(Math.max(230, Math.min(340, W * .36)));
+      if (R.mode === 'land') wd = Math.round(Math.max(Math.max(230, W * .3), Math.min(W * .7, W * (L.wl || .4))));
       else {
         const minLeft = R.mode === 'mid' ? 360 : 420;
         wd = L.mode === 'deck' ? (L.wdk || W - wi - si - 8 - minLeft - 60) : L.ws;
@@ -603,13 +603,13 @@
     });
     root.addEventListener('pointermove', e => {
       if (!sx) return;
-      if (sx.which === 'd') { const wd = Math.round(sx.right - e.clientX - 4); if (L.mode === 'deck') L.wdk = wd; else L.ws = wd; }
+      if (sx.which === 'd') { const wd = Math.round(sx.right - e.clientX - 4); if (R.mode === 'land') L.wl = Math.max(.3, Math.min(.7, wd / (sx.right - sx.left))); else if (L.mode === 'deck') L.wdk = wd; else L.ws = wd; }
       else { L.wi = Math.round(sx.dLeft - e.clientX - 4); }
       layout(false); root.classList.add('drag-x');
     });
     const endDrag = () => { if (!sx) return; sx.sp.classList.remove('act'); sx = null; root.classList.remove('drag-x'); save(); };
     root.addEventListener('pointerup', endDrag); root.addEventListener('pointercancel', endDrag);
-    root.addEventListener('dblclick', e => { const sp = e.target.closest('.b-split'); if (!sp) return; if (sp.dataset.split === 'd') { if (L.mode === 'deck') L.wdk = 0; else L.ws = 460; } else L.wi = 360; layout(true); save(); });
+    root.addEventListener('dblclick', e => { const sp = e.target.closest('.b-split'); if (!sp) return; if (sp.dataset.split === 'd') { if (R.mode === 'land') L.wl = .4; else if (L.mode === 'deck') L.wdk = 0; else L.ws = 460; } else L.wi = 360; layout(true); save(); });
 
     function setFocus(i) {
       const items = list(); if (!items.length) return;

@@ -1552,3 +1552,8 @@ body.m2 .gridv.compact .tl{width:100%!important}
 body.m2 .gridv .grp.sm{flex:1 1 100%}
 }
 @media (max-height:520px) and (orientation:landscape){body.m2 .gjump{position:static}}
+@media (max-width:700px){.body.split:not(.sfull){grid-template-columns:minmax(0,1fr)!important}.body.split .nxdiv{display:none}}
+@media (max-width:700px),(orientation:landscape) and (max-height:520px) and (max-width:980px){.sgrid,.body.split .sgrid,.body.split.sfull .sgrid{grid-template-columns:repeat(var(--sgc,2),minmax(0,1fr))!important}.dls.dls:has(.body.split){max-width:none!important}}
+@media (orientation:landscape) and (max-height:520px) and (max-width:980px){html.slock .body.split .sres{overflow-y:auto!important;overscroll-behavior:contain!important}}
+#sres{container-type:inline-size}
+@container (max-width:520px){#sres .srh{flex-wrap:wrap;row-gap:8px;column-gap:8px;align-items:center}#sres .srh>b{white-space:nowrap;flex:1 1 auto}#sres .srh>span[style]{display:none}#sres .srh .nxsz{margin-right:0}#sres .srh .lbl{font-size:0;gap:0;flex:1 1 90px;min-width:0}#sres .srh .lbl .fsel{font-size:13px;width:100%}#sres .srh [data-sfull]{font-size:0;width:34px;padding:0;justify-content:center}#sres .srh [data-sfull]::before{content:"\25C2";font-size:14px}}

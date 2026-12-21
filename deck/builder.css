@@ -351,7 +351,7 @@ body:has(#nbx) .ovl{z-index:9600!important}
 #nbx.m-land .b-sp,#nbx.m-phone .b-top .b-sp{display:none}
 #nbx.m-land .b-ib,#nbx.m-phone .b-ib{height:38px;min-width:38px;padding:0 10px}
 #nbx.m-mid .b-main{grid-template-columns:minmax(0,1fr) 0 0 8px var(--wd)}
-#nbx.m-land .b-main{grid-template-columns:minmax(0,1fr) 0 0 0 var(--wd)}
+#nbx.m-land .b-main{grid-template-columns:minmax(0,1fr) 0 0 10px var(--wd)}
 #nbx.m-land .b-deck{border-left:1px solid var(--ln)}
 #nbx.m-land .b-frow,#nbx.m-phone .b-frow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
 #nbx.m-land .b-frow::-webkit-scrollbar,#nbx.m-phone .b-frow::-webkit-scrollbar{display:none}
@@ -452,3 +452,7 @@ body:has(#nbx) .ovl{z-index:9600!important}
 #nbx #bxDone,#nbx .b-top>.b-ib{flex:none}
 body:has(#nbx) #ctx{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}
 @media (hover:none){body:has(#nbx) #ctx .keys,body:has(#nbx) #ctx kbd{display:none}}
+html:has(#nbx),html:has(#nbx) body{overflow:hidden!important;overscroll-behavior:none}
+#nbx.m-land .b-split[data-split="d"]{visibility:visible;pointer-events:auto}
+#nbx.m-land .b-split[data-split="d"]::before{content:"";position:absolute;top:0;bottom:0;left:-12px;right:-12px}
+#nbx.m-land .b-split[data-split="d"] i{opacity:1;height:52px;margin-top:-26px;background:rgba(185,168,255,.5)}
