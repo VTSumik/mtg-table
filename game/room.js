@@ -116,6 +116,7 @@ function paintDeckPick(st){
 function roomState(st){
  window.MP_STATE=st;applyCmdrArt(st);const m=st.match;
  if(st.ranked)return roomClassic();
+ if(m&&m.own&&m.own.on)return roomClassic();
  if(MP_BOOTED&&m&&!m.started)return location.reload();
  if(!MP_BOOTED)paintLobby(st);
  roomFinal(st);
@@ -141,7 +142,7 @@ if(window.MP_ROOM){
   if(!(window.TTMultiplayer&&window.TTAccount&&TTAccount.user&&TTAccount.user()))return roomClassic();
   window.MP_CONN=TTMultiplayer.connect(window.MP_ROOM,{
    onOpen:()=>{if(!MP_BOOTED)setBadge('Connected');lobbyButtons()},
-   onState:roomState,onBatch:()=>{},onAction:()=>{},
+   onState:roomState,onBatch:()=>{},onAction:()=>{},onMessage:d=>{if(d&&d.type==='mpOwnState')roomClassic()},
    onClose:()=>{if(!MP_BOOTED)setBadge('Reconnecting…')},
    onDenied:why=>{setBadge(why||'You can’t join this room');const go=$('startB');go.disabled=true;go.textContent=why||'You can’t join this room';if(/handle/i.test(why||'')){go.disabled=false;go.textContent='Pick your handle';go.onclick=()=>{location.href='/profile-edit'}}}})})();
  setInterval(()=>{const st=window.MP_STATE;if(st&&!MP_BOOTED)paintInvites(st)},4000);

@@ -1,11 +1,11 @@
 'use strict';
 let CB=null;const DC={0:[],1:[]},ANN=new Set();
 const ckey=n=>String(n||'').split(' // ')[0].toLowerCase();
-async function loadCombos(){try{const r=await fetch('../engine/combos.json');if(!r.ok)return 0;const d=await r.json();d.byCard=new Map();
- d.combos.forEach((c,i)=>c[1].forEach(k=>{const key=ckey(d.cards[k]);let a=d.byCard.get(key);if(!a){a=[];d.byCard.set(key,a)}a.push(i)}));CB=d;return d.combos.length}catch{return 0}}
-function deckCombos(main,cmd){if(!CB)return[];const keys=new Set([...main,...cmd].map(ckey)),ck=new Set(cmd.map(ckey)),cand=new Set();
- for(const k of keys)for(const i of CB.byCard.get(k)||[])cand.add(i);
- return[...cand].filter(i=>{const c=CB.combos[i];return c[1].every((k,j)=>{const key=ckey(CB.cards[k]);return keys.has(key)&&(!(c[2]&(1<<j))||ck.has(key))})}).sort((a,b)=>a-b).slice(0,300)}
+let CBW=null,CBQ=0;const CBP=new Map(),DCT={};
+function loadCombos(){return new Promise(res=>{try{CB=null;if(CBW)CBW.terminate();const w=CBW=new Worker('/game/combo-worker.js?v=1');
+ w.onmessage=e=>{const m=e.data;if('ready' in m){if(m.ready)CB={combos:{},cards:{},feats:{}};res(m.ready);return}const f=CBP.get(m.id);if(!f)return;CBP.delete(m.id);if(CB){Object.assign(CB.combos,m.combos);Object.assign(CB.cards,m.cards);Object.assign(CB.feats,m.feats)}f(m.idx)};
+ w.onerror=()=>res(0);w.postMessage({load:new URL('/engine/combos.json',location.href).href})}catch{res(0)}})}
+function dcSet(i,main,cmd){DC[i]=[];if(!CBW||!CB)return;const id=++CBQ;DCT[i]=id;CBP.set(id,idx=>{if(DCT[i]===id)DC[i]=idx});CBW.postMessage({id,main:[...(main||[])],cmd:[...(cmd||[])]})}
 const comboNames=c=>c[1].map(k=>CB.cards[k]);
 const comboText=c=>c[3].map(k=>CB.feats[k]).join(' · ');
 function piecesWhere(g,p,withHand){const s=new Set();for(const o of Object.values(g.objects)){if(!o.name||o.name==='Hidden Card')continue;

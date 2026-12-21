@@ -60,6 +60,7 @@ async function sendMyMpDeck(type){
 
 async function startSharedMatch(st){
  if(MP_BOOTED||!ENG.ready||!st.match||!st.match.started)return;
+ if(st.match.own&&st.match.own.on){if(typeof OWN!=='undefined'&&OWN.data)await ownBoot();return}
  if(st.match.server&&typeof srvRoom==='function'){if(!st.match.final&&!(SRV.dead&&st.match.srv&&SRV.dead===st.match.srv.code))await srvRoom(st);return}
  MP_BOOTED=true;
  const m0=st.match,d0=m0.decks[0],d1=m0.decks[1],nS=m0.solo!=null?2:Math.min(4,Math.max(2,+m0.seats||2)),dx=[...Array(Math.max(0,nS-2)).keys()].map(i=>m0.decks[i+2]||{main:[],commander:[]});
@@ -77,7 +78,7 @@ async function startSharedMatch(st){
  if(r.error){step('Could not start match: '+r.error,'bad');MP_BOOTED=false;return}
  resetTable();
  const allD=[d0,d1,...dx],myD=allD[mySeat],opD=allD[OP];
- allD.forEach((d,i)=>{DC[i]=deckCombos(d.main,d.commander)});
+ allD.forEach((d,i)=>{dcSet(i,d.main,d.commander)});
  const oppSeat=st.seats?.find(p=>p.seat===OP);
  P.o1.av=oppSeat?.avatar||''; P.o1.name=window.MP_SOLO?'Goldfish':(oppSeat?.name||(opD.commander[0]?opD.commander[0].split(',')[0]:'Opponent'));
  if(nS>2){[...Array(nS).keys()].filter(i=>i!==ME).forEach((sn,j)=>{const k='o'+(j+1),so=st.seats?.find(p=>p.seat===sn),dd=allD[sn];seatP(k);P[k].name=so?.name||(dd&&dd.commander[0]?dd.commander[0].split(',')[0]:'Opponent');P[k].av=so?.avatar||''})}
@@ -106,8 +107,8 @@ async function mpDrain(){
  if(MP_BOOTED)refresh()}
 async function mpRebuild(){
  console.warn('Room order differed from this screen; rebuilding the game from the room');
- MP_PENDING.length=0;MP_BOOTED=false;await startSharedMatch(window.MP_STATE)}
-function mpReceive(evs){for(const ev of evs)if(ev&&typeof ev.seq==='number')MP_LOG[ev.seq]=ev;MP_CHAIN=MP_CHAIN.then(mpDrain)}
+ MP_PENDING.length=0;MP_BOOTED=false;if(typeof OWN!=='undefined')OWN.booted=null;await startSharedMatch(window.MP_STATE)}
+function mpReceive(evs){for(const e of evs){const ev=typeof ownLocalize==='function'?ownLocalize(e):e;if(ev&&typeof ev.seq==='number')MP_LOG[ev.seq]=ev}MP_CHAIN=MP_CHAIN.then(mpDrain)}
 
 function setBadge(t){const b=$('mpBadge');if(b)b.textContent=t}
 function lobbyButtons(){
@@ -230,6 +231,7 @@ function initMultiplayerRoom(){
    if(st.match&&st.match.started&&ENG.ready&&!MP_BOOTED)MP_CHAIN=MP_CHAIN.then(()=>startSharedMatch(st));
   },
   onAction:ev=>mpReceive([ev]),
+  onMessage:d=>{if(d&&d.type==='mpOwnState'&&typeof ownState==='function')ownState(d)},
   onClose:()=>setBadge('Reconnecting…'),
   onDenied:why=>{setBadge(why||'You can\u2019t join this room');const go=$('startB');go.disabled=true;go.textContent=why||'You can\u2019t join this room';if(/handle/i.test(why||'')){go.disabled=false;go.textContent='Pick your handle';go.onclick=()=>{location.href='/profile-edit'}}$('soloB').style.display='none'}
  });
@@ -273,8 +275,9 @@ setInterval(async()=>{
  const o=await eng('outcome');
  if(!o||!o.over){MP_RESULT_SENT=false;return}
  const n=(window.MP_STATE&&window.MP_STATE.match&&window.MP_STATE.match.seats)||o.seats||2,places={};
- for(let i=0;i<n;i++)places[i]=o.winner==null?1:(i===o.winner?1:2);
- window.MP_CONN.send({type:'mpResult',places,turn:o.turn,hash:JSON.stringify([o.winner,o.turn,o.life])});
+ const w=o.winner==null?null:(window.OWN_INV&&window.OWN_INV[o.winner]!=null?window.OWN_INV[o.winner]:o.winner);
+ for(let i=0;i<n;i++)places[i]=w==null?1:(i===w?1:2);
+ window.MP_CONN.send({type:'mpResult',places,turn:o.turn,hash:JSON.stringify([w,o.turn,o.life])});
 },800);
 
 function mpRecord(st){
