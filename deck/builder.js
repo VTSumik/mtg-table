@@ -234,6 +234,8 @@
       back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
       mark: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
       card: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 15h8M8 11h5"/></svg>',
+      minus: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+      plus: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
       hand: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-10 7 12)"/><rect x="11" y="5" width="9" height="13" rx="1.5" transform="rotate(8 15 11)"/></svg>'
     };
     const root = document.createElement('div'); root.id = 'nbx'; document.body.appendChild(root);
@@ -417,7 +419,7 @@
     function cardHTML(c, i) {
       const n = norm(c), k = inDeck(n.name);
       if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span class="b-im">${n.gc}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button><small>${money(n.usd)}</small></div></div>`;
-      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${k ? `<span class="b-qty">x${k}</span>` : ''}${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : ''}${n.gcb}<div class="b-acts"><button data-add="${i}">${k ? 'Another' : 'Add'}</button><button class="c" data-cons="${i}" title="Consider">${ic.mark}</button></div></div>`;
+      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : ''}${n.gcb}${k ? `<span class="stp"><button type="button" data-bxdec="${i}" aria-label="Remove one ${esc(n.name)}">${ic.minus}</button><output>${k}</output><button type="button" data-bxinc="${i}" aria-label="Add one ${esc(n.name)}">${ic.plus}</button></span>` : ''}</div>`;
     }
     function list() { return S.tab === 'search' ? R.view || [] : S.tab === 'recs' ? (R.recFlat || []) : S.tab === 'maybe' ? (R.mbList || []) : []; }
 
@@ -650,7 +652,7 @@
     function paintHand() {
       const cardsIn = hand.lib.slice(0, hand.n), lands = cardsIn.filter(c => isLand(c)).length;
       const cmd = cmdrs().map(e => e.card);
-      overlay(`<div class="hd"><h3>Sample hand</h3><span class="chip">${lands} land${lands === 1 ? '' : 's'} · ${cardsIn.length} cards${hand.mull ? ' · mulligan ' + hand.mull : ''}</span><span class="b-sp"></span><button class="b-ib" data-hd="draw">Draw a card <kbd>D</kbd></button><button class="b-ib" data-hd="mull">Mulligan <kbd>M</kbd></button><button class="b-ib" data-hd="new">New hand <kbd>N</kbd></button><button class="b-ib" data-hd="x">Close</button><button class="b-ib go" data-hd="play" title="Open Playtest with this exact hand (P)">Play this hand <kbd>P</kbd></button></div>
+      overlay(`<div class="hd"><h3>Sample hand</h3><span class="chip">${lands} land${lands === 1 ? '' : 's'} · ${cardsIn.length} cards${hand.mull ? ' · mulligan ' + hand.mull : ''}</span><span class="b-sp"></span><button class="b-ib" data-hd="draw">Draw a card<kbd>D</kbd></button><button class="b-ib" data-hd="mull">Mulligan<kbd>M</kbd></button><button class="b-ib" data-hd="new">New hand<kbd>N</kbd></button><button class="b-ib" data-hd="x">Close</button><button class="b-ib go" data-hd="play" title="Open Playtest with this exact hand (P)">Play this hand<kbd>P</kbd></button></div>
         <div class="b-hrow" style="grid-template-columns:repeat(${cardsIn.length},minmax(0,212px))${cmd.length ? ' 1px minmax(0,212px)' : ''}">${cardsIn.map((c, i) => `<img alt="${esc(c.name)}" src="${esc(c.img)}" style="animation-delay:${Math.min(i, 9) * 45}ms">`).join('')}${cmd.length ? `<i class="b-hsep"></i><div class="b-cz"><small>Command zone</small>${cmd.map(c => `<img alt="${esc(c.name)}" src="${esc(c.img)}">`).join('')}</div>` : ''}</div>`);
     }
     function playHand() {
@@ -662,7 +664,8 @@
     }
     function help() {
       const k = [['/', 'Search'], ['Enter', 'Add the card you are on'], ['Shift+Enter', 'Put it in Considering'], ['Arrow keys', 'Move through results'], ['Esc', 'Back to the search box'], ['D', 'Swap: big search or big deck'], ['I', 'Big card panel on or off'], ['H', 'Deal a sample hand'], ['B', 'Back to the deck page'], ['Ctrl+Z', 'Undo'], ['Ctrl+Shift+Z', 'Redo'], ['Right-click', 'More options on any card'], ['Drag', 'Cards in or out of the deck'], ['Double-click a divider', 'Reset its size']];
-      overlay(`<div class="hd"><h3>Shortcuts</h3><span class="b-sp"></span><button class="b-ib go" data-hd="x">Close</button></div><div class="b-keys">${k.map(([a, b]) => `<div><span>${b}</span><kbd class="b-k">${a}</kbd></div>`).join('')}</div>`);
+      const cap = a => /^(Arrow keys|Right-click|Drag|Double-click a divider)$/.test(a) ? `<span class="keys"><small class="b-kx">${a}</small></span>` : `<span class="keys">${(() => { try { return kcaps(a); } catch (x) { return `<kbd>${esc(a)}</kbd>`; } })()}</span>`;
+      overlay(`<div class="hd"><h3>Shortcuts</h3><span class="b-sp"></span><button class="b-ib go" data-hd="x">Close</button></div><div class="b-keyw">${[0, 1, 2].map(c => `<div class="keyl">${k.slice(c * 5, c * 5 + 5).map(([a, b]) => `${cap(a)}<span>${b}</span>`).join('')}</div>`).join('')}</div>`);
     }
 
     let st = 0, ask = 0;
@@ -741,6 +744,14 @@
       if ('clear' in d) { Object.assign(S, { text: '', types: [], mv: [], cols: null, roles: [], gc: '', rar: [], pow: '', tou: '', price: '', kw: '', set: '', setName: '' }); qi.value = ''; R.q = ''; R.cards = []; paintFilters(); paintResults(); paintDeck(); save(); return; }
       if (d.loosen) { const k = d.loosen; if (k === 'types') S.types = []; if (k === 'mv') S.mv = []; if (k === 'roles') S.roles = []; if (k === 'cols') S.cols = null; if (k === 'more') Object.assign(S, { gc: '', rar: [], pow: '', tou: '', price: '', kw: '', set: '', setName: '' }); return rerun(); }
       if (d.recent != null) { const r = S.recent[+d.recent]; Object.assign(S, r.f); qi.value = S.text; S.tab = 'search'; return rerun(); }
+      if (d.bxinc != null || d.bxdec != null) {
+        e.stopPropagation(); const c = list()[+(d.bxinc ?? d.bxdec)]; if (!c) return;
+        const nmc = c._entry ? c._entry.card.name : c.name;
+        const have = c._entry || D.cards.find(x => x.card && nm(x.card.name) === nm(nmc) && (x.section === 'main' || x.section === 'cmdr'));
+        if (d.bxdec != null) { if (have) removeOne(have); return; }
+        if (have) { snap(); have.qty++; have._new = Date.now(); toastMsg('Another ' + nmc, true); commit(); } else add(c);
+        return;
+      }
       if (d.add != null || d.cons != null) { e.stopPropagation(); const c = list()[+(d.add ?? d.cons)]; if (!c) return; if (c._entry) { if (d.cons == null) moveTo(c._entry, 'main'); return; } add(c, d.cons != null ? 'maybe' : 'main'); return; }
       if (d.iadd) { if (current && current.raw) add(current.raw, d.iadd); return; }
       if (d.imove) { if (current && current.entry) moveTo(current.entry, d.imove); return; }
@@ -799,7 +810,7 @@
     root.addEventListener('pointerdown', e => {
       if (e.button !== 0 || PD) return;
       const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]');
-      if (!n || e.target.closest('.b-acts, .rm, .b-fl, .sd button, input, select')) return;
+      if (!n || e.target.closest('.b-acts, .stp, .rm, .b-fl, .sd button, input, select')) return;
       PD = { n, id: e.pointerId, sx: e.clientX, sy: e.clientY, on: false, touch: e.pointerType !== 'mouse' };
     });
     const dStart = (x, y) => {

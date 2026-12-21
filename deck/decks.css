@@ -1529,3 +1529,7 @@ body:has(#sback.show) #toast{bottom:calc(84px + var(--tt-tabs-h,0px))}
 .body.split .gridv.compact .grp.sm .tiles{grid-template-columns:repeat(var(--n),118px)}
 @media(max-width:700px){.gridv:not(.compact) .tiles{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.gridv .grp.sm{flex:1 1 100%}.gridv .grp.sm .tiles{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.gridv.compact .grp.sm .tiles{grid-template-columns:repeat(auto-fill,138px)}}
 .rchip .gem{width:18px;height:18px}
+textarea.dname{display:block;resize:none;overflow:hidden;field-sizing:content;min-height:0;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:balance}
+@media (min-width:901px){.dname.long{font-size:36px;line-height:40px}}
+.pub-ro h1.dname{white-space:normal;overflow:visible;text-overflow:clip;text-wrap:balance}
+#ana>.sec.shut>:not(h2){display:none!important}

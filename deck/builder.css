@@ -133,7 +133,7 @@
 #nbx .b-insp .big{position:relative}
 #nbx .b-insp .big img{width:100%;display:block;border-radius:4.6%/3.4%;box-shadow:0 14px 40px rgba(0,0,0,.6)}
 #nbx .b-insp .flip{position:absolute;right:10px;bottom:10px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--ln2);background:rgba(8,6,16,.85);font-weight:700;font-size:12px}
-#nbx .b-insp h2{font-size:19px;margin:14px 0 2px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+#nbx .b-insp h2{font-size:19px;line-height:1.25;margin:14px 0 2px;display:flex;justify-content:space-between;gap:10px;align-items:center}
 #nbx .b-insp .ty{color:var(--mu);font-size:13.5px}
 #nbx .b-insp .ox{white-space:pre-line;font-size:15px;line-height:1.55;color:#e3def3;margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--p);border:1px solid var(--ln)}
 #nbx .b-insp .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -325,3 +325,18 @@ body:has(#nbx) .ovl{z-index:9600!important}
 #nbx .b-drop span{background:#16122a;border:1px solid rgba(185,168,255,.55);border-radius:999px;padding:7px 14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #nbx.dr-ok-out .b-left>.b-drop{background:rgba(40,12,16,.16)}
 #nbx.dr-ok-out .b-left>.b-drop span{border-color:rgba(240,138,122,.6);color:#ffd1ca}
+#nbx .b-insp h2>span:last-child{display:inline-flex;align-items:center;gap:2px;flex:none}
+#nbx .b-insp .ib button{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1}
+#nbx .b-insp .ib button svg{flex:none;display:block}
+#nbx .b-insp .ib .b-k{display:none}
+#nbx .b-cd .stp{top:42%;bottom:auto;z-index:3}
+#nbx .stp button{color:var(--amber);font:inherit}
+#nbx .b-cd.has img{opacity:.62}
+#nbx .b-keyw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 40px}
+#nbx .b-keyw .keyl{grid-template-columns:150px 1fr;align-content:start}
+#nbx .b-keyw .keyl .keys{justify-self:start}
+#nbx .b-kx{color:var(--mu);font:600 12px Inter,sans-serif}
+#nbx .b-chips .chip{align-items:center}
+#nbx .b-chips .chip .fsel{display:inline-flex;align-items:center;height:20px;line-height:20px;margin:0;vertical-align:middle}
+#nbx .b-chips .chip .fsel span{line-height:20px}
+#nbx .seg button{display:inline-flex;align-items:center;justify-content:center;text-align:center}
