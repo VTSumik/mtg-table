@@ -11,8 +11,8 @@ function imgRetry(i,fr){{const s0=i.getAttribute('src'),b=typeof artBack==='func
 let imgOK=false,muted=false;
 
 const ST=(()=>{try{return JSON.parse(localStorage.getItem('tt.play')||'{}')}catch{return{}}})();
-let SPEED=ST.speed??1,ORDMODE=ST.order===false?'ask':typeof ST.order==='string'?ST.order:'remember',ORD=ST.ord||{},YIELD=ST.yield||{},autoPass=ST.auto??true,KEYS=Object.assign({pass:'space',end:'enter',fc:'control',lands:'q',undo:'z',menu:'m'},ST.keys||{}),REBIND=null,SLEEVE=ST.sleeve==='classic'?'classic':'noctem',PAYMODE=ST.pay==='hand'?'hand':'auto',HOLD=null,BARV=null,CASTCONF=['free','all','off'].includes(ST.cconf)?ST.cconf:'free',STOPS=ST.stops&&Array.isArray(ST.stops.me)&&Array.isArray(ST.stops.op)?ST.stops:{me:[],op:[]},FC=false,fcHold=false,PASS=null,RA=false,lastEv=[],timer=0;
-function save(){try{localStorage.setItem('tt.play',JSON.stringify({speed:SPEED,order:ORDMODE,ord:ORD,yield:YIELD,auto:autoPass,keys:KEYS,sleeve:SLEEVE,pay:PAYMODE,cconf:CASTCONF,stops:STOPS,perf:PERF.on}))}catch{}}
+let SPEED=ST.speed??1,ORDMODE=ST.order===false?'ask':typeof ST.order==='string'?ST.order:'remember',ORD=ST.ord||{},YIELD=ST.yield||{},autoPass=ST.auto??true,KEYS=Object.assign({pass:'space',end:'enter',fc:'control',lands:'q',undo:'z',menu:'m'},ST.keys||{}),REBIND=null,SLEEVE=ST.sleeve==='classic'?'classic':'noctem',PAYMODE=ST.pay==='hand'?'hand':'auto',HOLD=null,BARV=null,CASTCONF=['free','all','off'].includes(ST.cconf)?ST.cconf:'free',STOPS=ST.stops&&Array.isArray(ST.stops.me)&&Array.isArray(ST.stops.op)?ST.stops:{me:[],op:[]},CSTOP=typeof ST.cstop==='boolean'?ST.cstop:null,FC=false,fcHold=false,PASS=null,RA=false,lastEv=[],timer=0;
+function save(){try{localStorage.setItem('tt.play',JSON.stringify({speed:SPEED,order:ORDMODE,ord:ORD,yield:YIELD,auto:autoPass,keys:KEYS,sleeve:SLEEVE,pay:PAYMODE,cconf:CASTCONF,stops:STOPS,cstop:CSTOP,perf:PERF.on}))}catch{}}
 
 const P={me:{name:'You',life:40,cd:{},rc:'#b9a3d6',pg:'radial-gradient(circle at 35% 30%,#f2ead2,#6b5a7a 55%,#1b1220)'},
  o1:{name:'Opponent',life:40,cd:{},rc:'#5fc4a8',pg:'radial-gradient(circle at 35% 30%,#7fd0a0,#1f6a6f 60%,#0d2a35)',mc:'rgba(111,200,170,.3)'}};
@@ -23,6 +23,8 @@ const S={cards:[],stack:[],spot:'o1',pin:false,mode:'',active:'me',phase:0,turn:
 const CM=new Set(),INFO={};
 const ZM={Battlefield:'bf',Hand:'hand',Graveyard:'gy',Exile:'exile',Command:'cmd',Stack:'stack',Library:'lib'};
 const PH=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
+function cstop(){return CSTOP===null?!!(typeof rankedOf==='function'&&rankedOf()):CSTOP}
+function compStop(mine){const p=String(G?.phase||'');return p==='Upkeep'?mine:/^Declare(Attackers|Blockers)$/.test(p)?(G.combat?.attackers||[]).length>0:p==='End'?!mine:false}
 function phaseIx(p){p=String(p);if(/Untap/.test(p))return 0;if(/Upkeep/.test(p))return 1;if(/Draw/.test(p))return 2;if(/PostCombat|Main2|SecondMain/.test(p))return 5;if(/PreCombat|^Main1|FirstMain/.test(p))return 3;if(/Combat|Attack|Block|Damage/.test(p))return 4;return 6}
 const obj=id=>G.objects[id]||G.objects[String(id)];
 const types=o=>o?.card_types?.core_types||[];

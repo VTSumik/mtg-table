@@ -42,6 +42,8 @@ function drawMenu(){const root=$('mn'),sc=root.querySelector('.nbody')?.scrollTo
  head('Play');
  add('Full control',FC?'On':'Off',()=>{FC=!FC;fcbSync();fcNote()});
  add('Smart skip',autoPass?'On':'Off',()=>{autoPass=!autoPass;apbSync()});
+ add('Competitive stops',cstop()?'On':'Off',()=>{CSTOP=!cstop()});
+ {const h=document.createElement('p');h.className='nhint';h.textContent=cstop()?'On: stops at your upkeep, both combats, their end step, and every spell or ability they put on the stack, even when you have nothing to play. Pausing no longer tells anyone what\u2019s in your hand.':'Off: you only stop when you have something to play.';m.append(h)}
  add('Pay mana',{auto:'Automatic',hand:'By hand'}[PAYMODE],()=>PAYMODE=PAYMODE==='auto'?'hand':'auto');
  add('Confirm before casting',{free:'Free spells only',all:'Every spell',off:'Never'}[CASTCONF],()=>CASTCONF={free:'all',all:'off',off:'free'}[CASTCONF]);
  add('Order my triggers',{remember:'Ask once, then remember',auto:'Automatic',ask:'Always ask'}[ORDMODE],()=>ORDMODE={remember:'auto',auto:'ask',ask:'remember'}[ORDMODE]);

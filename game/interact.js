@@ -83,9 +83,10 @@ async function engineFor(){if(BUSY)return;
 async function cancelCast(){if(BUSY)return;let r;try{r=await doA(ME,{type:'CancelCast'})}catch(e){r={error:String(e.message||e)}}if(r&&(r.error||r.status&&r.status!=='applied'))toast("Can't cancel here");closeUI();refresh()}
 function myPlays(){const cs=opps()[0]?.response?.data?.choices||[];return cs.some(c=>{const a=surf(c,'action')[0]?.code;return a==='castSpell'||a==='activateAbility'||a==='playLand'})}
 function stopHere(){const top=G.stack.at(-1),mine=G.active_player===ME,ph=phaseIx(G.phase),plays=myPlays();
- if(top){if(top.controller===ME)return /untap/i.test(S.stack.at(-1)?.text||'')&&(opps()[0]?.response?.data?.choices||[]).some(c=>surf(c,'action')[0]?.code==='tapLandForMana');return plays}
+ if(top){if(top.controller===ME)return /untap/i.test(S.stack.at(-1)?.text||'')&&(opps()[0]?.response?.data?.choices||[]).some(c=>surf(c,'action')[0]?.code==='tapLandForMana');return plays||cstop()}
  if(HOLD){if(HOLD.turn!==G.turn_number)HOLD=null;else if(HOLD.ph===ph){return true}}
  if(((G.players.find(x=>x.id===ME)||G.players[ME])?.mana_pool?.mana||[]).length)return true;
+ if(cstop()&&compStop(mine))return true;
  if((mine?STOPS.me:STOPS.op).includes(ph))return true;
  if(mine&&ph===3&&!PASS)return true;
  if(!plays)return false;

@@ -140,7 +140,7 @@ function render(){try{layRead()}catch{LYT=null}try{revealFx()}catch{}try{preArt(
  zoneCol('me',$('mL'),$('mR'));zoneCol(S.spot,$('oR'),$('oL'));
  $('spotRing').style.setProperty('--pg',P[S.spot].pg);tickNum($('spotRing').querySelector('b'),P[S.spot].life);shields($('spotCdw'),S.spot);shields($('myCdw'),'me');counters($('oPlate'),SEAT(S.spot));counters($('mMed'),ME);
  $('matO').style.setProperty('--mc',P[S.spot].mc);tickNum($('mLife'),P.me.life);
- seats();thinkSync();ohand();emblems();
+ seats();thinkSync();if(typeof SRV!=='undefined'&&SRV.away)srvAway();ohand();emblems();
  const h=handOrder(inZ('me','hand')),n=h.length,show=n>HANDCAP?(HS.tail&&HS.tail<HANDCAP-1?[...h.slice(0,HANDCAP-1-HS.tail),...h.slice(n-HS.tail)]:h.slice(0,HANDCAP-1)):h,m0=show.length+(n>HANDCAP?1:0),hw=px('--hw');const br=LYT&&LYT.bar||document.querySelector('.bar')?.getBoundingClientRect(),half=br&&br.width>4&&br.left>innerWidth/2?Math.max(hw*1.1,br.left-innerWidth/2-hw*(oldMid()?.62:.9)):innerWidth*.28;const sp=Math.min(hw*.72,(innerWidth*.56)/Math.max(m0,1),(2*half)/Math.max(m0-1,1));
  const HT=!oldMid()&&!document.documentElement.classList.contains('ph'),st=Math.min(6,30/Math.max(m0-1,1)),arc=m=>{const a=m*st*Math.PI/180,R=sp/Math.sin(st*Math.PI/180);return[R*Math.sin(a),R*(1-Math.cos(a))]};
  show.forEach((c,i)=>{const m=i-(m0-1)/2,e=el(c),[x,y]=arc(m);e.style.setProperty('--x',x+'px');e.style.setProperty('--y',y+'px');e.style.setProperty('--r',m*st+'deg')});
@@ -169,7 +169,8 @@ function render(){try{layRead()}catch{LYT=null}try{revealFx()}catch{}try{preArt(
  stackUI();drawPool()}
 const SKE={};
 let STKAWAY=false;
-const tgtLabel=it=>(it.tgts||[]).map(t=>t.stk?t.name:t.player?(t.player==='me'?'You':P[t.player]?.name||'Opponent'):(t.name||'a hidden card')).join(', ');
+const tgtLabel=it=>(it.tgts||[]).map(t=>t.stk?t.name:t.player?(t.player==='me'?'You':P[t.player]?.name||'Opponent'):(t.name||hidLabel(t))).join(', ');
+const hidLabel=t=>t.zone==='hand'?(t.owner==='me'?'a card in your hand':`a card in ${P[t.owner]?.name?P[t.owner].name+'\u2019s':'their'} hand`):t.zone==='lib'?'a card in a library':t.zone==='bf'?'a face-down permanent':'a hidden card';
 const whoLabel=p=>p==='me'?'You':P[p]?.name||'Opponent';
 const cleanTxt=t=>{const s0=String(t||'').replace(/^CR\s*\d+(\.\d+)?[a-z]?:\s*/i,''),s1=s0.replace(/\s*\([^()]*\)/g,'').trim();return s1||s0.replace(/\s*\(.*$/,'').trim()};
 const TGTARROW='<svg class="tga" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
@@ -502,7 +503,7 @@ function clockDraw(c){let el=$('clk');const fz=()=>document.querySelectorAll('.m
  const left=Math.max(0,c.left),bank=!!c.bank,frac=Math.max(0,Math.min(1,bank?left/(c.bankMax||1):left/(c.max||1))),low=bank||left<=Math.min(5,Math.max(2,(c.max||60)*.15)),end=!bank&&frac<=.12;
  const txt=left>=60?Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0'):String(Math.ceil(left));el.querySelector('b').textContent=txt;
  el.classList.toggle('long',txt.length>2);el.classList.toggle('low',low);el.classList.toggle('bank',bank);el.classList.toggle('opp',!c.mine);
- el.querySelector('small').textContent=bank?'Bank':'';
+ el.classList.toggle('paused',!!c.paused);el.querySelector('small').textContent=c.paused?'Paused':bank?'Bank':'';
  const side=$(c.mine?'mlr':'mll'),other=$(c.mine?'mll':'mlr');if(other)other.querySelectorAll('.fz').forEach(f=>f.remove());if(!side)return;
  let f=side.querySelector('.fz');if(!f){f=document.createElement('span');f.className='fz';side.append(f)}
  f.classList.toggle('me',!!c.mine);f.classList.toggle('end',end);f.classList.toggle('bank',bank);f.style.width=(frac*100).toFixed(2)+'%'}
