@@ -19,3 +19,19 @@ class_name = "GameServer"
 [exports.GameServer]
 type = "durable-object"
 storage = "sqlite"
+
+[[ratelimits]]
+name = "RL_JOIN"
+namespace_id = "2103"
+
+  [ratelimits.simple]
+  limit = 40
+  period = 60
+
+[[ratelimits]]
+name = "RL_PLACE"
+namespace_id = "2104"
+
+  [ratelimits.simple]
+  limit = 15
+  period = 60

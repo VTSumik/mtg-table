@@ -17,6 +17,12 @@ const PART = 1000000;
 const BATCH = 8000000;
 const tagOf = v => v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v);
 const ALPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const ORIGIN_OK = /^https:\/\/((table|www)\.noctem\.cc|noctem\.cc|(www\.)?noctemstudios\.com|([a-z0-9-]+\.)?noctem-tabletop\.pages\.dev)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
+async function overLimit(env, name, key) {
+  const rl = env[name];
+  if (!rl) return false;
+  try { return !(await rl.limit({ key })).success; } catch (e) { return false; }
+}
 const poolNames = base => Array.from({ length: POOLS }, (_, i) => base ? base + '-' + i : i ? 'g' + i : 'main');
 const checkChar = s => { let t = 7; for (let i = 0; i < s.length; i++) t += (ALPH.indexOf(s[i]) + 1) * [3, 5, 7, 11, 13][i % 5]; return ALPH[t % 36]; };
 const mintCode = i => { const r = crypto.getRandomValues(new Uint8Array(4)); let s = ALPH[i]; for (let n = 0; n < 4; n++) s += ALPH[r[n] % 36]; return s + checkChar(s); };
@@ -318,10 +324,13 @@ export default {
       return json({ error: 'Unknown' }, 404);
     }
 
+    { const o = req.headers.get('Origin'); if (o && !ORIGIN_OK.test(o)) return json({ error: 'Not allowed from this site' }, 403); }
+
     if (url.pathname === '/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'WebSocket only' }, 426);
       const t = await verifyTicket(env, url.searchParams.get('ticket'));
       if (!t) return json({ error: 'Sign in again to play online' }, 401);
+      if (await overLimit(env, 'RL_JOIN', 'u' + t.uid)) return json({ error: 'Too many reconnects. Wait a minute and try again.' }, 429);
       const i = poolIndex(url.searchParams.get('g'));
       if (i > 0) return env.GAME_SERVER.get(env.GAME_SERVER.idFromName(poolNames('')[i])).fetch(clean('http://container/ws', req));
       return server().fetch(clean('http://container/ws', req));
@@ -330,6 +339,7 @@ export default {
     if (url.pathname === '/place') {
       const t = await verifyTicket(env, url.searchParams.get('ticket'));
       if (!t) return json({ error: 'Sign in again to play online' }, 401);
+      if (await overLimit(env, 'RL_PLACE', 'u' + t.uid)) return json({ error: 'Too many games started. Wait a minute and try again.' }, 429);
       return json({ code: (await place(env, ctx, '', undefined, CAP, +url.searchParams.get('seats') || 2, +url.searchParams.get('ai') || 0)).code });
     }
 
