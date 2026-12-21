@@ -1533,3 +1533,22 @@ textarea.dname{display:block;resize:none;overflow:hidden;field-sizing:content;mi
 @media (min-width:901px){.dname.long{font-size:36px;line-height:40px}}
 .pub-ro h1.dname{white-space:normal;overflow:visible;text-overflow:clip;text-wrap:balance}
 #ana>.sec.shut>:not(h2){display:none!important}
+.ctx .keys,.ctx kbd{flex:none}
+@media (min-width:601px){.ctx:has(.cxg:not(.one)){max-width:min(580px,95vw)}.cxg:not(.one){grid-template-columns:max-content max-content}}
+@media (max-width:600px){
+body.m2 .tools{display:flex!important;flex-wrap:wrap!important;gap:10px 8px!important;align-items:flex-end!important;top:-60px!important}
+body.m2 .tools>.search{order:5;flex:1 1 calc(100% - 104px);min-width:0;margin:0}
+body.m2 .tools>details.more:not(.smenu){order:7;flex:none}
+body.m2 .tools>.smenu{order:6;flex:none}
+body.m2 .tools>.lbl{order:3;flex:1 1 70px;min-width:0}
+body.m2 .tools>.lbl:has(#view){flex-grow:1.5}
+body.m2 .tools>.lbl .fsel{width:100%;min-width:0}
+body.m2 .tools>[data-bulk]{order:4;flex:none;width:44px;height:38px;padding:0;font-size:0;display:grid;place-items:center}
+body.m2 .tools>[data-bulk]::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--bulkic) center/contain no-repeat;mask:var(--bulkic) center/contain no-repeat}
+body.m2{--bulkic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h10M4 12h7M4 18h5'/%3E%3Cpath d='m15 19 1-3.5 5-5a1.5 1.5 0 0 1 2.1 2.1l-5 5Z'/%3E%3C/svg%3E")}
+body.m2 .gridv{container-type:inline-size}
+body.m2 .gridv.compact .tiles,body.m2 .gridv.compact .grp.sm .tiles,body.m2 .body.split .gridv.compact .tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:calc((100cqw - 16px) / 3 * .42)!important;gap:0 8px!important;padding-bottom:calc((100cqw - 16px) / 3 * .973)!important;justify-content:stretch!important}
+body.m2 .gridv.compact .tl{width:100%!important}
+body.m2 .gridv .grp.sm{flex:1 1 100%}
+}
+@media (max-height:520px) and (orientation:landscape){body.m2 .gjump{position:static}}

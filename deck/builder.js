@@ -24,6 +24,7 @@
     return '';
   }
 
+  try { const q = new URLSearchParams(location.search); if (q.has('m2')) { if (q.get('m2') === '0') localStorage.removeItem('tt.m2'); else localStorage.setItem('tt.m2', '1'); } if (localStorage.getItem('tt.m2') === '1') document.body.classList.add('m2'); } catch (x) { }
   if (!window.__nxPatched) {
     window.__nxPatched = true;
     const SGW = [120, 150, 190, 240];
@@ -234,6 +235,9 @@
       back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
       mark: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
       card: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 15h8M8 11h5"/></svg>',
+      undo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+      redo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+      up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
       minus: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>',
       plus: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
       hand: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-10 7 12)"/><rect x="11" y="5" width="9" height="13" rx="1.5" transform="rotate(8 15 11)"/></svg>'
@@ -248,10 +252,10 @@
   <div class="b-sp"></div>
   <div class="b-flip" id="bxFlip" title="Swap which side is big (D)"><button data-mode="search">Search</button><button data-mode="deck">Deck</button></div>
   <button class="b-ib" id="bxInsp" title="Big card panel (I)">${ic.card}</button>
-  <button class="b-ib" id="bxHand" title="Deal a sample hand (H)">${ic.hand}Hand</button>
+  <button class="b-ib" id="bxHand" title="Deal a sample hand (H)">${ic.hand}<span>Hand</span></button>
   <button class="b-ib" id="bxHelp" title="Keyboard shortcuts (?)">?</button>
-  <button class="b-ib" id="bxUndo" title="Undo (Ctrl+Z)">Undo</button>
-  <button class="b-ib" id="bxRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  <button class="b-ib" id="bxUndo" title="Undo (Ctrl+Z)">${ic.undo}<span>Undo</span></button>
+  <button class="b-ib" id="bxRedo" title="Redo (Ctrl+Shift+Z)">${ic.redo}<span>Redo</span></button>
   <button class="b-ib go" id="bxDone">Done</button>
 </header>
 <div class="b-main" id="bxMain">
@@ -275,12 +279,14 @@
   <aside class="b-insp" id="bxIn"></aside>
   <div class="b-split" data-split="d"><i></i></div>
   <aside class="b-deck" id="bxDeckP">
+    <div class="b-tray" id="bxTray" role="button" tabindex="0" aria-label="Open your deck"><i class="b-handle"></i><div class="b-trayc"><b id="bxTrayN"></b><span class="b-spark" id="bxSpark"></span></div><span class="b-trayb" id="bxTrayB">${ic.up}</span></div>
     <div class="b-dbar" id="bxDBar"></div>
     <div class="b-dscroll" id="bxDk"></div>
     <div class="b-drop"><span>Drop to add to your deck</span></div>
   </aside>
 </div>
 <div class="b-pop" id="bxPop"></div>
+<div class="b-scrim" id="bxScrim"></div>
 <div class="b-menu" id="bxMenu"></div>
 <div class="b-ovl" id="bxOvl"></div>
 <div class="b-toast" id="bxT"><span></span></div>`;
@@ -332,13 +338,12 @@
       $$('bxName').textContent = D.name || 'Untitled deck';
       const c = cmdrs()[0], fm = fmtOf(D);
       const n = count(), cmd = isCmdr(), off = cmd ? n !== 100 : n < 60;
-      const usd = D.cards.filter(e => e.section === 'main' || e.section === 'cmdr').reduce((a, e) => a + (e.card && e.card.usd || 0) * e.qty, 0);
       let S2 = null; try { S2 = stats(); } catch (x) { }
       const FMT = fmtOf(D);
       let ILL = [], SOON = []; try { ILL = illegalCards(D); SOON = unreleasedCards(D); } catch (x) { }
       const side = D.cards.filter(e => e.section === 'side').reduce((a, e) => a + e.qty, 0);
       let h = `<label class="chip${ILL.length ? ' bad' : ''}" title="${ILL.length ? esc(ILL.length + ' not legal: ' + [...new Set(ILL.map(e => e.card.name))].join(', ')) : 'Which rules this deck is checked and played by'}">Format <select class="sel" id="bxFmt" style="padding:1px 4px;border:0;background:none">${FMT ? '' : '<option value="" selected>Pick one</option>'}${Object.entries(DFMT).map(([k, o]) => `<option value="${k}"${k === FMT ? ' selected' : ''}>${o.n}</option>`).join('')}</select>${ILL.length ? `<b class="fbad">${ILL.length} not legal</b>` : ''}${SOON.length ? `<b class="fsoon">${SOON.length} not out yet</b>` : ''}</label>`;
-      h += cmd ? `<span class="chip${off ? ' warn' : ''}"><b class="mono">${n}</b> cards</span>` : `<span class="chip${off || side > 15 ? ' warn' : ''}"><b class="mono">${n}</b> main · <b class="mono">${side}</b> side</span>`;
+      h += cmd ? `<span class="chip b-cnt${off ? ' warn' : ''}"><b class="mono">${n}</b> cards</span>` : `<span class="chip b-cnt${off || side > 15 ? ' warn' : ''}"><b class="mono">${n}</b> main · <b class="mono">${side}</b> side</span>`;
       if (S2) h += `<span class="chip b-avg"><b class="mono">${S2.avg.toFixed(2)}</b> avg mana value</span>`;
       if (S2 && cmd) {
         try {
@@ -346,7 +351,6 @@
           else h += `<span class="ft"><label class="chip">${BRKICO}Bracket <select class="sel" id="bxBrk" style="padding:1px 4px;border:0;background:none">${[1, 2, 3, 4, 5].map(b => `<option value="${b}"${b === S2.bracket ? ' selected' : ''}${b < S2.min ? ` disabled title="Locked: this deck needs bracket ${S2.min} or higher"` : ''}>${b} · ${brkN(b)}${b === S2.auto ? ' (auto)' : ''}</option>`).join('')}</select></label>${bracketTip(S2, 1)}</span>`;
         } catch (x) { }
       }
-      h += `<span class="chip b-price"><b class="mono">${usd ? '$' + usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '$0'}</b></span>`;
       $$('bxChips').innerHTML = h;
       try { upgradeSelects($$('bxChips')); } catch (x) { }
       $$('bxUndo').disabled = !undo.length; $$('bxRedo').disabled = !redo.length;
@@ -361,7 +365,7 @@
     const anyFilter = () => !!(S.text.trim() || S.types.length || S.mv.length || S.roles.length || moreCount() || S.cols);
     function paintFilters() {
       const ci = CI(), cols = S.cols || (ci ? ci.concat(['C']) : 'WUBRGC'.split(''));
-      root.classList.toggle('fold', !!S.fold);
+      root.classList.toggle('fold', mob() ? S.foldM !== false : !!S.fold);
       $$('bxF1').innerHTML = `<span class="b-flab">Type</span>${TYPES.map(t => `<button class="b-ch ${S.types.includes(t) ? 'on' : ''}" data-type="${t}"><i class="ms ms-${t.toLowerCase()}"></i>${t}</button>`).join('')}<span class="b-sp"></span><button class="b-ch" data-fold title="Hide the filters">Hide filters</button>`;
       $$('bxF2').innerHTML = `<span class="b-flab">Mana value</span>${[0, 1, 2, 3, 4, 5, 6, 7].map(v => `<button class="b-ch b-mv ${S.mv.includes(v) ? 'on' : ''}" data-mv="${v}">${v === 7 ? '7+' : v}</button>`).join('')}<span class="b-grp2"><span class="b-div"></span><span class="b-flab">${ci ? 'Colors in your identity' : 'Colors'}</span><span class="cks">${'WUBRGC'.split('').map(k => { const nm = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' }[k]; return `<label class="ctog" title="${nm}"${ci && !ci.includes(k) && k !== 'C' ? ' hidden' : ''}><input type="checkbox" data-col="${k}" aria-label="${nm}"${cols.includes(k) ? ' checked' : ''}><i class="ms ms-${k.toLowerCase()} ms-cost"></i></label>`; }).join('')}</span></span>`;
       $$('bxF3').innerHTML = `<span class="b-flab">Role</span>${ROLE.map(r => `<button class="b-ch ${S.roles.includes(r.k) ? 'on' : ''}" data-role="${r.k}">${r.n}</button>`).join('')}<span class="b-grp2"><span class="b-div"></span><button class="b-ch ${S.more ? 'on' : ''}" data-more>More filters${moreCount() ? ' · ' + moreCount() : ''}</button></span>`;
@@ -387,7 +391,7 @@
       if (on) { if (!SETL.length) Promise.resolve(loadSets()).then(l => { SETL = (l || []).slice().sort((a, b) => a.name.localeCompare(b.name)); paintSetList(); }).catch(() => { }); $$('bxSetQ').value = ''; paintSetList(); $$('bxSetQ').focus(); }
     }
     function tools() {
-      return `<span class="b-vt">${S.tab === 'search' || S.tab === 'recs' ? `<label class="b-tog"><input type="checkbox" id="bxHide" ${S.hide ? 'checked' : ''}>Hide cards in the deck</label>` : ''}${S.tab === 'search' ? `<select class="sel" id="bxSort" aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
+      return `<span class="b-vt">${S.tab === 'search' ? `<select class="sel" id="bxSort" aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
       <span class="seg"><button type="button" data-view="cards" class="${S.view === 'cards' ? 'on' : ''}">Cards</button><button type="button" data-view="text" class="${S.view === 'text' ? 'on' : ''}">Text</button></span>
       <input type="range" min="0" max="4" step="1" id="bxRSize" value="${S.rsize}" title="Card size" aria-label="Result card size" ${S.view === 'text' ? 'hidden' : ''}></span>`;
     }
@@ -395,7 +399,7 @@
       const b = build(), el = $$('bxQL');
       if (S.tab !== 'search') { el.innerHTML = (S.tab === 'recs' ? '<span>From EDHREC: what other players run with this commander, best synergy first.</span>' : S.tab === 'maybe' ? '<span>Cards you are weighing. Drag one onto your deck, or press Enter on it.</span>' : '<span>Your last searches for this deck, filters and all.</span>') + (S.tab === 'recent' ? '' : tools()); try { upgradeSelects(el); } catch (x) { } return; }
       const n = R.busy && !R.cards.length ? 'Searching' : R.err ? 'No results' : (R.total ? R.total.toLocaleString() + ' cards' : '');
-      el.innerHTML = `<b>${n}</b>${b.q ? `<code title="${esc(b.full)}">${esc(b.q)}</code>` : ''}${R.hidden ? `<span>${R.hidden} in the deck hidden</span>` : ''}${anyFilter() ? '<button class="b-x" data-clear>Clear all</button>' : ''}${tools()}`;
+      el.innerHTML = `<b>${n}</b>${b.q ? `<code title="${esc(b.full)}">${esc(b.q)}</code>` : ''}${anyFilter() ? '<button class="b-x" data-clear>Clear all</button>' : ''}${tools()}`;
       try { upgradeSelects(el); } catch (x) { }
     }
 
@@ -410,7 +414,7 @@
         <div class="ty">${esc(x.type)}${x.pt ? ' · ' + esc(x.pt) : ''}${x.loy ? ' · Loyalty ' + esc(x.loy) : ''}</div>
         <div class="ox">${esc(x.oracle || '')}</div>
         <div class="meta">${x.rank ? `<span>Played rank <b>#${x.rank.toLocaleString()}</b></span>` : ''}${x.usd ? `<span><b>${money(x.usd)}</b></span>` : ''}${x.gc ? `<span class="b-gct">${x.gc}${isNx(D) ? 'Eclipse' : 'Game Changer'}</span>` : ''}${x.syn != null ? `<span>Synergy <b>${x.syn > 0 ? '+' : ''}${x.syn}%</b></span><span>In <b>${x.inc}%</b> of decks</span>` : ''}${have ? `<span>In deck <b>×${have}</b></span>` : ''}${mb ? '<span><b>Considering</b></span>' : ''}</div>
-        <div class="ib">${btns}</div>`;
+        <div class="ib">${btns}${R.mode !== 'wide' ? '<button class="w" data-imore>More options</button>' : ''}</div><button class="b-sx" data-sx aria-label="Close">×</button>`;
       const bi = $$('bxBig'), want = x.big && x.big !== x.img ? x.big : '';
       if (want) { const pre = new Image(); pre.onload = () => { if (current === x && bi.isConnected && !bi.dataset.back) bi.src = want; }; pre.src = want; }
       const f = $$('bxFlipC'); if (f) f.onclick = () => { if (bi.dataset.back) { delete bi.dataset.back; bi.src = want || x.img; } else { bi.dataset.back = '1'; bi.src = x.back; } };
@@ -418,7 +422,7 @@
 
     function cardHTML(c, i) {
       const n = norm(c), k = inDeck(n.name);
-      if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span class="b-im">${n.gc}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button><small>${money(n.usd)}</small></div></div>`;
+      if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span class="b-im">${n.gc}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button></div></div>`;
       return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : ''}${n.gcb}${k ? `<span class="stp"><button type="button" data-bxdec="${i}" aria-label="Remove one ${esc(n.name)}">${ic.minus}</button><output>${k}</output><button type="button" data-bxinc="${i}" aria-label="Add one ${esc(n.name)}">${ic.plus}</button></span>` : ''}</div>`;
     }
     function list() { return S.tab === 'search' ? R.view || [] : S.tab === 'recs' ? (R.recFlat || []) : S.tab === 'maybe' ? (R.mbList || []) : []; }
@@ -441,7 +445,7 @@
         if (R.recs.loading) { el.innerHTML = '<div class="b-empty">Loading suggestions</div>'; return; }
         if (R.recs.err) { el.innerHTML = `<div class="b-empty"><h3>No suggestions</h3>${esc(R.recs.err)}</div>`; return; }
         let i = 0; R.recFlat = [];
-        el.innerHTML = R.recs.lists.map(l => { const cs = l.cards.filter(c => !S.hide || !inDeck(c.name) || R.keep.has(nm(c.name))); if (!cs.length) return ''; return `<div class="b-rh">${esc(l.h)} <small>${cs.length}</small></div><div class="${S.view === 'text' ? 'b-rows' : 'b-grid'}">${cs.map(c => { R.recFlat.push(c); return cardHTML(c, i++); }).join('')}</div>`; }).join('') || '<div class="b-empty"><h3>You have them all</h3>Every suggestion is already in the deck.</div>';
+        el.innerHTML = R.recs.lists.map(l => { const cs = l.cards; if (!cs.length) return ''; return `<div class="b-rh">${esc(l.h)} <small>${cs.length}</small></div><div class="${S.view === 'text' ? 'b-rows' : 'b-grid'}">${cs.map(c => { R.recFlat.push(c); return cardHTML(c, i++); }).join('')}</div>`; }).join('') || '<div class="b-empty"><h3>You have them all</h3>Every suggestion is already in the deck.</div>';
         return;
       }
       if (!R.q && !R.busy) {
@@ -451,8 +455,7 @@
         return;
       }
       if (R.err && !R.cards.length) { el.innerHTML = R.errHTML || `<div class="b-empty"><h3>Nothing found</h3>${esc(R.err)}</div>`; return; }
-      R.view = R.cards.filter(c => !S.hide || !inDeck(c.name) || R.keep.has(nm(c.name)));
-      R.hidden = R.cards.length - R.view.length;
+      R.view = R.cards;
       el.innerHTML = `<div class="${S.view === 'text' ? 'b-rows' : 'b-grid'}">${R.view.map(cardHTML).join('')}</div><div class="b-sent" id="bxSent">${R.more ? 'Loading more' : R.view.length ? 'That\'s everything' : ''}</div>`;
       qline();
       const s = $$('bxSent'); if (s && R.more) obs.observe(s);
@@ -528,8 +531,9 @@
       const sorted = groupsOf(es).map(([h, a]) => [h, a.sort((x, y) => (x.card.cmc - y.card.cmc) || x.card.name.localeCompare(y.card.name))]);
       const tot = a => a.reduce((s, e) => s + e.qty, 0);
       const hic = h => { try { return S.dg === 'type' && TYPEICON[h] ? `<i class="ms ${TYPEICON[h]}" aria-hidden="true"></i>` : ''; } catch (x) { return ''; } };
-      const v = small ? (S.dv === 'list' ? 'list' : 'compact') : S.dv;
-      if (v === 'list') return sorted.map(([h, a]) => `<div class="b-gh">${hic(h)}${h} · ${tot(a)}</div>${a.map(e => `<div class="b-ln ${nw(e)}${cls(e)}" data-e="${idx(e)}"${ttl(e)}><span class="q">${e.foil ? FOILIC : ''}${e.qty}</span><span class="n">${esc(e.card.name)}${markI(e.card)}</span><span class="m">${mana(e.card.mc)}</span><button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}`).join('');
+      const dv = mob() ? (S.dvM || 'list') : S.dv;
+      const v = small ? (dv === 'list' ? 'list' : 'compact') : dv;
+      if (v === 'list') return sorted.map(([h, a]) => `<div class="b-gh">${hic(h)}${h} · ${tot(a)}</div>${a.map(e => `<div class="b-ln ${nw(e)}${cls(e)}" data-e="${idx(e)}"${ttl(e)}${e.card.art ? ` style="--art:url('${esc(e.card.art)}')"` : ''}><span class="q">${e.foil ? FOILIC : ''}${e.qty}</span><span class="n">${esc(e.card.name)}${markI(e.card)}</span><span class="m">${mana(e.card.mc)}</span><button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}`).join('');
       if (v === 'stacks') return `<div class="b-stks">${sorted.map(([h, a]) => { const piles = []; for (let i = 0; i < a.length; i += 9) piles.push(a.slice(i, i + 9)); return `<div class="b-grp"><div class="b-gh">${hic(h)}${h} · ${tot(a)}</div><div class="b-piles">${piles.map(p => `<div class="b-pile">${p.map((e, k) => `<div class="b-pc ${k === p.length - 1 ? 'last' : ''} ${nw(e)}${cls(e)}" data-e="${idx(e)}"${ttl(e)}${fd(e)}><img loading="lazy" alt="${esc(e.card.name)}" src="${src(e)}" draggable="false">${q(e)}${markE(e.card)}${flip(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('')}</div></div>`; }).join('')}</div>`;
       return sorted.map(([h, a]) => `<div class="b-gh">${hic(h)}${h} · ${tot(a)}</div><div class="b-dgrid ${v === 'compact' ? 'cmp' : ''}">${a.map(e => `<div class="b-dc ${nw(e)}${cls(e)}" data-e="${idx(e)}"${ttl(e)}${fd(e)}><img loading="lazy" alt="${esc(e.card.name)}" src="${src(e)}" draggable="false">${q(e)}${markE(e.card)}${flip(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('');
     }
@@ -541,7 +545,8 @@
       const lands = main.filter(e => isLand(e.card)).reduce((a, e) => a + e.qty, 0);
       const bar = (label, v, rg, attr) => { const top = Math.max(rg ? rg[1] * 1.25 : 10, v, 1), cls = rg ? (v < rg[0] ? 'lo' : v > rg[1] ? 'hi' : '') : ''; return `<button class="b-role" ${attr}><span>${label}</span><span class="bar">${rg ? `<u style="left:${rg[0] / top * 100}%;width:${(rg[1] - rg[0]) / top * 100}%"></u>` : ''}<i class="${cls}" style="width:${Math.min(100, v / top * 100)}%"></i></span><em><b>${v}</b>${rg ? ` · ${rg[0]}–${rg[1]}` : ''}</em></button>`; };
       const mb = D.cards.filter(e => e.section === 'maybe' && e.card), sb = D.cards.filter(e => e.section === 'side' && e.card);
-      $$('bxDBar').innerHTML = `<b>Your deck</b><select class="sel" id="bxDv" aria-label="View">${[['list', 'Text'], ['compact', 'Image grid compact'], ['grid', 'Image grid'], ['stacks', 'Image stacks']].map(([k, n]) => `<option value="${k}" ${S.dv === k ? 'selected' : ''}>${n}</option>`).join('')}</select><select class="sel" id="bxDg" aria-label="Group by">${[['type', 'Type'], ['mv', 'Mana value'], ['color', 'Color'], ['rarity', 'Rarity'], ['tag', 'Tag'], ['none', 'No grouping']].map(([k, n]) => `<option value="${k}"${S.dg === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input type="range" min="0" max="4" step="1" id="bxDSize" value="${S.dsize}" title="Card size" aria-label="Deck card size" ${S.dv === 'list' ? 'hidden' : ''}>`;
+      { const n = count(), goalN = isCmdr() ? 100 : 60, smx = Math.max(1, ...cur); $$('bxTrayN').innerHTML = `<span class="mono">${n}</span> / ${goalN} cards`; $$('bxTrayN').classList.toggle('off', isCmdr() ? n !== 100 : n < 60); $$('bxSpark').innerHTML = cur.map(v => `<i style="height:${Math.max(2, Math.round(v / smx * 22))}px"></i>`).join(''); }
+      $$('bxDBar').innerHTML = `<b>Your deck</b><select class="sel" id="bxDv" aria-label="View">${[['list', 'Text'], ['compact', 'Image grid compact'], ['grid', 'Image grid'], ['stacks', 'Image stacks']].map(([k, n]) => `<option value="${k}" ${(mob() ? (S.dvM || 'list') : S.dv) === k ? 'selected' : ''}>${n}</option>`).join('')}</select><select class="sel" id="bxDg" aria-label="Group by">${[['type', 'Type'], ['mv', 'Mana value'], ['color', 'Color'], ['rarity', 'Rarity'], ['tag', 'Tag'], ['none', 'No grouping']].map(([k, n]) => `<option value="${k}"${S.dg === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input type="range" min="0" max="4" step="1" id="bxDSize" value="${S.dsize}" title="Card size" aria-label="Deck card size" ${S.dv === 'list' ? 'hidden' : ''}>`;
       try { upgradeSelects($$('bxDBar')); } catch (x) { }
       el.innerHTML = `<div class="b-cms">${cm.length ? cm.map(e => `<div class="b-cm" style="background-image:url('${esc(e.card.art || e.card.img)}')" data-e="${D.cards.indexOf(e)}"><div><small>Commander</small><b>${esc(e.card.name)}</b>${mana(e.card.mc)}</div></div>`).join('') : '<div class="b-cm none">No commander yet. Add a legendary creature and it takes the seat.</div>'}</div>
         <details class="b-stat" ${S.stats ? 'open' : ''} id="bxStat"><summary><span>Deck shape · typical for Bracket ${br}</span><span>${S.stats ? 'Hide' : 'Show'}</span></summary><div class="b-statg">
@@ -553,18 +558,40 @@
         <div class="b-zone" data-zone="side"><div class="b-gh">Sideboard · ${sb.reduce((a, e) => a + e.qty, 0)}</div>${sb.length ? cardsHTML(sb, true) : '<p>Drag cards here for the sideboard.</p>'}</div>`;
     }
 
+    const MODES = ['wide', 'mid', 'land', 'phone'];
+    const mob = () => R.mode === 'phone' || R.mode === 'land';
+    const touchy = () => { try { return matchMedia('(hover:none)').matches; } catch (x) { return false; } };
+    function setMode() {
+      const m2 = document.body.classList.contains('m2'), VW = innerWidth, VH = innerHeight;
+      const mode = !m2 ? 'wide' : VW < 600 ? 'phone' : (VH < 520 || VW < 860) ? 'land' : VW < 1180 ? 'mid' : 'wide';
+      const was = R.mode; R.mode = mode;
+      MODES.forEach(k => root.classList.toggle('m-' + k, mode === k));
+      if (mode !== 'phone') root.classList.remove('tray-open');
+      if (mode === 'wide') root.classList.remove('sheet-open');
+      return was !== mode;
+    }
     function layout(animate) {
+      const changed = setMode();
       const main = $$('bxMain'), W = main.clientWidth || innerWidth;
-      root.classList.toggle('no-insp', !L.insp);
+      const insOn = L.insp && R.mode === 'wide';
+      root.classList.toggle('no-insp', !insOn);
       if (!animate) root.classList.add('drag-x');
-      const wi = L.insp ? Math.max(260, Math.min(560, L.wi)) : 0, si = L.insp ? 8 : 0;
-      let wd = L.mode === 'deck' ? (L.wdk || W - wi - si - 8 - 480) : L.ws;
-      wd = Math.max(280, Math.min(W - wi - si - 8 - 420, wd));
+      const wi = insOn ? Math.max(260, Math.min(560, L.wi)) : 0, si = insOn ? 8 : 0;
+      let wd;
+      if (R.mode === 'land') wd = Math.round(Math.max(230, Math.min(340, W * .36)));
+      else {
+        const minLeft = R.mode === 'mid' ? 360 : 420;
+        wd = L.mode === 'deck' ? (L.wdk || W - wi - si - 8 - minLeft - 60) : L.ws;
+        wd = Math.max(280, Math.min(W - wi - si - 8 - minLeft, wd));
+      }
       root.style.setProperty('--wi', wi + 'px'); root.style.setProperty('--si', si + 'px'); root.style.setProperty('--wd', wd + 'px');
       root.querySelectorAll('#bxFlip button').forEach(b => b.classList.toggle('on', b.dataset.mode === L.mode));
       $$('bxInsp').classList.toggle('on', !!L.insp);
       if (!animate) requestAnimationFrame(() => root.classList.remove('drag-x'));
+      if (changed && root.dataset.ready) { paintFilters(); paintDeck(); paintResults(); }
     }
+    const openSheet = on => { root.classList.toggle('sheet-open', !!on); if (on) root.classList.remove('tray-open'); };
+    const openTray = on => { root.classList.toggle('tray-open', !!on); if (on) root.classList.remove('sheet-open'); $$('bxTray').setAttribute('aria-label', on ? 'Close your deck' : 'Open your deck'); };
     function flip(mode) { L.mode = mode || (L.mode === 'deck' ? 'search' : 'deck'); layout(true); save(); }
 
     let sx = null;
@@ -707,6 +734,10 @@
     let rt = 0; const rerun = () => { clearTimeout(rt); rt = setTimeout(() => { paintFilters(); run(); }, 60); };
     root.addEventListener('click', e => {
       if (!e.target.closest('#bxMenu')) closeMenu();
+      if (e.target.closest('#bxScrim')) { openSheet(false); openTray(false); return; }
+      if (e.target.closest('[data-sx]')) { openSheet(false); return; }
+      if (e.target.closest('[data-imore]')) { const x = current; openSheet(false); if (!x) return; ctxX = x; setTimeout(() => { try { const cx = innerWidth / 2 - 150, cy = innerHeight * .3; if (x.entry) ctxShow(cx, cy, { kind: 'd', i: D.cards.indexOf(x.entry) }); else if (x.raw) ctxShow(cx, cy, { kind: 's', card: x.raw }); const M = $id('ctx'), col = M && (M.querySelector('.cxg > div') || M); if (col) col.insertAdjacentHTML('beforeend', '<hr><button role="menuitem" data-bxsim>Find similar</button>'); if (M) { const R = M.getBoundingClientRect(); M.style.left = Math.max(8, (innerWidth - R.width) / 2) + 'px'; M.style.top = Math.max(8, (innerHeight - Math.min(R.height, innerHeight - 16)) / 2) + 'px'; } } catch (er) { } }, 0); return; }
+      if (e.target.closest('#bxTray') && !trayDrag.moved) { openTray(!root.classList.contains('tray-open')); return; }
       if (!e.target.closest('.b-set')) { const P = $$('bxSetP'); if (P && !P.hidden) P.hidden = true; }
       const sb = e.target.closest('[data-set]');
       if (sb && sb.closest('#bxSetL')) { S.set = sb.dataset.set; S.setName = sb.dataset.sn || ''; openSets(false); return rerun(); }
@@ -728,7 +759,7 @@
       if (d.mode) return flip(d.mode);
       if (t.tagName === 'SUMMARY') { setTimeout(() => { S.stats = $$('bxStat').open; save(); paintDeck(); }, 0); return; }
       if (d.tab) { S.tab = d.tab; paintTabs(); if (d.tab === 'search' && !R.q && anyFilter()) run(); else paintResults(); save(); return; }
-      if ('fold' in d) { S.fold = !S.fold; paintFilters(); save(); return; }
+      if ('fold' in d) { if (mob()) S.foldM = S.foldM === false; else S.fold = !S.fold; paintFilters(); save(); return; }
       if (d.type) { S.types = tg(S.types, d.type); return rerun(); }
       if (d.mv != null) { S.mv = tg(S.mv, +d.mv); return rerun(); }
       if (d.cmv != null) { const v = +d.cmv; S.mv = S.mv.length === 1 && S.mv[0] === v ? [] : [v]; rerun(); setTimeout(paintDeck, 70); return; }
@@ -759,13 +790,14 @@
       if ('isim' in d) { if (current) similar(current); return; }
       if (d.rm != null) { e.stopPropagation(); return removeOne(D.cards[+d.rm]); }
       if (d.i != null) { const i = +d.i, c = list()[i]; setFocus(i); if (e.target.closest('img') && S.view === 'cards') { if (c._entry) moveTo(c._entry, 'main'); else add(c); } return; }
-      if (d.e != null) { const x = viewOf(t); if (x) inspect(x); return; }
+      if (d.e != null) { const x = viewOf(t); if (x) { inspect(x); if (R.mode !== 'wide') openSheet(true); } return; }
     });
     let ctxX = null;
     root.addEventListener('contextmenu', e => {
       const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]'); if (!n) return;
       e.preventDefault(); e.stopPropagation(); closeMenu();
       const x = viewOf(n); if (!x) return; inspect(x); ctxX = x;
+      if (R.mode !== 'wide' || touchy()) { openSheet(true); if (navigator.vibrate) try { navigator.vibrate(8); } catch (z) { } return; }
       try {
         if (x.entry) ctxShow(e.clientX, e.clientY, { kind: 'd', i: D.cards.indexOf(x.entry) });
         else if (x.raw) ctxShow(e.clientX, e.clientY, { kind: 's', card: x.raw });
@@ -783,10 +815,9 @@
     if (typeof ca0 === 'function') window.ctxAct = async function () { const before = JSON.stringify(D.cards); const r = await ca0.apply(this, arguments); if (JSON.stringify(D.cards) !== before) { undo.push(before); if (undo.length > 80) undo.shift(); redo = []; dirty = true; } refresh(); return r; };
     root.addEventListener('change', e => {
       const t = e.target;
-      if (t.id === 'bxHide') { S.hide = t.checked; paintResults(); save(); }
       if (t.id === 'bxSort') { S.sort = t.value; run(); }
       if (t.id === 'bxDg') { S.dg = t.value; paintDeck(); save(); }
-      if (t.id === 'bxDv') { S.dv = t.value; paintDeck(); save(); }
+      if (t.id === 'bxDv') { if (mob()) S.dvM = t.value; else S.dv = t.value; paintDeck(); save(); }
       if (t.id === 'bxFmt' || t.id === 'bxBrk') { const pg = $id(t.id === 'bxFmt' ? 'dfmt' : 'brk'); if (pg) { pg.value = t.value; pg.dispatchEvent(new Event('change', { bubbles: true })); } R.recs = null; if (t.id === 'bxFmt' && R.q) run(); return; }
       const m = { bxPow: 'pow', bxTou: 'tou', bxKw: 'kw', bxPr: 'price' }[t.id];
       if (m) { let v = t.value.trim(); if ((m === 'pow' || m === 'tou') && /^\d+$/.test(v)) v = '=' + v; S[m] = v; rerun(); }
@@ -800,15 +831,21 @@
     root.addEventListener('mouseover', e => {
       const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]');
       if (!n) { if (!e.target.closest('#bxPop')) $$('bxPop').classList.remove('on'); return; }
-      clearTimeout(ht); ht = setTimeout(() => { const x = viewOf(n); if (!x) return; if (L.insp) inspect(x); else showPop(n); }, 45);
+      if (touchy()) return;
+      clearTimeout(ht); ht = setTimeout(() => { const x = viewOf(n); if (!x) return; if (L.insp && R.mode === 'wide') inspect(x); else showPop(n); }, 45);
     });
     root.addEventListener('mouseleave', () => $$('bxPop').classList.remove('on'));
 
+    const trayDrag = { y: 0, on: false, moved: false };
+    $$('bxTray').addEventListener('pointerdown', e => { trayDrag.on = true; trayDrag.moved = false; trayDrag.y = e.clientY; });
+    $$('bxTray').addEventListener('pointermove', e => { if (!trayDrag.on) return; const dy = e.clientY - trayDrag.y; if (Math.abs(dy) > 12) trayDrag.moved = true; });
+    $$('bxTray').addEventListener('pointerup', e => { if (!trayDrag.on) return; trayDrag.on = false; const dy = e.clientY - trayDrag.y; if (trayDrag.moved) { openTray(dy < 0); setTimeout(() => { trayDrag.moved = false; }, 50); } });
+    $$('bxTray').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTray(!root.classList.contains('tray-open')); } });
     let PD = null, blockClick = 0;
     const zoneAtPt = (x, y) => { const el = document.elementFromPoint(x, y); if (!el || !root.contains(el)) return null; const z = el.closest('.b-zone'); if (z) return z.dataset.zone; if (el.closest('#bxDeckP')) return 'main'; if (el.closest('.b-left')) return 'out'; return null; };
     const okZone = (dg, z) => !!z && (dg.kind === 'r' ? z !== 'out' : (z === 'out' || z !== dg.e.section));
     root.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || PD) return;
+      if (e.button !== 0 || PD || e.pointerType !== 'mouse') return;
       const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]');
       if (!n || e.target.closest('.b-acts, .stp, .rm, .b-fl, .sd button, input, select')) return;
       PD = { n, id: e.pointerId, sx: e.clientX, sy: e.clientY, on: false, touch: e.pointerType !== 'mouse' };
@@ -872,6 +909,7 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !inField) { e.preventDefault(); return doRedo(); }
       if (inField || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape' && PD && PD.on) { e.preventDefault(); dEnd(0, 0, true); return; }
+      if (e.key === 'Escape' && (root.classList.contains('sheet-open') || root.classList.contains('tray-open'))) { e.preventDefault(); openSheet(false); openTray(false); return; }
       if (e.key === 'Escape' && menu.classList.contains('on')) { closeMenu(); return; }
       if (e.key === '/') { e.preventDefault(); qi.focus(); qi.select(); return; }
       if (e.key === '?') { e.preventDefault(); return help(); }
@@ -903,7 +941,7 @@
       setTimeout(() => { root.remove(); if (dirty) { try { render(); } catch (e) { } } }, 160);
     }
 
-    paintTop(); paintFilters(); paintDeck(); inspect(null); layout(false);
+    setMode(); paintTop(); paintFilters(); paintDeck(); inspect(null); layout(false); root.dataset.ready = '1';
     if (S.tab === 'search' && anyFilter()) run(); else paintResults();
     setTimeout(() => qi.focus(), 60);
   }
