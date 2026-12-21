@@ -167,7 +167,7 @@
     const TYPES = ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land', 'Battle'];
     const SORTS = [['edhrec', 'Most played'], ['cmc', 'Mana value'], ['name', 'Name'], ['usd', 'Price'], ['released', 'Newest']];
     const RW = [150, 190, 235, 285, 340], DW = [96, 120, 150, 185, 225];
-    const sdef = { tab: 'search', text: '', types: [], mv: [], cols: null, roles: [], hide: true, gc: '', rar: [], sort: 'edhrec', set: '', setName: '', view: 'cards', rsize: innerWidth >= 2200 ? 2 : 1, more: false, fold: false, pow: '', tou: '', price: '', kw: '', recent: [], dv: ({ text: 'list', compact: 'compact', grid: 'grid', stacks: 'stacks' })[UI.view] || 'stacks', dg: 'type', dsize: 2, stats: true };
+    const sdef = { tab: 'search', text: '', types: [], mv: [], cols: null, roles: [], hide: true, gc: '', rar: [], sort: 'edhrec', set: '', setName: '', view: 'cards', rsize: innerWidth >= 2200 ? 2 : 1, more: false, fold: false, pow: '', tou: '', price: '', kw: '', recent: [], dv: ({ text: 'list', compact: 'compact', grid: 'grid', stacks: 'stacks' })[UI.view] || 'stacks', dg: UI.group || 'type', dsize: 2, stats: true };
     let S = sdef; try { S = Object.assign({}, sdef, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
     let L = { mode: 'search', ws: 460, wdk: 0, wi: 360, insp: innerWidth >= 1600 }; try { L = Object.assign(L, JSON.parse(localStorage.getItem(LKEY) || '{}')); } catch (e) { }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { } };
@@ -240,7 +240,7 @@
     root.innerHTML = `
 <header class="b-top">
   <button class="b-ib" id="bxX" title="Back to the deck page (B)">${ic.back}</button>
-  <div class="b-ttl"><b id="bxName"></b><small id="bxSub"></small></div>
+  <b class="b-name" id="bxName"></b>
   <div class="chips b-chips" id="bxChips"></div>
   <span class="b-saved" id="bxSaved">Saved</span>
   <div class="b-sp"></div>
@@ -267,7 +267,7 @@
     </div>
     <div class="b-q" id="bxQL"></div>
     <div class="b-res" id="bxRes"></div>
-    <div class="b-drop">Drop here to take it out of the deck</div>
+    <div class="b-drop"><span>Drop here to take it out of the deck</span></div>
   </section>
   <div class="b-split si" data-split="i"><i></i></div>
   <aside class="b-insp" id="bxIn"></aside>
@@ -275,7 +275,7 @@
   <aside class="b-deck" id="bxDeckP">
     <div class="b-dbar" id="bxDBar"></div>
     <div class="b-dscroll" id="bxDk"></div>
-    <div class="b-drop">Drop to add to your deck</div>
+    <div class="b-drop"><span>Drop to add to your deck</span></div>
   </aside>
 </div>
 <div class="b-pop" id="bxPop"></div>
@@ -329,15 +329,29 @@
     function paintTop() {
       $$('bxName').textContent = D.name || 'Untitled deck';
       const c = cmdrs()[0], fm = fmtOf(D);
-      $$('bxSub').textContent = (c ? c.card.name + ' · ' : '') + (fm === 'noctem' ? 'Noctem Commander' : ({ commander: 'Commander' }[D.format] || D.format || 'Commander')) + ' · Bracket ' + bracket();
       const n = count(), cmd = isCmdr(), off = cmd ? n !== 100 : n < 60;
       const usd = D.cards.filter(e => e.section === 'main' || e.section === 'cmdr').reduce((a, e) => a + (e.card && e.card.usd || 0) * e.qty, 0);
-      $$('bxChips').innerHTML = `<span class="chip${off ? ' warn' : ''}" title="${cmd ? 'Commander decks run exactly 100 cards' : 'At least 60 in the main deck'}"><b class="mono">${n}</b> cards</span><span class="chip b-price"><b class="mono">${usd ? '$' + usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '$0'}</b></span>`;
+      let S2 = null; try { S2 = stats(); } catch (x) { }
+      const FMT = fmtOf(D);
+      let ILL = [], SOON = []; try { ILL = illegalCards(D); SOON = unreleasedCards(D); } catch (x) { }
+      const side = D.cards.filter(e => e.section === 'side').reduce((a, e) => a + e.qty, 0);
+      let h = `<label class="chip${ILL.length ? ' bad' : ''}" title="${ILL.length ? esc(ILL.length + ' not legal: ' + [...new Set(ILL.map(e => e.card.name))].join(', ')) : 'Which rules this deck is checked and played by'}">Format <select class="sel" id="bxFmt" style="padding:1px 4px;border:0;background:none">${FMT ? '' : '<option value="" selected>Pick one</option>'}${Object.entries(DFMT).map(([k, o]) => `<option value="${k}"${k === FMT ? ' selected' : ''}>${o.n}</option>`).join('')}</select>${ILL.length ? `<b class="fbad">${ILL.length} not legal</b>` : ''}${SOON.length ? `<b class="fsoon">${SOON.length} not out yet</b>` : ''}</label>`;
+      h += cmd ? `<span class="chip${off ? ' warn' : ''}"><b class="mono">${n}</b> cards</span>` : `<span class="chip${off || side > 15 ? ' warn' : ''}"><b class="mono">${n}</b> main · <b class="mono">${side}</b> side</span>`;
+      if (S2) h += `<span class="chip b-avg"><b class="mono">${S2.avg.toFixed(2)}</b> avg mana value</span>`;
+      if (S2 && cmd) {
+        try {
+          if (isAG(D)) { if (S2.pw && S2.pw.p != null) h += `<span class="chip">${BRKICO}Power ${S2.pw.p.toFixed(1)}</span>`; }
+          else h += `<span class="ft"><label class="chip">${BRKICO}Bracket <select class="sel" id="bxBrk" style="padding:1px 4px;border:0;background:none">${[1, 2, 3, 4, 5].map(b => `<option value="${b}"${b === S2.bracket ? ' selected' : ''}${b < S2.min ? ` disabled title="Locked: this deck needs bracket ${S2.min} or higher"` : ''}>${b} · ${brkN(b)}${b === S2.auto ? ' (auto)' : ''}</option>`).join('')}</select></label>${bracketTip(S2, 1)}</span>`;
+        } catch (x) { }
+      }
+      h += `<span class="chip b-price"><b class="mono">${usd ? '$' + usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '$0'}</b></span>`;
+      $$('bxChips').innerHTML = h;
+      try { upgradeSelects($$('bxChips')); } catch (x) { }
       $$('bxUndo').disabled = !undo.length; $$('bxRedo').disabled = !redo.length;
     }
     function paintTabs() {
       const c = cmdrs()[0], mb = D.cards.filter(e => e.section === 'maybe').reduce((a, e) => a + e.qty, 0);
-      const tabs = [['search', 'Search'], ['recs', c ? 'For ' + nm(c.card.name).split(',')[0] : 'Suggestions'], ['maybe', 'Considering' + (mb ? `<i>${mb}</i>` : '')], ['recent', 'Recent']];
+      const tabs = [['search', 'Search'], ['recs', 'Suggestions'], ['maybe', 'Considering' + (mb ? `<i>${mb}</i>` : '')], ['recent', 'Recent']];
       $$('bxTabs').innerHTML = tabs.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${n}</button>`).join('');
       root.classList.toggle('not-search', S.tab !== 'search');
     }
@@ -371,15 +385,16 @@
       if (on) { if (!SETL.length) Promise.resolve(loadSets()).then(l => { SETL = (l || []).slice().sort((a, b) => a.name.localeCompare(b.name)); paintSetList(); }).catch(() => { }); $$('bxSetQ').value = ''; paintSetList(); $$('bxSetQ').focus(); }
     }
     function tools() {
-      return `<span class="b-vt">${S.tab === 'search' || S.tab === 'recs' ? `<label class="b-tog"><input type="checkbox" id="bxHide" ${S.hide ? 'checked' : ''}>Hide cards in the deck</label>` : ''}${S.tab === 'search' ? `<select id="bxSort" aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
-      <span class="b-seg"><button data-view="cards" class="${S.view === 'cards' ? 'on' : ''}">Cards</button><button data-view="text" class="${S.view === 'text' ? 'on' : ''}">Text</button></span>
+      return `<span class="b-vt">${S.tab === 'search' || S.tab === 'recs' ? `<label class="b-tog"><input type="checkbox" id="bxHide" ${S.hide ? 'checked' : ''}>Hide cards in the deck</label>` : ''}${S.tab === 'search' ? `<select class="sel" id="bxSort" aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
+      <span class="seg"><button type="button" data-view="cards" class="${S.view === 'cards' ? 'on' : ''}">Cards</button><button type="button" data-view="text" class="${S.view === 'text' ? 'on' : ''}">Text</button></span>
       <input type="range" min="0" max="4" step="1" id="bxRSize" value="${S.rsize}" title="Card size" aria-label="Result card size" ${S.view === 'text' ? 'hidden' : ''}></span>`;
     }
     function qline() {
       const b = build(), el = $$('bxQL');
-      if (S.tab !== 'search') { el.innerHTML = (S.tab === 'recs' ? '<span>From EDHREC: what other players run with this commander, best synergy first.</span>' : S.tab === 'maybe' ? '<span>Cards you are weighing. Drag one onto your deck, or press Enter on it.</span>' : '<span>Your last searches for this deck, filters and all.</span>') + (S.tab === 'recent' ? '' : tools()); return; }
+      if (S.tab !== 'search') { el.innerHTML = (S.tab === 'recs' ? '<span>From EDHREC: what other players run with this commander, best synergy first.</span>' : S.tab === 'maybe' ? '<span>Cards you are weighing. Drag one onto your deck, or press Enter on it.</span>' : '<span>Your last searches for this deck, filters and all.</span>') + (S.tab === 'recent' ? '' : tools()); try { upgradeSelects(el); } catch (x) { } return; }
       const n = R.busy && !R.cards.length ? 'Searching' : R.err ? 'No results' : (R.total ? R.total.toLocaleString() + ' cards' : '');
       el.innerHTML = `<b>${n}</b>${b.q ? `<code title="${esc(b.full)}">${esc(b.q)}</code>` : ''}${R.hidden ? `<span>${R.hidden} in the deck hidden</span>` : ''}${anyFilter() ? '<button class="b-x" data-clear>Clear all</button>' : ''}${tools()}`;
+      try { upgradeSelects(el); } catch (x) { }
     }
 
     function inspect(x) {
@@ -401,8 +416,8 @@
 
     function cardHTML(c, i) {
       const n = norm(c), k = inDeck(n.name);
-      if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}" draggable="true"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span class="b-im">${n.gc}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button><small>${money(n.usd)}</small></div></div>`;
-      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}" draggable="true"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${k ? `<span class="b-qty">x${k}</span>` : ''}${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : ''}${n.gcb}<div class="b-acts"><button data-add="${i}">${k ? 'Another' : 'Add'}</button><button class="c" data-cons="${i}" title="Consider">${ic.mark}</button></div></div>`;
+      if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span class="b-im">${n.gc}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button><small>${money(n.usd)}</small></div></div>`;
+      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${k ? `<span class="b-qty">x${k}</span>` : ''}${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : ''}${n.gcb}<div class="b-acts"><button data-add="${i}">${k ? 'Another' : 'Add'}</button><button class="c" data-cons="${i}" title="Consider">${ic.mark}</button></div></div>`;
     }
     function list() { return S.tab === 'search' ? R.view || [] : S.tab === 'recs' ? (R.recFlat || []) : S.tab === 'maybe' ? (R.mbList || []) : []; }
 
@@ -491,14 +506,14 @@
     }
 
     function groupsOf(es) {
-      if (S.dg === 'mv') {
-        const g = new Map(); es.forEach(e => { const k = isLand(e.card) ? 'Lands' : 'MV ' + (Math.min(7, Math.floor(e.card.cmc || 0)) === 7 ? '7+' : Math.floor(e.card.cmc || 0)); if (!g.has(k)) g.set(k, []); g.get(k).push(e); });
-        return [...g].sort((a, b) => (a[0] === 'Lands') - (b[0] === 'Lands') || a[0].localeCompare(b[0], undefined, { numeric: true }));
-      }
-      const G = [['Creatures', /creature/i], ['Planeswalkers', /planeswalker/i], ['Battles', /battle/i], ['Instants', /instant/i], ['Sorceries', /sorcery/i], ['Artifacts', /artifact/i], ['Enchantments', /enchantment/i], ['Lands', /land/i]];
-      const out = G.map(([h]) => [h, []]);
-      es.forEach(e => { const t = front(e.card.type); const gi = /land/i.test(t) ? 7 : G.findIndex(([h, re]) => re.test(t)); out[gi < 0 ? 5 : gi][1].push(e); });
-      return out.filter(g => g[1].length);
+      const g0 = UI.group; UI.group = S.dg;
+      try {
+        const G = new Map();
+        es.forEach(e => { let ks; try { ks = groupKeys({ e }); } catch (x) { ks = ['Other']; } ks.forEach(k => { if (!G.has(k)) G.set(k, []); G.get(k).push(e); }); });
+        let order = null; try { order = groupOrder(); } catch (x) { }
+        if (!order) order = [...G.keys()].sort((a, b) => G.get(b).length - G.get(a).length);
+        return [...order.filter(k => G.has(k)), ...[...G.keys()].filter(k => !order.includes(k))].map(k => [k, G.get(k)]);
+      } finally { UI.group = g0; }
     }
     function cardsHTML(es, small) {
       const now = Date.now(), idx = e => D.cards.indexOf(e), nw = e => e._new && now - e._new < 1500 ? 'new' : '';
@@ -510,10 +525,11 @@
       const fd = e => e.foil ? ` style="--fd:${foilD()}"` : '';
       const sorted = groupsOf(es).map(([h, a]) => [h, a.sort((x, y) => (x.card.cmc - y.card.cmc) || x.card.name.localeCompare(y.card.name))]);
       const tot = a => a.reduce((s, e) => s + e.qty, 0);
+      const hic = h => { try { return S.dg === 'type' && TYPEICON[h] ? `<i class="ms ${TYPEICON[h]}" aria-hidden="true"></i>` : ''; } catch (x) { return ''; } };
       const v = small ? (S.dv === 'list' ? 'list' : 'compact') : S.dv;
-      if (v === 'list') return sorted.map(([h, a]) => `<div class="b-gh">${h} · ${tot(a)}</div>${a.map(e => `<div class="b-ln ${nw(e)}${cls(e)}" data-e="${idx(e)}" draggable="true"${ttl(e)}><span class="q">${e.foil ? FOILIC : ''}${e.qty}</span><span class="n">${esc(e.card.name)}${markI(e.card)}</span><span class="m">${mana(e.card.mc)}</span><button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}`).join('');
-      if (v === 'stacks') return `<div class="b-stks">${sorted.map(([h, a]) => { const piles = []; for (let i = 0; i < a.length; i += 9) piles.push(a.slice(i, i + 9)); return `<div class="b-grp"><div class="b-gh">${h} · ${tot(a)}</div><div class="b-piles">${piles.map(p => `<div class="b-pile">${p.map((e, k) => `<div class="b-pc ${k === p.length - 1 ? 'last' : ''} ${nw(e)}${cls(e)}" data-e="${idx(e)}" draggable="true"${ttl(e)}${fd(e)}><img loading="lazy" alt="${esc(e.card.name)}" src="${src(e)}" draggable="false">${q(e)}${markE(e.card)}${flip(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('')}</div></div>`; }).join('')}</div>`;
-      return sorted.map(([h, a]) => `<div class="b-gh">${h} · ${tot(a)}</div><div class="b-dgrid ${v === 'compact' ? 'cmp' : ''}">${a.map(e => `<div class="b-dc ${nw(e)}${cls(e)}" data-e="${idx(e)}" draggable="true"${ttl(e)}${fd(e)}><img loading="lazy" alt="${esc(e.card.name)}" src="${src(e)}" draggable="false">${q(e)}${markE(e.card)}${flip(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('');
+      if (v === 'list') return sorted.map(([h, a]) => `<div class="b-gh">${hic(h)}${h} · ${tot(a)}</div>${a.map(e => `<div class="b-ln ${nw(e)}${cls(e)}" data-e="${idx(e)}"${ttl(e)}><span class="q">${e.foil ? FOILIC : ''}${e.qty}</span><span class="n">${esc(e.card.name)}${markI(e.card)}</span><span class="m">${mana(e.card.mc)}</span><button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}`).join('');
+      if (v === 'stacks') return `<div class="b-stks">${sorted.map(([h, a]) => { const piles = []; for (let i = 0; i < a.length; i += 9) piles.push(a.slice(i, i + 9)); return `<div class="b-grp"><div class="b-gh">${hic(h)}${h} · ${tot(a)}</div><div class="b-piles">${piles.map(p => `<div class="b-pile">${p.map((e, k) => `<div class="b-pc ${k === p.length - 1 ? 'last' : ''} ${nw(e)}${cls(e)}" data-e="${idx(e)}"${ttl(e)}${fd(e)}><img loading="lazy" alt="${esc(e.card.name)}" src="${src(e)}" draggable="false">${q(e)}${markE(e.card)}${flip(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('')}</div></div>`; }).join('')}</div>`;
+      return sorted.map(([h, a]) => `<div class="b-gh">${hic(h)}${h} · ${tot(a)}</div><div class="b-dgrid ${v === 'compact' ? 'cmp' : ''}">${a.map(e => `<div class="b-dc ${nw(e)}${cls(e)}" data-e="${idx(e)}"${ttl(e)}${fd(e)}><img loading="lazy" alt="${esc(e.card.name)}" src="${src(e)}" draggable="false">${q(e)}${markE(e.card)}${flip(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('');
     }
     function paintDeck() {
       const el = $$('bxDk'), cm = cmdrs(), main = D.cards.filter(e => e.section === 'main' && e.card), all = D.cards.filter(e => (e.section === 'main' || e.section === 'cmdr') && e.card);
@@ -523,7 +539,8 @@
       const lands = main.filter(e => isLand(e.card)).reduce((a, e) => a + e.qty, 0);
       const bar = (label, v, rg, attr) => { const top = Math.max(rg ? rg[1] * 1.25 : 10, v, 1), cls = rg ? (v < rg[0] ? 'lo' : v > rg[1] ? 'hi' : '') : ''; return `<button class="b-role" ${attr}><span>${label}</span><span class="bar">${rg ? `<u style="left:${rg[0] / top * 100}%;width:${(rg[1] - rg[0]) / top * 100}%"></u>` : ''}<i class="${cls}" style="width:${Math.min(100, v / top * 100)}%"></i></span><em><b>${v}</b>${rg ? ` · ${rg[0]}–${rg[1]}` : ''}</em></button>`; };
       const mb = D.cards.filter(e => e.section === 'maybe' && e.card), sb = D.cards.filter(e => e.section === 'side' && e.card);
-      $$('bxDBar').innerHTML = `<b>Your deck</b><select id="bxDv" aria-label="View">${[['list', 'Text'], ['compact', 'Image grid compact'], ['grid', 'Image grid'], ['stacks', 'Image stacks']].map(([k, n]) => `<option value="${k}" ${S.dv === k ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="bxDg" aria-label="Group by"><option value="type" ${S.dg === 'type' ? 'selected' : ''}>By type</option><option value="mv" ${S.dg === 'mv' ? 'selected' : ''}>By mana value</option></select><input type="range" min="0" max="4" step="1" id="bxDSize" value="${S.dsize}" title="Card size" aria-label="Deck card size" ${S.dv === 'list' ? 'hidden' : ''}>`;
+      $$('bxDBar').innerHTML = `<b>Your deck</b><select class="sel" id="bxDv" aria-label="View">${[['list', 'Text'], ['compact', 'Image grid compact'], ['grid', 'Image grid'], ['stacks', 'Image stacks']].map(([k, n]) => `<option value="${k}" ${S.dv === k ? 'selected' : ''}>${n}</option>`).join('')}</select><select class="sel" id="bxDg" aria-label="Group by">${[['type', 'Type'], ['mv', 'Mana value'], ['color', 'Color'], ['rarity', 'Rarity'], ['tag', 'Tag'], ['none', 'No grouping']].map(([k, n]) => `<option value="${k}"${S.dg === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input type="range" min="0" max="4" step="1" id="bxDSize" value="${S.dsize}" title="Card size" aria-label="Deck card size" ${S.dv === 'list' ? 'hidden' : ''}>`;
+      try { upgradeSelects($$('bxDBar')); } catch (x) { }
       el.innerHTML = `<div class="b-cms">${cm.length ? cm.map(e => `<div class="b-cm" style="background-image:url('${esc(e.card.art || e.card.img)}')" data-e="${D.cards.indexOf(e)}"><div><small>Commander</small><b>${esc(e.card.name)}</b>${mana(e.card.mc)}</div></div>`).join('') : '<div class="b-cm none">No commander yet. Add a legendary creature and it takes the seat.</div>'}</div>
         <details class="b-stat" ${S.stats ? 'open' : ''} id="bxStat"><summary><span>Deck shape · typical for Bracket ${br}</span><span>${S.stats ? 'Hide' : 'Show'}</span></summary><div class="b-statg">
           <div><div class="b-gh" style="margin:0 0 6px">Mana curve <span style="margin-left:auto;font-weight:500">click a bar to search it</span></div><div class="b-curve">${cur.map((v, i) => `<button data-cmv="${i}" class="${S.mv.length === 1 && S.mv[0] === i ? 'on' : ''}" title="${v} at ${i === 7 ? '7+' : i}"><span>${v || ''}</span><i style="height:${Math.round(v / mx * 58)}px"></i><span>${i === 7 ? '7+' : i}</span></button>`).join('')}</div></div>
@@ -733,13 +750,33 @@
       if (d.i != null) { const i = +d.i, c = list()[i]; setFocus(i); if (e.target.closest('img') && S.view === 'cards') { if (c._entry) moveTo(c._entry, 'main'); else add(c); } return; }
       if (d.e != null) { const x = viewOf(t); if (x) inspect(x); return; }
     });
-    root.addEventListener('contextmenu', e => { const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]'); if (!n) return; e.preventDefault(); const x = viewOf(n); if (x) { inspect(x); openMenu(e, x); } });
+    let ctxX = null;
+    root.addEventListener('contextmenu', e => {
+      const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]'); if (!n) return;
+      e.preventDefault(); e.stopPropagation(); closeMenu();
+      const x = viewOf(n); if (!x) return; inspect(x); ctxX = x;
+      try {
+        if (x.entry) ctxShow(e.clientX, e.clientY, { kind: 'd', i: D.cards.indexOf(x.entry) });
+        else if (x.raw) ctxShow(e.clientX, e.clientY, { kind: 's', card: x.raw });
+        else return openMenu(e, x);
+        const M = $id('ctx'), col = M && (M.querySelector('.cxg > div') || M);
+        if (col) col.insertAdjacentHTML('beforeend', '<hr><button role="menuitem" data-bxsim>Find similar</button>');
+      } catch (er) { openMenu(e, x); }
+    });
+    const simClick = e => { const b = e.target.closest && e.target.closest('[data-bxsim]'); if (!b) return; e.preventDefault(); e.stopPropagation(); try { ctxHide(); } catch (x) { } if (ctxX) similar(ctxX); };
+    document.addEventListener('click', simClick, true);
+    const ch0 = window.change, ca0 = window.ctxAct;
+    let rq = 0;
+    const refresh = () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (!root.isConnected) return; paintTop(); paintTabs(); paintFilters(); paintDeck(); repaintMarks(); $$('bxUndo').disabled = !undo.length; $$('bxRedo').disabled = !redo.length; }); };
+    if (typeof ch0 === 'function') window.change = function () { const r = ch0.apply(this, arguments); dirty = true; refresh(); return r; };
+    if (typeof ca0 === 'function') window.ctxAct = async function () { const before = JSON.stringify(D.cards); const r = await ca0.apply(this, arguments); if (JSON.stringify(D.cards) !== before) { undo.push(before); if (undo.length > 80) undo.shift(); redo = []; dirty = true; } refresh(); return r; };
     root.addEventListener('change', e => {
       const t = e.target;
       if (t.id === 'bxHide') { S.hide = t.checked; paintResults(); save(); }
       if (t.id === 'bxSort') { S.sort = t.value; run(); }
       if (t.id === 'bxDg') { S.dg = t.value; paintDeck(); save(); }
       if (t.id === 'bxDv') { S.dv = t.value; paintDeck(); save(); }
+      if (t.id === 'bxFmt' || t.id === 'bxBrk') { const pg = $id(t.id === 'bxFmt' ? 'dfmt' : 'brk'); if (pg) { pg.value = t.value; pg.dispatchEvent(new Event('change', { bubbles: true })); } R.recs = null; if (t.id === 'bxFmt' && R.q) run(); return; }
       const m = { bxPow: 'pow', bxTou: 'tou', bxKw: 'kw', bxPr: 'price' }[t.id];
       if (m) { let v = t.value.trim(); if ((m === 'pow' || m === 'tou') && /^\d+$/.test(v)) v = '=' + v; S[m] = v; rerun(); }
     });
@@ -756,30 +793,60 @@
     });
     root.addEventListener('mouseleave', () => $$('bxPop').classList.remove('on'));
 
-    root.addEventListener('dragstart', e => {
-      const n = e.target.closest('[data-i], [data-e]'); if (!n) return;
-      drag = n.dataset.i != null ? { kind: 'r', c: itemOf(n) } : { kind: 'e', e: entryOf(n) };
-      if (drag.kind === 'r' && drag.c && drag.c._entry) drag = { kind: 'e', e: drag.c._entry };
-      e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'card'); } catch (x) { }
-      const im = n.querySelector('img'); if (im) e.dataTransfer.setDragImage(im, im.width / 2, Math.min(40, im.height / 3));
+    let PD = null, blockClick = 0;
+    const zoneAtPt = (x, y) => { const el = document.elementFromPoint(x, y); if (!el || !root.contains(el)) return null; const z = el.closest('.b-zone'); if (z) return z.dataset.zone; if (el.closest('#bxDeckP')) return 'main'; if (el.closest('.b-left')) return 'out'; return null; };
+    const okZone = (dg, z) => !!z && (dg.kind === 'r' ? z !== 'out' : (z === 'out' || z !== dg.e.section));
+    root.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || PD) return;
+      const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]');
+      if (!n || e.target.closest('.b-acts, .rm, .b-fl, .sd button, input, select')) return;
+      PD = { n, id: e.pointerId, sx: e.clientX, sy: e.clientY, on: false, touch: e.pointerType !== 'mouse' };
+    });
+    const dStart = (x, y) => {
+      const n = PD.n; let dg = n.dataset.i != null ? { kind: 'r', c: itemOf(n) } : { kind: 'e', e: entryOf(n) };
+      if (dg.kind === 'r' && dg.c && dg.c._entry) dg = { kind: 'e', e: dg.c._entry };
+      const v = viewOf(n);
+      if (!(dg.c || dg.e) || !v) { PD = null; return; }
+      const im = n.querySelector('img'), full = im && !n.matches('.b-rw, .b-cm, .b-ln');
+      const r = (full ? im : n).getBoundingClientRect();
+      const w = full ? r.width : Math.max(150, Math.min(210, r.width));
+      const g = document.createElement('div'); g.className = 'b-ghost'; g.innerHTML = `<img alt="" src="${esc(v.img)}">`; g.style.width = w + 'px';
+      root.appendChild(g);
+      Object.assign(PD, { on: true, dg, g, ox: full ? x - r.left : w / 2, oy: full ? y - r.top : Math.min(w * .5, 70), hx: r.left, hy: r.top, tilt: 0, lx: x });
+      n.classList.add('b-lift'); root.classList.add('dragging');
       $$('bxPop').classList.remove('on');
-      setTimeout(() => root.classList.add(drag.kind === 'r' ? 'dr-r' : 'dr-e'), 0);
-    });
-    root.addEventListener('dragend', () => { drag = null; root.classList.remove('dr-r', 'dr-e'); root.querySelectorAll('.b-zone.hot').forEach(z => z.classList.remove('hot')); });
-    const zoneAt = e => { const z = e.target.closest('.b-zone'); if (z) return z.dataset.zone; if (e.target.closest('#bxDeckP')) return 'main'; if (e.target.closest('.b-left')) return 'out'; return null; };
-    root.addEventListener('dragover', e => {
-      if (!drag) return; const z = zoneAt(e); if (!z) return;
-      const ok = drag.kind === 'r' ? z !== 'out' : (z === 'out' || z !== drag.e.section);
-      if (ok) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
-      root.querySelectorAll('.b-zone').forEach(x => x.classList.toggle('hot', x.dataset.zone === z));
-    });
-    root.addEventListener('drop', e => {
-      if (!drag) return; e.preventDefault(); const z = zoneAt(e), dg = drag;
-      root.classList.remove('dr-r', 'dr-e'); root.querySelectorAll('.b-zone.hot').forEach(x => x.classList.remove('hot')); drag = null;
-      if (dg.kind === 'r') { if (z && z !== 'out' && dg.c) add(dg.c, z); return; }
+      dMove(x, y);
+    };
+    const dMove = (x, y) => {
+      const p = PD; const vx = x - p.lx; p.lx = x; p.tilt = Math.max(-7, Math.min(7, p.tilt * .75 + vx * .5));
+      p.g.style.transform = `translate(${x - p.ox}px,${y - p.oy}px) rotate(${p.tilt.toFixed(2)}deg) scale(1.05)`;
+      const z = zoneAtPt(x, y), ok = okZone(p.dg, z);
+      root.querySelectorAll('.b-zone').forEach(el => el.classList.toggle('hot', ok && el.dataset.zone === z));
+      root.classList.toggle('dr-ok-main', ok && z === 'main'); root.classList.toggle('dr-ok-out', ok && z === 'out');
+      p.g.classList.toggle('ok', ok);
+    };
+    const dEnd = (x, y, cancel) => {
+      const p = PD; PD = null; if (!p || !p.on) return;
+      blockClick = Date.now();
+      const z = cancel ? null : zoneAtPt(x, y), ok = okZone(p.dg, z);
+      root.classList.remove('dragging', 'dr-ok-main', 'dr-ok-out'); root.querySelectorAll('.b-zone.hot').forEach(el => el.classList.remove('hot'));
+      const g = p.g;
+      g.style.transition = ok ? 'transform .16s ease, opacity .16s ease' : 'transform .24s cubic-bezier(.2,.8,.2,1), opacity .24s ease';
+      g.style.transform = ok ? `translate(${x - p.ox}px,${y - p.oy}px) scale(.9)` : `translate(${p.hx}px,${p.hy}px) scale(1)`;
+      g.style.opacity = '0';
+      setTimeout(() => { g.remove(); if (p.n.isConnected) p.n.classList.remove('b-lift'); }, 250);
+      if (!ok) return;
+      const dg = p.dg;
+      if (dg.kind === 'r') { if (dg.c) add(dg.c, z); return; }
       if (z === 'out') { snap(); const nmx = dg.e.card.name; D.cards.splice(D.cards.indexOf(dg.e), 1); if (dg.e.section === 'cmdr') { R.recs = null; paintFilters(); } toastMsg('Took ' + nmx + ' out', true); commit(); return; }
-      if (z) moveTo(dg.e, z);
-    });
+      moveTo(dg.e, z);
+    };
+    const pMove = e => { if (!PD || e.pointerId !== PD.id) return; if (PD.on) { dMove(e.clientX, e.clientY); return; } if (Math.hypot(e.clientX - PD.sx, e.clientY - PD.sy) < (PD.touch ? 10 : 6)) return; dStart(e.clientX, e.clientY); };
+    const pUp = e => { if (PD && e.pointerId === PD.id) { if (PD.on) dEnd(e.clientX, e.clientY, false); else PD = null; } };
+    const pCancel = e => { if (PD && e.pointerId === PD.id) { if (PD.on) dEnd(0, 0, true); else PD = null; } };
+    document.addEventListener('pointermove', pMove, true); document.addEventListener('pointerup', pUp, true); document.addEventListener('pointercancel', pCancel, true);
+    root.addEventListener('click', e => { if (Date.now() - blockClick < 350) { e.preventDefault(); e.stopPropagation(); blockClick = 0; } }, true);
+    root.addEventListener('dragstart', e => e.preventDefault());
 
     const keys = e => {
       if (!root.isConnected) return;
@@ -793,6 +860,7 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inField) { e.preventDefault(); return e.shiftKey ? doRedo() : doUndo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !inField) { e.preventDefault(); return doRedo(); }
       if (inField || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && PD && PD.on) { e.preventDefault(); dEnd(0, 0, true); return; }
       if (e.key === 'Escape' && menu.classList.contains('on')) { closeMenu(); return; }
       if (e.key === '/') { e.preventDefault(); qi.focus(); qi.select(); return; }
       if (e.key === '?') { e.preventDefault(); return help(); }
@@ -817,6 +885,8 @@
     document.documentElement.style.overflow = 'hidden';
     function close() {
       save(); document.removeEventListener('keydown', keys, true); removeEventListener('resize', onResize);
+      document.removeEventListener('click', simClick, true); document.removeEventListener('pointermove', pMove, true); document.removeEventListener('pointerup', pUp, true); document.removeEventListener('pointercancel', pCancel, true);
+      if (typeof ch0 === 'function') window.change = ch0; if (typeof ca0 === 'function') window.ctxAct = ca0; try { ctxHide(); } catch (x) { }
       document.documentElement.style.overflow = prevOverflow; obs.disconnect();
       root.style.animation = 'none'; root.style.transition = 'opacity .16s'; root.style.opacity = '0';
       setTimeout(() => { root.remove(); if (dirty) { try { render(); } catch (e) { } } }, 160);
