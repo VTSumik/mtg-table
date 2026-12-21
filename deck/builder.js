@@ -1,0 +1,789 @@
+(() => {
+  const $id = id => document.getElementById(id);
+  const nm = s => String(s || '').split(' // ')[0];
+  const front = t => String(t || '').split('//')[0];
+  const canLead = c => { const t = front(c.type_line || c.type || ''); return /legendary/i.test(t) && /creature/i.test(t) || /can be your commander/i.test(c.oracle_text || c.oracle || ''); };
+  const smartQ = t => {
+    t = String(t || '').trim(); if (!t) return '';
+    if (/(^|\s)-?[a-z]+[:<>=!]|[<>]=?\s*\d|^!|"/i.test(t) || /\b(or|and)\b/.test(t)) return t;
+    const w = t.replace(/[()]/g, ' ').split(/\s+/).filter(Boolean);
+    if (w.length === 1) return `(${w[0]} or o:${w[0]} or t:${w[0]})`;
+    return `((${w.join(' ')}) or o:"${w.join(' ')}")`;
+  };
+  const COLN = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
+  async function whyNone(text) {
+    const cm = deck.cards.filter(e => e.section === 'cmdr' && e.card); if (!text || !cm.length) return '';
+    const ci = [...new Set(cm.flatMap(e => e.card.ci || []))];
+    try {
+      const c = await sf('/cards/named?fuzzy=' + encodeURIComponent(text));
+      if (!c || c.object !== 'card') return '';
+      const out = (c.color_identity || []).filter(x => !ci.includes(x));
+      if (out.length) return `${c.name} is ${out.map(x => COLN[x]).join(' and ')}, outside ${nm(cm[0].card.name).split(',')[0]}'s colors (${ci.map(x => COLN[x]).join(', ') || 'colorless'}), so it can't go in this deck.`;
+      if (c.legalities && c.legalities.commander === 'banned') return `${c.name} is banned in Commander.`;
+    } catch (e) { }
+    return '';
+  }
+
+  if (!window.__nxPatched) {
+    window.__nxPatched = true;
+    const SGW = [120, 150, 190, 240];
+    let sgi = +(localStorage.getItem('tt.sgw') ?? (innerWidth >= 2200 ? 2 : 1));
+    const applySize = () => document.documentElement.style.setProperty('--sgw', SGW[sgi] + 'px');
+    applySize();
+
+    window.runSearch = async function (raw, order, more) {
+      const p = parseAdd(raw); if (!p.q) return;
+      const R0 = UI.sres || {};
+      const qs = fullQuery(smartQ(p.q)), page = more ? (R0.page || 1) + 1 : 1;
+      if (!more) { UI.sres = { loading: true, raw, ...p }; paintSearch(); } else { UI.sres = { ...R0, busy: true }; paintSearch(); }
+      try {
+        const r = await sf(`/cards/search?unique=${/(^|\s)(a|artist):/i.test(qs) ? 'art' : 'cards'}&order=${order || UI.sorder || 'edhrec'}&page=${page}&q=` + encodeURIComponent(qs));
+        if (r.object === 'error') {
+          if (more) { UI.sres = { ...R0, more: false, busy: false }; paintSearch(); return; }
+          const why = await whyNone(p.q);
+          UI.sres = { ...p, raw, qs, cards: [], err: why || 'No cards match. Try fewer words, or check Search tips.' }; paintSearch(); return;
+        }
+        let cards = r.data || [], total = r.total_cards || 0;
+        if (fmtOf(deck) === 'noctem' && window.NOCTEM && /(^|[\s(])is:(gamechanger|gc|eclipse)(?=$|[\s)])/i.test(p.q)) { const keep = cards.filter(c => NOCTEM.isEclipse(c, sGC)); total = Math.max(keep.length, total - (cards.length - keep.length)); cards = keep; }
+        if (window.TTPrints) { try { await TTPrints.swap(cards, sfIds); } catch (e) { } }
+        UI.sres = more ? { ...R0, cards: R0.cards.concat(cards), page, more: !!r.has_more, busy: false } : { ...p, raw, qs, cards, total, page: 1, more: !!r.has_more };
+        paintSearch();
+      } catch (e) { UI.sres = { ...p, raw, qs, cards: [], err: /400/.test(e.message) ? 'Scryfall couldn\'t read that search. Check the syntax (Tips).' : e.message }; paintSearch(); }
+    };
+    const ps0 = paintSearch;
+    window.paintSearch = function () {
+      ps0.apply(this, arguments);
+      const box = $id('sres'), R = UI.sres; if (!box || !R || R.empty) return;
+      const head = box.querySelector('.srh');
+      if (head && !head.querySelector('.nxsz')) {
+        const s = document.createElement('span'); s.className = 'nxsz'; s.title = 'Card size';
+        s.innerHTML = ['S', 'M', 'L', 'XL'].map((n, k) => `<button type="button" data-nxs="${k}" class="${k === sgi ? 'on' : ''}">${n}</button>`).join('');
+        const anchor = head.querySelector('.tl2') || head.lastElementChild; head.insertBefore(s, anchor);
+      }
+      const g = box.querySelector('.sgrid');
+      if (g && R.more && !box.querySelector('.nxmore')) { const b = document.createElement('button'); b.className = 'nxmore'; b.dataset.nxmore = '1'; b.textContent = R.busy ? 'Loading' : `Load more (${Math.max(0, (R.total || 0) - R.cards.length).toLocaleString()} left)`; g.after(b); }
+    };
+    document.addEventListener('click', e => {
+      const s = e.target.closest('[data-nxs]'); if (s) { sgi = +s.dataset.nxs; try { localStorage.setItem('tt.sgw', sgi); } catch (x) { } applySize(); s.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === s)); return; }
+      const m = e.target.closest('[data-nxmore]'); if (m && UI.sres && UI.sres.more && !UI.sres.busy) { m.textContent = 'Loading'; runSearch(UI.sres.raw, null, true); return; }
+      if (e.target.closest('#nxBuild')) window.__nxOpenBuilder();
+    });
+    const ae0 = addEntry;
+    window.addEntry = function (c, name, to, qty) {
+      if ((to || 'main') === 'main' && isCmdrF(fmtOf(deck)) && !deck.cards.some(e => e.section === 'cmdr' && e.card) && canLead(c)) { ae0(c, name, 'cmdr', 1); toast(name + ' is now your commander. Searches stay in its colors.'); return; }
+      return ae0.apply(this, arguments);
+    };
+    const ac0 = addCard;
+    window.addCard = async function () { const had = document.activeElement && document.activeElement.id === 'q'; const r = await ac0.apply(this, arguments); if (had) requestAnimationFrame(() => { const q = $id('q'); if (q) q.focus(); }); return r; };
+    const ao0 = advOpen;
+    window.advOpen = function () {
+      ao0.apply(this, arguments);
+      const O = $id('adv'); if (!O) return;
+      const K = 'tt.adv.' + deck.id;
+      let st = null; try { st = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { }
+      const ids = ['aName', 'aType', 'aText', 'aMv', 'aMvo', 'aPow', 'aPowo', 'aTou', 'aTouo', 'aLoy', 'aLoyo', 'aCost', 'aSet', 'aColM'];
+      if (st) {
+        ids.forEach(id => { const el = $id(id); if (el && st.v[id] != null) el.value = st.v[id]; });
+        if (st.setLabel && $id('aSetBtn')) $id('aSetBtn').innerHTML = st.setLabel;
+        O.querySelectorAll('[data-col]').forEach(i => i.checked = st.col.includes(i.dataset.col));
+        O.querySelectorAll('[data-ci]').forEach(i => i.checked = st.ci.includes(i.dataset.ci));
+        O.querySelectorAll('#aRar input').forEach(i => i.checked = st.rar.includes(i.value));
+        const g = $id('aGc'); if (g) { g.dataset.v = st.gc || ''; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.gc === (st.gc || ''))); }
+      } else {
+        const ci = [...new Set(deck.cards.filter(e => e.section === 'cmdr' && e.card).flatMap(e => e.card.ci || []))];
+        if (ci.length) { O.querySelectorAll('[data-ci]').forEach(i => i.checked = ci.includes(i.dataset.ci)); const lab = O.querySelector('[data-ci]')?.closest('.fld')?.querySelector('span small'); if (lab) lab.innerHTML = 'fits within · <span class="advnote">set to your commander</span>'; }
+      }
+      const df = O.querySelector('.df span:last-child');
+      if (df && !df.querySelector('[data-aclear]')) { const b = document.createElement('button'); b.className = 'btn ghost'; b.dataset.aclear = '1'; b.textContent = 'Clear'; df.prepend(b, ' '); }
+      if (!O._nx) {
+        O._nx = 1;
+        O.addEventListener('click', e => {
+          if (e.target.closest('[data-aclear]')) { try { localStorage.removeItem('tt.adv.' + deck.id); } catch (x) { } O.classList.remove('show'); advOpen(); return; }
+          if (!e.target.closest('[data-ago]')) return;
+          const v = {}; ids.forEach(id => { const el = $id(id); if (el) v[id] = el.value; });
+          const pick = sel => [...O.querySelectorAll(sel)].filter(i => i.checked);
+          const s = { v, col: pick('[data-col]').map(i => i.dataset.col), ci: pick('[data-ci]').map(i => i.dataset.ci), rar: pick('#aRar input').map(i => i.value), gc: $id('aGc')?.dataset.v || '', setLabel: $id('aSetBtn')?.innerHTML || '' };
+          try { localStorage.setItem('tt.adv.' + deck.id, JSON.stringify(s)); } catch (x) { }
+        }, true);
+      }
+    };
+    const SC = new Map();
+    const enrich = async box => {
+      const bs = [...box.querySelectorAll('[data-n]:not([data-nx])')]; if (!bs.length) return;
+      bs.forEach(b => b.dataset.nx = '1');
+      const need = [...new Set(bs.map(b => b.dataset.n).filter(n => !SC.has(n)))];
+      if (need.length) { try { const r = await sf('/cards/collection', { method: 'POST', body: JSON.stringify({ identifiers: need.map(n => ({ name: n })) }) }); (r.data || []).forEach(c => { SC.set(c.name, c); SC.set(nm(c.name), c); }); } catch (e) { } }
+      bs.forEach(b => { const c = SC.get(b.dataset.n) || SC.get(nm(b.dataset.n)); if (!c || !b.isConnected) return; const f = c.card_faces || []; b.insertAdjacentHTML('beforeend', `<span class="nxm">${manaHTML(c.mana_cost != null ? c.mana_cost : (f[0] && f[0].mana_cost) || '')}</span><small>${esc(front(c.type_line || (f[0] && f[0].type_line) || ''))}</small>`); });
+    };
+    new MutationObserver(() => { const s = $id('sugg'); if (s && s.querySelector('[data-n]:not([data-nx])')) enrich(s); }).observe(document.body, { childList: true, subtree: true });
+    let spr = +(localStorage.getItem('tt.spl') || .5); if (!(spr >= .25 && spr <= .75)) spr = .5;
+    let swp = localStorage.getItem('tt.splsw') === '1';
+    const applySpl = () => { document.documentElement.style.setProperty('--nxa', (swp ? 1 - spr : spr) * 2 + 'fr'); document.documentElement.style.setProperty('--nxb', (swp ? spr : 1 - spr) * 2 + 'fr'); };
+    applySpl();
+    const placeDiv = () => {
+      const b = document.querySelector('.body.split:not(.sfull)'), s = $id('sres'), l = $id('list');
+      let d = document.querySelector('.nxdiv');
+      if (!b || !s || !l || !s.classList.contains('show')) { if (d) d.remove(); return; }
+      b.classList.toggle('nxsw', swp);
+      if (!d || d.parentElement !== b) { if (d) d.remove(); d = document.createElement('div'); d.className = 'nxdiv'; d.title = 'Drag to resize. Double-click to reset'; d.innerHTML = '<i></i><button type="button" title="Swap sides">⇄</button>'; b.appendChild(d); }
+      const br = b.getBoundingClientRect(), a = swp ? l : s, ar = a.getBoundingClientRect(), bR = (swp ? s : l).getBoundingClientRect();
+      d.style.left = ((ar.right + bR.left) / 2 - br.left) + 'px';
+    };
+    let spd = null;
+    document.addEventListener('pointerdown', e => {
+      const d = e.target.closest('.nxdiv'); if (!d) return;
+      if (e.target.closest('button')) { swp = !swp; try { localStorage.setItem('tt.splsw', swp ? '1' : '0'); } catch (x) { } applySpl(); placeDiv(); e.preventDefault(); return; }
+      e.preventDefault(); d.setPointerCapture(e.pointerId); d.classList.add('on'); spd = { d, r: d.parentElement.getBoundingClientRect() };
+    });
+    document.addEventListener('pointermove', e => {
+      if (!spd) return;
+      let f = (e.clientX - spd.r.left) / spd.r.width; if (swp) f = 1 - f;
+      spr = Math.max(.25, Math.min(.75, f)); applySpl(); placeDiv();
+    });
+    const spEnd = () => { if (!spd) return; spd.d.classList.remove('on'); spd = null; try { localStorage.setItem('tt.spl', spr.toFixed(3)); } catch (x) { } };
+    document.addEventListener('pointerup', spEnd); document.addEventListener('pointercancel', spEnd);
+    document.addEventListener('dblclick', e => { if (!e.target.closest('.nxdiv') || e.target.closest('button')) return; spr = .5; try { localStorage.setItem('tt.spl', '.5'); } catch (x) { } applySpl(); placeDiv(); });
+    let spt = 0; new MutationObserver(() => { cancelAnimationFrame(spt); spt = requestAnimationFrame(placeDiv); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    addEventListener('resize', placeDiv); placeDiv();
+    document.addEventListener('keydown', e => { if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey && !$id('nbx') && !e.target.matches('input,textarea,select,[contenteditable]') && deck && !UI.pub) { e.preventDefault(); window.__nxOpenBuilder(); } });
+  }
+
+  function openBuilder() {
+    if ($id('nbx')) return;
+    const D = deck;
+    const KEY = 'tt.bx.' + D.id, LKEY = 'tt.bx.layout';
+    const ROLE = [
+      { k: 'ramp', n: 'Ramp', t: 'otag:ramp' }, { k: 'draw', n: 'Card draw', t: 'otag:card-advantage' }, { k: 'removal', n: 'Removal', t: 'otag:removal' },
+      { k: 'wipe', n: 'Wipes', t: 'otag:sweeper' }, { k: 'tutor', n: 'Tutors', t: 'otag:tutor' }, { k: 'counter', n: 'Counters', t: 'otag:counterspell' },
+      { k: 'protect', n: 'Protection', t: 'otag:protection' }, { k: 'recur', n: 'Recursion', t: 'otag:recursion' }
+    ];
+    const GOAL = {
+      1: { ramp: [8, 12], draw: [8, 12], removal: [6, 10], wipe: [2, 4], land: [36, 39] },
+      2: { ramp: [8, 12], draw: [8, 12], removal: [6, 10], wipe: [2, 4], land: [36, 39] },
+      3: { ramp: [10, 14], draw: [10, 14], removal: [8, 12], wipe: [2, 4], land: [35, 38] },
+      4: { ramp: [12, 18], draw: [10, 16], removal: [8, 13], wipe: [1, 3], land: [32, 36] },
+      5: { ramp: [15, 30], draw: [10, 20], removal: [6, 14], wipe: [0, 2], land: [25, 31] }
+    };
+    const TYPES = ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land', 'Battle'];
+    const SORTS = [['edhrec', 'Most played'], ['cmc', 'Mana value'], ['name', 'Name'], ['usd', 'Price'], ['released', 'Newest']];
+    const RW = [150, 190, 235, 285, 340], DW = [96, 120, 150, 185, 225];
+    const sdef = { tab: 'search', text: '', types: [], mv: [], cols: null, roles: [], hide: true, gc: '', rar: [], sort: 'edhrec', view: 'cards', rsize: innerWidth >= 2200 ? 2 : 1, more: false, fold: false, pow: '', tou: '', price: '', kw: '', recent: [], dv: ({ text: 'list', compact: 'compact', grid: 'grid', stacks: 'stacks' })[UI.view] || 'stacks', dg: 'type', dsize: 2, stats: true };
+    let S = sdef; try { S = Object.assign({}, sdef, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+    let L = { mode: 'search', ws: 460, wdk: 0, wi: 360, insp: innerWidth >= 1600 }; try { L = Object.assign(L, JSON.parse(localStorage.getItem(LKEY) || '{}')); } catch (e) { }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { } };
+    const R = { keep: new Set(), cards: [], total: 0, page: 1, more: false, busy: false, err: '', q: '', seq: 0, focus: -1, recs: null, sugg: [], so: -1, view: [] };
+    let undo = [], redo = [], dirty = false, current = null, drag = null;
+
+    const cmdrs = () => D.cards.filter(e => e.section === 'cmdr' && e.card);
+    const CI = () => { const c = cmdrs(); return c.length ? [...new Set(c.flatMap(e => e.card.ci || []))] : null; };
+    const isCmdr = () => isCmdrF(fmtOf(D)) || cmdrs().length > 0;
+    const inSec = (name, ...secs) => D.cards.filter(e => e.card && nm(e.card.name) === nm(name) && secs.includes(e.section)).reduce((a, e) => a + e.qty, 0);
+    const inDeck = name => inSec(name, 'main', 'cmdr');
+    const count = () => D.cards.filter(e => e.section === 'main' || e.section === 'cmdr').reduce((a, e) => a + e.qty, 0);
+    const isLand = c => /land/i.test(front(c.type));
+    const mana = mc => { try { return manaHTML(mc || ''); } catch (e) { return esc(mc || ''); } };
+    const money = v => v ? '$' + (+v).toFixed(2) : '';
+    const rolesOfE = e => { try { return typeof rolesOf === 'function' ? rolesOf(e) : guessRoles(e.card); } catch (x) { return []; } };
+    const bracket = () => { try { const b = stats().bracket; if (b) return Math.max(1, Math.min(5, b)); } catch (e) { } return D.bracket || 3; };
+
+    function norm(c) {
+      if (c._n) return c._n;
+      const f = c.card_faces || [];
+      return c._n = {
+        raw: c, name: c.name, mc: c.mana_cost != null ? c.mana_cost : f.map(x => x.mana_cost || '').filter(Boolean).join(' // '),
+        type: c.type_line || (f[0] && f[0].type_line) || '', oracle: c.oracle_text || f.map(x => (x.name ? x.name + '\n' : '') + (x.oracle_text || '')).join('\n\n'),
+        img: img(c, 'normal'), big: img(c, 'large') || img(c, 'normal'), back: !c.image_uris && f[1] && f[1].image_uris ? f[1].image_uris.large || f[1].image_uris.normal : '',
+        ci: c.color_identity || [], cmc: c.cmc || 0, usd: +((c.prices || {}).usd || (c.prices || {}).usd_foil || 0), rank: c.edhrec_rank || 0,
+        gc: sGC(c), pt: c.power != null ? c.power + '/' + c.toughness : (f[0] && f[0].power != null ? f[0].power + '/' + f[0].toughness : ''),
+        loy: c.loyalty || (f[0] && f[0].loyalty) || '', syn: c._syn != null ? c._syn : null, inc: c._inc
+      };
+    }
+    const fromEntry = e => ({ name: e.card.name, mc: e.card.mc, type: e.card.type, oracle: e.card.oracle, img: e.card.img, big: e.card.big || e.card.img, back: e.card.backBig || e.card.back, ci: e.card.ci || [], cmc: e.card.cmc, usd: e.card.usd, rank: 0, gc: !!e.card.gc, pt: e.card.pw ? e.card.pw : '', entry: e });
+
+    function build() {
+      const p = [], ci = CI();
+      const tx = smartQ(S.text); if (tx) p.push(tx);
+      if (S.types.length) p.push('(' + S.types.map(t => 't:' + t.toLowerCase()).join(' or ') + ')');
+      if (S.mv.length) p.push('(' + S.mv.map(v => v === 7 ? 'mv>=7' : 'mv=' + v).join(' or ') + ')');
+      if (S.cols) { const l = S.cols.filter(x => x !== 'C'); p.push(l.length ? 'id<=' + l.join('').toLowerCase() : 'id=c'); if (!S.cols.includes('C') && l.length) p.push('-id=c'); }
+      else if (ci) p.push('id<=' + (ci.length ? ci.join('').toLowerCase() : 'c'));
+      if (S.roles.length) p.push('(' + S.roles.map(k => ROLE.find(r => r.k === k).t).join(' or ') + ')');
+      if (S.gc) p.push(S.gc);
+      if (S.rar.length) p.push('(' + S.rar.map(r => 'r:' + r).join(' or ') + ')');
+      if (S.pow) p.push('pow' + S.pow);
+      if (S.tou) p.push('tou' + S.tou);
+      if (S.price) p.push('usd<=' + S.price);
+      if (S.kw) p.push('kw:' + S.kw.trim().replace(/\s+/g, '-'));
+      const q = p.join(' ');
+      return { q, full: q ? fullQuery(q) : '' };
+    }
+
+
+    const ic = {
+      search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+      back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+      mark: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+      card: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 15h8M8 11h5"/></svg>',
+      hand: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-10 7 12)"/><rect x="11" y="5" width="9" height="13" rx="1.5" transform="rotate(8 15 11)"/></svg>'
+    };
+    const root = document.createElement('div'); root.id = 'nbx'; document.body.appendChild(root);
+    root.innerHTML = `
+<header class="b-top">
+  <button class="b-ib" id="bxX" title="Back to the deck page (B)">${ic.back}</button>
+  <div class="b-ttl"><b id="bxName"></b><small id="bxSub"></small></div>
+  <div class="b-pill" id="bxRing"></div>
+  <div class="b-pill t" id="bxPrice"></div>
+  <span class="b-saved" id="bxSaved">Saved</span>
+  <div class="b-sp"></div>
+  <div class="b-flip" id="bxFlip" title="Swap which side is big (D)"><button data-mode="search">Search</button><button data-mode="deck">Deck</button></div>
+  <button class="b-ib" id="bxInsp" title="Big card panel (I)">${ic.card}</button>
+  <button class="b-ib" id="bxHand" title="Deal a sample hand (H)">${ic.hand}Hand</button>
+  <button class="b-ib" id="bxHelp" title="Keyboard shortcuts (?)">?</button>
+  <button class="b-ib" id="bxUndo" title="Undo (Ctrl+Z)">Undo</button>
+  <button class="b-ib" id="bxRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  <button class="b-ib go" id="bxDone">Done</button>
+</header>
+<div class="b-main" id="bxMain">
+  <section class="b-left">
+    <div class="b-shead">
+      <div class="b-srow">
+        <div class="b-sbox">${ic.search}<input id="bxQ" placeholder="Search names, rules text or types. Scryfall syntax works too" autocomplete="off" spellcheck="false"><kbd class="b-k">/</kbd><div class="b-sugg" id="bxSugg" role="listbox"></div></div>
+        <div class="b-tabs" id="bxTabs"></div>
+      </div>
+      <div class="b-frow b-fil" id="bxF1"></div>
+      <div class="b-frow b-fil" id="bxF2"></div>
+      <div class="b-frow b-fil" id="bxF3"></div>
+      <div class="b-more b-fil" id="bxMore"></div>
+      <div class="b-sum" id="bxSum"></div>
+    </div>
+    <div class="b-q" id="bxQL"></div>
+    <div class="b-res" id="bxRes"></div>
+    <div class="b-drop">Drop here to take it out of the deck</div>
+  </section>
+  <div class="b-split si" data-split="i"><i></i></div>
+  <aside class="b-insp" id="bxIn"></aside>
+  <div class="b-split" data-split="d"><i></i></div>
+  <aside class="b-deck" id="bxDeckP">
+    <div class="b-dbar" id="bxDBar"></div>
+    <div class="b-dscroll" id="bxDk"></div>
+    <div class="b-drop">Drop to add to your deck</div>
+  </aside>
+</div>
+<div class="b-pop" id="bxPop"></div>
+<div class="b-menu" id="bxMenu"></div>
+<div class="b-ovl" id="bxOvl"></div>
+<div class="b-toast" id="bxT"><span></span></div>`;
+    const $$ = id => root.querySelector('#' + id);
+
+    function toastMsg(t, canUndo) {
+      const el = $$('bxT'); el.firstElementChild.textContent = t;
+      el.querySelectorAll('button').forEach(b => b.remove());
+      if (canUndo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { doUndo(); el.classList.remove('on'); }; el.appendChild(b); }
+      el.classList.add('on'); clearTimeout(toastMsg.t); toastMsg.t = setTimeout(() => el.classList.remove('on'), canUndo ? 5000 : 2200);
+    }
+    function snap() { undo.push(JSON.stringify(D.cards)); if (undo.length > 80) undo.shift(); redo = []; }
+    function commit() {
+      dirty = true; try { saveSoon(); } catch (e) { }
+      const s = $$('bxSaved'); s.classList.add('on'); clearTimeout(commit.t); commit.t = setTimeout(() => s.classList.remove('on'), 1400);
+      paintDeck(); paintTop(); paintTabs(); repaintMarks(); $$('bxUndo').disabled = !undo.length; $$('bxRedo').disabled = !redo.length;
+    }
+    function doUndo() { const s = undo.pop(); if (!s) { toastMsg('Nothing to undo'); return; } redo.push(JSON.stringify(D.cards)); D.cards = JSON.parse(s); R.recs = null; paintFilters(); commit(); }
+    function doRedo() { const s = redo.pop(); if (!s) { toastMsg('Nothing to redo'); return; } undo.push(JSON.stringify(D.cards)); D.cards = JSON.parse(s); R.recs = null; paintFilters(); commit(); }
+
+    function add(c, sec) {
+      sec = sec || 'main';
+      const n = norm(c), many = /basic/i.test(n.type) || /any number of cards named/i.test(n.oracle);
+      const have = D.cards.find(e => e.card && nm(e.card.name) === nm(n.name) && (e.section === sec || (sec === 'main' && e.section === 'cmdr')));
+      if (have && !many) { toastMsg(n.name + (sec === 'maybe' ? ' is already in Considering' : sec === 'side' ? ' is already in the Sideboard' : ' is already in the deck')); return; }
+      snap();
+      if (have) { have.qty++; have._new = Date.now(); toastMsg('Another ' + n.name, true); }
+      else {
+        let to = sec, lead = false;
+        if (sec === 'main' && !cmdrs().length && isCmdr() && canLead(c)) { to = 'cmdr'; lead = true; }
+        const sc = slim(c);
+        D.cards.push({ qty: 1, asked: n.name, section: to, card: sc, _new: Date.now() }); R.keep.add(nm(n.name));
+        if (lead) { S.cols = null; R.recs = null; toastMsg(n.name + ' is now your commander. Searches stay in its colors', true); paintFilters(); if (R.q) run(); }
+        else toastMsg(sec === 'maybe' ? 'Added ' + n.name + ' to Considering' : sec === 'side' ? 'Added ' + n.name + ' to the Sideboard' : 'Added ' + n.name, true);
+      }
+      commit(); if (current && !current.entry) inspect(current);
+    }
+    function moveTo(e, sec) {
+      if (!e || e.section === sec) return; snap();
+      const have = D.cards.find(x => x !== e && x.card && nm(x.card.name) === nm(e.card.name) && x.section === sec);
+      if (have) { have.qty += e.qty; D.cards.splice(D.cards.indexOf(e), 1); } else { e.section = sec; e._new = Date.now(); }
+      if (sec === 'cmdr') { S.cols = null; R.recs = null; paintFilters(); }
+      toastMsg({ main: 'Moved ' + e.card.name + ' into the deck', maybe: 'Moved ' + e.card.name + ' to Considering', side: 'Moved ' + e.card.name + ' to the Sideboard', cmdr: e.card.name + ' is now your commander' }[sec], true);
+      commit();
+    }
+    function removeOne(e) { if (!e) return; snap(); if (e.section === 'cmdr') { R.recs = null; } if (e.qty > 1) e.qty--; else D.cards.splice(D.cards.indexOf(e), 1); toastMsg('Removed ' + e.card.name, true); if (current && current.entry === e) inspect(null); if (e.section === 'cmdr') paintFilters(); commit(); }
+
+    function paintTop() {
+      $$('bxName').textContent = D.name || 'Untitled deck';
+      const c = cmdrs()[0], fm = fmtOf(D);
+      $$('bxSub').textContent = (c ? c.card.name + ' · ' : '') + (fm === 'noctem' ? 'Noctem Commander' : ({ commander: 'Commander' }[D.format] || D.format || 'Commander')) + ' · Bracket ' + bracket();
+      const n = count(), goal = isCmdr() ? 100 : 60, p = Math.min(1, n / goal), r = 9.5, C = 2 * Math.PI * r;
+      $$('bxRing').innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/><circle cx="12" cy="12" r="${r}" fill="none" stroke="${n === goal ? '#7fc8a0' : n > goal ? '#f08a7a' : '#b9a8ff'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C * p} ${C}" transform="rotate(-90 12 12)"/></svg><span>${n} / ${goal}</span>`;
+      const usd = D.cards.filter(e => e.section === 'main' || e.section === 'cmdr').reduce((a, e) => a + (e.card && e.card.usd || 0) * e.qty, 0);
+      $$('bxPrice').innerHTML = 'Price <b>' + (usd ? '$' + usd.toFixed(2) : '$0') + '</b>';
+      $$('bxUndo').disabled = !undo.length; $$('bxRedo').disabled = !redo.length;
+    }
+    function paintTabs() {
+      const c = cmdrs()[0], mb = D.cards.filter(e => e.section === 'maybe').reduce((a, e) => a + e.qty, 0);
+      const tabs = [['search', 'Search'], ['recs', c ? 'For ' + nm(c.card.name).split(',')[0] : 'Suggestions'], ['maybe', 'Considering' + (mb ? `<i>${mb}</i>` : '')], ['recent', 'Recent']];
+      $$('bxTabs').innerHTML = tabs.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${n}</button>`).join('');
+      root.classList.toggle('not-search', S.tab !== 'search');
+    }
+    const moreCount = () => [S.pow, S.tou, S.kw, S.price, S.gc].filter(Boolean).length + (S.rar.length ? 1 : 0);
+    const anyFilter = () => !!(S.text.trim() || S.types.length || S.mv.length || S.roles.length || moreCount() || S.cols);
+    function paintFilters() {
+      const ci = CI(), cols = S.cols || (ci ? ci.concat(['C']) : 'WUBRGC'.split(''));
+      root.classList.toggle('fold', !!S.fold);
+      $$('bxF1').innerHTML = `<span class="b-flab">Type</span>${TYPES.map(t => `<button class="b-ch ${S.types.includes(t) ? 'on' : ''}" data-type="${t}"><i class="ms ms-${t.toLowerCase()}"></i>${t}</button>`).join('')}<span class="b-sp"></span><button class="b-ch" data-fold title="Hide the filters">Hide filters</button>`;
+      $$('bxF2').innerHTML = `<span class="b-flab">Mana value</span>${[0, 1, 2, 3, 4, 5, 6, 7].map(v => `<button class="b-ch b-mv ${S.mv.includes(v) ? 'on' : ''}" data-mv="${v}">${v === 7 ? '7+' : v}</button>`).join('')}<span class="b-div"></span><span class="b-flab">${ci ? 'Colors in your identity' : 'Colors'}</span>${'WUBRGC'.split('').map(k => `<button class="b-ch b-cl ${cols.includes(k) ? 'on' : ''} ${ci && !ci.includes(k) && k !== 'C' ? 'out' : ''}" data-col="${k}" title="${{ W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' }[k]}"><i class="ms ms-${k.toLowerCase()} ms-cost"></i></button>`).join('')}`;
+      $$('bxF3').innerHTML = `<span class="b-flab">Role</span>${ROLE.map(r => `<button class="b-ch ${S.roles.includes(r.k) ? 'on' : ''}" data-role="${r.k}">${r.n}</button>`).join('')}<span class="b-div"></span><button class="b-ch ${S.more ? 'on' : ''}" data-more>More filters${moreCount() ? ' · ' + moreCount() : ''}</button>`;
+      const m = $$('bxMore'); m.hidden = !S.more;
+      m.innerHTML = `<label>Power<input id="bxPow" placeholder="e.g. >=4" value="${esc(S.pow)}"></label><label>Toughness<input id="bxTou" placeholder="e.g. <=2" value="${esc(S.tou)}"></label><label>Keyword<input id="bxKw" placeholder="flying, ward" value="${esc(S.kw)}"></label><label>Max price (USD)<input id="bxPr" inputmode="decimal" placeholder="5" value="${esc(S.price)}"></label>
+      <label>Rarity<span class="b-frow">${['common', 'uncommon', 'rare', 'mythic'].map(r => `<button class="b-ch ${S.rar.includes(r) ? 'on' : ''}" data-rar="${r}" style="height:30px;padding:0 9px">${r[0].toUpperCase() + r.slice(1)}</button>`).join('')}</span></label>
+      <label>${isNx(D) ? 'Eclipses' : 'Game Changers'}<span class="b-seg">${[['', 'Any'], ['is:gamechanger', 'Only'], ['-is:gamechanger', 'None']].map(([v, n]) => `<button data-gc="${v}" class="${S.gc === v ? 'on' : ''}">${n}</button>`).join('')}</span></label>`;
+      const act = [S.types.join(', '), S.mv.length && 'MV ' + S.mv.map(v => v === 7 ? '7+' : v).join(', '), S.roles.map(k => ROLE.find(r => r.k === k).n).join(', '), S.cols && 'Colors ' + S.cols.join(''), moreCount() && moreCount() + ' more'].filter(Boolean);
+      $$('bxSum').innerHTML = `<button class="b-ch" data-fold>Show filters</button><span>${act.length ? esc(act.join(' · ')) : 'No filters on'}</span>`;
+      root.style.setProperty('--rw', RW[S.rsize] + 'px'); root.style.setProperty('--dw', DW[S.dsize] + 'px');
+      paintTabs();
+    }
+
+    function tools() {
+      return `<span class="b-vt">${S.tab === 'search' || S.tab === 'recs' ? `<label class="b-tog"><input type="checkbox" id="bxHide" ${S.hide ? 'checked' : ''}>Hide cards in the deck</label>` : ''}${S.tab === 'search' ? `<select id="bxSort" aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
+      <span class="b-seg"><button data-view="cards" class="${S.view === 'cards' ? 'on' : ''}">Cards</button><button data-view="text" class="${S.view === 'text' ? 'on' : ''}">Text</button></span>
+      <input type="range" min="0" max="4" step="1" id="bxRSize" value="${S.rsize}" title="Card size" aria-label="Result card size" ${S.view === 'text' ? 'hidden' : ''}></span>`;
+    }
+    function qline() {
+      const b = build(), el = $$('bxQL');
+      if (S.tab !== 'search') { el.innerHTML = (S.tab === 'recs' ? '<span>From EDHREC: what other players run with this commander, best synergy first.</span>' : S.tab === 'maybe' ? '<span>Cards you are weighing. Drag one onto your deck, or press Enter on it.</span>' : '<span>Your last searches for this deck, filters and all.</span>') + (S.tab === 'recent' ? '' : tools()); return; }
+      const n = R.busy && !R.cards.length ? 'Searching' : R.err ? 'No results' : (R.total ? R.total.toLocaleString() + ' cards' : '');
+      el.innerHTML = `<b>${n}</b>${b.q ? `<code title="${esc(b.full)}">${esc(b.q)}</code>` : ''}${R.hidden ? `<span>${R.hidden} in the deck hidden</span>` : ''}${anyFilter() ? '<button class="b-x" data-clear>Clear all</button>' : ''}${tools()}`;
+    }
+
+    function inspect(x) {
+      current = x; const el = $$('bxIn');
+      if (!x) { el.innerHTML = `<div class="ph"><div><b style="color:var(--ink);font-size:15px">Point at any card</b><br>It shows here, big enough to read.<br><br>Drag cards into your deck, or out of it.<br>Right-click for more.<br>Press <b>?</b> for shortcuts.</div></div>`; return; }
+      const have = inDeck(x.name), mb = inSec(x.name, 'maybe'), e = x.entry;
+      const btns = e ? `${e.section === 'maybe' || e.section === 'side' ? `<button class="go" data-imove="main">Move into the deck</button>` : `<button class="go" data-irm>Remove one</button>`}${e.section !== 'maybe' ? '<button data-imove="maybe">' + ic.mark + ' Consider</button>' : '<button data-irm>Drop it</button>'}<button data-isim>Find similar</button>${canLead({ type: e.card.type, oracle: e.card.oracle }) && e.section !== 'cmdr' && isCmdr() ? '<button class="w" data-imove="cmdr">Make commander</button>' : ''}`
+        : `<button class="go" data-iadd="main">${have ? 'Add another' : 'Add to deck'} <kbd class="b-k">Enter</kbd></button><button data-iadd="maybe">${ic.mark} Consider</button><button data-isim>Find similar</button>`;
+      el.innerHTML = `<div class="big"><img id="bxBig" alt="${esc(x.name)}" src="${esc(x.big || x.img)}">${x.back ? '<button class="flip" id="bxFlipC">Flip</button>' : ''}</div>
+        <h2><span>${esc(x.name)}</span><span>${mana(x.mc)}</span></h2>
+        <div class="ty">${esc(x.type)}${x.pt ? ' · ' + esc(x.pt) : ''}${x.loy ? ' · Loyalty ' + esc(x.loy) : ''}</div>
+        <div class="ox">${esc(x.oracle || '')}</div>
+        <div class="meta">${x.rank ? `<span>Played rank <b>#${x.rank.toLocaleString()}</b></span>` : ''}${x.usd ? `<span><b>${money(x.usd)}</b></span>` : ''}${x.gc ? `<span style="color:#ffcf7a">${isNx(D) ? 'Eclipse' : 'Game Changer'}</span>` : ''}${x.syn != null ? `<span>Synergy <b>${x.syn > 0 ? '+' : ''}${x.syn}%</b></span><span>In <b>${x.inc}%</b> of decks</span>` : ''}${have ? `<span>In deck <b>×${have}</b></span>` : ''}${mb ? '<span><b>Considering</b></span>' : ''}</div>
+        <div class="ib">${btns}</div>`;
+      const f = $$('bxFlipC'); if (f) f.onclick = () => { const i = $$('bxBig'); i.src = i.src === x.back ? (x.big || x.img) : x.back; };
+    }
+
+    function cardHTML(c, i) {
+      const n = norm(c), k = inDeck(n.name);
+      if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}" draggable="true"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span style="color:#ffcf7a;font-size:11px;font-weight:800">${isNx(D) ? 'ECLIPSE' : 'GC'}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button><small>${money(n.usd)}</small></div></div>`;
+      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}" draggable="true"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${k ? `<span class="b-qty">×${k}</span>` : ''}${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : n.gc ? `<span class="b-gc">${isNx(D) ? 'ECLIPSE' : 'GC'}</span>` : ''}<div class="b-acts"><button data-add="${i}">${k ? 'Another' : 'Add'}</button><button class="c" data-cons="${i}" title="Consider">${ic.mark}</button></div></div>`;
+    }
+    function list() { return S.tab === 'search' ? R.view || [] : S.tab === 'recs' ? (R.recFlat || []) : S.tab === 'maybe' ? (R.mbList || []) : []; }
+
+    function paintResults() {
+      qline();
+      const el = $$('bxRes');
+      if (S.tab === 'recent') {
+        el.innerHTML = S.recent.length ? `<div class="b-rows">${S.recent.map((r, i) => `<button class="b-rw" style="grid-template-columns:1fr auto" data-recent="${i}"><div><b>${esc(r.label)}</b><div class="ty">${esc(r.q)}</div></div><span class="ty">Run again ›</span></button>`).join('')}</div>` : `<div class="b-empty"><h3>No searches yet</h3>Searches you run for this deck show up here, filters and all.</div>`;
+        return;
+      }
+      if (S.tab === 'maybe') {
+        const es = D.cards.filter(e => e.section === 'maybe' && e.card);
+        R.mbList = es.map(e => ({ name: e.card.name, _entry: e, _n: fromEntry(e) }));
+        el.innerHTML = es.length ? `<div class="${S.view === 'text' ? 'b-rows' : 'b-grid'}">${R.mbList.map(cardHTML).join('')}</div>` : `<div class="b-empty"><h3>Nothing in Considering</h3>Use the bookmark on a card, press Shift+Enter, or drag a card here from your deck to park it while you decide.</div>`;
+        return;
+      }
+      if (S.tab === 'recs') {
+        if (!R.recs) { el.innerHTML = '<div class="b-empty">Loading suggestions</div>'; loadRecs(); return; }
+        if (R.recs.loading) { el.innerHTML = '<div class="b-empty">Loading suggestions</div>'; return; }
+        if (R.recs.err) { el.innerHTML = `<div class="b-empty"><h3>No suggestions</h3>${esc(R.recs.err)}</div>`; return; }
+        let i = 0; R.recFlat = [];
+        el.innerHTML = R.recs.lists.map(l => { const cs = l.cards.filter(c => !S.hide || !inDeck(c.name) || R.keep.has(nm(c.name))); if (!cs.length) return ''; return `<div class="b-rh">${esc(l.h)} <small>${cs.length}</small></div><div class="${S.view === 'text' ? 'b-rows' : 'b-grid'}">${cs.map(c => { R.recFlat.push(c); return cardHTML(c, i++); }).join('')}</div>`; }).join('') || '<div class="b-empty"><h3>You have them all</h3>Every suggestion is already in the deck.</div>';
+        return;
+      }
+      if (!R.q && !R.busy) {
+        const c = cmdrs()[0];
+        el.innerHTML = `<div class="b-empty"><h3>${c ? 'What does ' + esc(nm(c.card.name).split(',')[0]) + ' need?' : 'Start with your commander'}</h3>${c ? 'Type a few words, pick a role, or click a short bar in your deck stats. Every search stays in your commander\'s colors and the format\'s rules.' : 'Search for a legendary creature and add it. It takes the commander seat, and every search after that stays in its colors.'}
+          ${c ? `<div class="b-frow">${ROLE.slice(0, 4).map(r => `<button class="b-ch" data-role="${r.k}">${r.n}</button>`).join('')}<button class="b-ch" data-tab="recs">See suggestions</button></div>` : ''}</div>`;
+        return;
+      }
+      if (R.err && !R.cards.length) { el.innerHTML = R.errHTML || `<div class="b-empty"><h3>Nothing found</h3>${esc(R.err)}</div>`; return; }
+      R.view = R.cards.filter(c => !S.hide || !inDeck(c.name) || R.keep.has(nm(c.name)));
+      R.hidden = R.cards.length - R.view.length;
+      el.innerHTML = `<div class="${S.view === 'text' ? 'b-rows' : 'b-grid'}">${R.view.map(cardHTML).join('')}</div><div class="b-sent" id="bxSent">${R.more ? 'Loading more' : R.view.length ? 'That\'s everything' : ''}</div>`;
+      qline();
+      const s = $$('bxSent'); if (s && R.more) obs.observe(s);
+    }
+    const obs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && R.more && !R.busy) run(true); }, { root: null, rootMargin: '700px' });
+    function repaintMarks() { if (S.tab === 'recent') return; const box = $$('bxRes'), st = box.scrollTop, had = document.activeElement && document.activeElement.closest && document.activeElement.closest('#bxRes'); paintResults(); box.scrollTop = st; if (had && R.focus >= 0) { const n = root.querySelector(`#bxRes [data-i="${R.focus}"]`); if (n) n.focus({ preventScroll: true }); } }
+
+    async function run(more) {
+      if (S.tab !== 'search') { S.tab = 'search'; paintTabs(); }
+      const b = build();
+      if (!b.q) { R.q = ''; R.cards = []; R.total = 0; R.err = ''; paintResults(); save(); return; }
+      const seq = more ? R.seq : ++R.seq;
+      if (!more) { R.keep = new Set(); R.q = b.full; R.page = 1; R.cards = []; R.focus = -1; R.err = ''; R.errHTML = ''; $$('bxRes').scrollTop = 0; } else R.page++;
+      R.busy = true; if (!more) paintResults();
+      try {
+        const r = await sf(`/cards/search?unique=cards&order=${S.sort}&page=${R.page}&q=` + encodeURIComponent(b.full));
+        if (seq !== R.seq) return;
+        if (r.object === 'error') { R.more = false; R.err = r.details || 'No cards match.'; if (!more) await explain(); }
+        else { let d = r.data || []; if (window.TTPrints) { try { await TTPrints.swap(d, sfIds); } catch (e) { } } R.cards = R.cards.concat(d); R.total = r.total_cards || R.cards.length; R.more = !!r.has_more; }
+      } catch (e) { if (seq !== R.seq) return; R.err = /400/.test(e.message) ? 'Scryfall could not read that search.' : e.message; R.more = false; if (!more) await explain(); }
+      R.busy = false;
+      if (!more) remember(b);
+      const box = $$('bxRes'), st = box.scrollTop; paintResults(); if (more) box.scrollTop = st;
+      save();
+    }
+    function remember(b) {
+      const label = [S.text.trim() && '“' + S.text.trim() + '”', S.types.join(', '), S.roles.map(k => ROLE.find(r => r.k === k).n).join(', '), S.mv.length && 'MV ' + S.mv.map(v => v === 7 ? '7+' : v).join(', ')].filter(Boolean).join(' · ') || 'Search';
+      const f = { text: S.text, types: S.types, mv: S.mv, cols: S.cols, roles: S.roles, gc: S.gc, rar: S.rar, pow: S.pow, tou: S.tou, price: S.price, kw: S.kw };
+      S.recent = [{ label, q: b.q, f }, ...S.recent.filter(x => x.q !== b.q)].slice(0, 14);
+    }
+    async function explain() {
+      const chips = [];
+      if (S.types.length) chips.push(['types', 'Any type']); if (S.mv.length) chips.push(['mv', 'Any mana value']); if (S.roles.length) chips.push(['roles', 'Any role']); if (moreCount()) chips.push(['more', 'Clear more filters']); if (S.cols) chips.push(['cols', 'All my colors']);
+      const why = await whyNone(S.text.trim());
+      R.errHTML = `<div class="b-empty"><h3>Nothing found</h3>${esc(why || 'Nothing matches all of these filters together.')}${chips.length ? `<div class="b-frow">${chips.map(([k, n]) => `<button class="b-ch" data-loosen="${k}">${n}</button>`).join('')}</div>` : ''}</div>`;
+    }
+    async function loadRecs() {
+      if (R.recs && !R.recs.err) return;
+      if (!cmdrs().length) { R.recs = { err: 'Add a commander first, then suggestions show up here.' }; if (S.tab === 'recs') paintResults(); return; }
+      R.recs = { loading: true };
+      try {
+        const P = await pageRecs(null);
+        const lists = P.lists.slice(0, 9).map(l => ({ h: l.h, cards: l.cards.slice(0, 40) }));
+        const names = [...new Set(lists.flatMap(l => l.cards.map(c => c.name)))];
+        const got = new Map();
+        for (let i = 0; i < names.length; i += 75) {
+          const r = await sf('/cards/collection', { method: 'POST', body: JSON.stringify({ identifiers: names.slice(i, i + 75).map(n => ({ name: n })) }) });
+          (r && r.data || []).forEach(c => got.set(nm(c.name), c));
+        }
+        R.recs = { lists: lists.map(l => ({ h: l.h, cards: l.cards.map(v => { const c = got.get(nm(v.name)); if (!c) return null; c._syn = v.synergy != null ? Math.round(v.synergy * 100) : null; c._inc = v.num_decks && v.potential_decks ? Math.round(100 * v.num_decks / v.potential_decks) : null; return c; }).filter(Boolean) })).filter(l => l.cards.length) };
+      } catch (e) { R.recs = { err: 'EDHREC did not answer from this browser.' }; }
+      if (S.tab === 'recs') paintResults();
+    }
+
+    function groupsOf(es) {
+      if (S.dg === 'mv') {
+        const g = new Map(); es.forEach(e => { const k = isLand(e.card) ? 'Lands' : 'MV ' + (Math.min(7, Math.floor(e.card.cmc || 0)) === 7 ? '7+' : Math.floor(e.card.cmc || 0)); if (!g.has(k)) g.set(k, []); g.get(k).push(e); });
+        return [...g].sort((a, b) => (a[0] === 'Lands') - (b[0] === 'Lands') || a[0].localeCompare(b[0], undefined, { numeric: true }));
+      }
+      const G = [['Creatures', /creature/i], ['Planeswalkers', /planeswalker/i], ['Battles', /battle/i], ['Instants', /instant/i], ['Sorceries', /sorcery/i], ['Artifacts', /artifact/i], ['Enchantments', /enchantment/i], ['Lands', /land/i]];
+      const out = G.map(([h]) => [h, []]);
+      es.forEach(e => { const t = front(e.card.type); const gi = /land/i.test(t) ? 7 : G.findIndex(([h, re]) => re.test(t)); out[gi < 0 ? 5 : gi][1].push(e); });
+      return out.filter(g => g[1].length);
+    }
+    function cardsHTML(es, small) {
+      const now = Date.now(), idx = e => D.cards.indexOf(e), nw = e => e._new && now - e._new < 1500 ? 'new' : '';
+      const q = e => e.qty > 1 ? `<span class="b-qty">×${e.qty}</span>` : '';
+      const sorted = groupsOf(es).map(([h, a]) => [h, a.sort((x, y) => (x.card.cmc - y.card.cmc) || x.card.name.localeCompare(y.card.name))]);
+      const tot = a => a.reduce((s, e) => s + e.qty, 0);
+      const v = small ? (S.dv === 'list' ? 'list' : 'compact') : S.dv;
+      if (v === 'list') return sorted.map(([h, a]) => `<div class="b-gh">${h} · ${tot(a)}</div>${a.map(e => `<div class="b-ln ${nw(e)}" data-e="${idx(e)}" draggable="true"><span class="q">${e.qty}</span><span class="n">${esc(e.card.name)}</span><span class="m">${mana(e.card.mc)}</span><button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}`).join('');
+      if (v === 'stacks') return `<div class="b-stks">${sorted.map(([h, a]) => { const piles = []; for (let i = 0; i < a.length; i += 9) piles.push(a.slice(i, i + 9)); return `<div class="b-grp"><div class="b-gh">${h} · ${tot(a)}</div><div class="b-piles">${piles.map(p => `<div class="b-pile">${p.map((e, k) => `<div class="b-pc ${k === p.length - 1 ? 'last' : ''} ${nw(e)}" data-e="${idx(e)}" draggable="true"><img loading="lazy" alt="${esc(e.card.name)}" src="${esc(e.card.img)}" draggable="false">${q(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('')}</div></div>`; }).join('')}</div>`;
+      return sorted.map(([h, a]) => `<div class="b-gh">${h} · ${tot(a)}</div><div class="b-dgrid ${v === 'compact' ? 'cmp' : ''}">${a.map(e => `<div class="b-dc ${nw(e)}" data-e="${idx(e)}" draggable="true"><img loading="lazy" alt="${esc(e.card.name)}" src="${esc(e.card.img)}" draggable="false">${q(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('');
+    }
+    function paintDeck() {
+      const el = $$('bxDk'), cm = cmdrs(), main = D.cards.filter(e => e.section === 'main' && e.card), all = D.cards.filter(e => (e.section === 'main' || e.section === 'cmdr') && e.card);
+      const cur = [0, 0, 0, 0, 0, 0, 0, 0]; main.filter(e => !isLand(e.card)).forEach(e => cur[Math.min(7, Math.floor(e.card.cmc || 0))] += e.qty);
+      const mx = Math.max(4, ...cur), br = bracket(), goal = GOAL[br] || GOAL[3];
+      const roleN = k => all.reduce((a, e) => a + (rolesOfE(e).includes(k) ? e.qty : 0), 0);
+      const lands = main.filter(e => isLand(e.card)).reduce((a, e) => a + e.qty, 0);
+      const bar = (label, v, rg, attr) => { const top = Math.max(rg ? rg[1] * 1.25 : 10, v, 1), cls = rg ? (v < rg[0] ? 'lo' : v > rg[1] ? 'hi' : '') : ''; return `<button class="b-role" ${attr}><span>${label}</span><span class="bar">${rg ? `<u style="left:${rg[0] / top * 100}%;width:${(rg[1] - rg[0]) / top * 100}%"></u>` : ''}<i class="${cls}" style="width:${Math.min(100, v / top * 100)}%"></i></span><em><b>${v}</b>${rg ? ` · ${rg[0]}–${rg[1]}` : ''}</em></button>`; };
+      const mb = D.cards.filter(e => e.section === 'maybe' && e.card), sb = D.cards.filter(e => e.section === 'side' && e.card);
+      $$('bxDBar').innerHTML = `<b>Your deck</b><select id="bxDv" aria-label="View">${[['list', 'Text'], ['compact', 'Image grid compact'], ['grid', 'Image grid'], ['stacks', 'Image stacks']].map(([k, n]) => `<option value="${k}" ${S.dv === k ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="bxDg" aria-label="Group by"><option value="type" ${S.dg === 'type' ? 'selected' : ''}>By type</option><option value="mv" ${S.dg === 'mv' ? 'selected' : ''}>By mana value</option></select><input type="range" min="0" max="4" step="1" id="bxDSize" value="${S.dsize}" title="Card size" aria-label="Deck card size" ${S.dv === 'list' ? 'hidden' : ''}>`;
+      el.innerHTML = `<div class="b-cms">${cm.length ? cm.map(e => `<div class="b-cm" style="background-image:url('${esc(e.card.art || e.card.img)}')" data-e="${D.cards.indexOf(e)}"><div><small>Commander</small><b>${esc(e.card.name)}</b>${mana(e.card.mc)}</div></div>`).join('') : '<div class="b-cm none">No commander yet. Add a legendary creature and it takes the seat.</div>'}</div>
+        <details class="b-stat" ${S.stats ? 'open' : ''} id="bxStat"><summary><span>Deck shape · typical for Bracket ${br}</span><span>${S.stats ? 'Hide' : 'Show'}</span></summary><div class="b-statg">
+          <div><div class="b-gh" style="margin:0 0 6px">Mana curve <span style="margin-left:auto;font-weight:500">click a bar to search it</span></div><div class="b-curve">${cur.map((v, i) => `<button data-cmv="${i}" class="${S.mv.length === 1 && S.mv[0] === i ? 'on' : ''}" title="${v} at ${i === 7 ? '7+' : i}"><span>${v || ''}</span><i style="height:${Math.round(v / mx * 58)}px"></i><span>${i === 7 ? '7+' : i}</span></button>`).join('')}</div></div>
+          <div><div class="b-gh" style="margin:0 0 6px">Roles <span style="margin-left:auto;font-weight:500">click one to find more</span></div>${ROLE.filter(r => r.k !== 'recur').map(r => bar(r.n, roleN(r.k), goal[r.k], `data-frole="${r.k}"`)).join('')}${bar('Lands', lands, goal.land, 'data-ftype="Land"')}</div>
+        </div></details>
+        <div style="margin-top:14px">${main.length ? cardsHTML(main) : '<p style="color:var(--mu);font-size:13px">Cards you add land here. Drag them in from the left, click Add, or press Enter.</p>'}</div>
+        <div class="b-zone" data-zone="maybe"><div class="b-gh">Considering · ${mb.reduce((a, e) => a + e.qty, 0)}</div>${mb.length ? cardsHTML(mb, true) : '<p>Drag cards here to think about them.</p>'}</div>
+        <div class="b-zone" data-zone="side"><div class="b-gh">Sideboard · ${sb.reduce((a, e) => a + e.qty, 0)}</div>${sb.length ? cardsHTML(sb, true) : '<p>Drag cards here for the sideboard.</p>'}</div>`;
+    }
+
+    function layout(animate) {
+      const main = $$('bxMain'), W = main.clientWidth || innerWidth;
+      root.classList.toggle('no-insp', !L.insp);
+      if (!animate) root.classList.add('drag-x');
+      const wi = L.insp ? Math.max(260, Math.min(560, L.wi)) : 0, si = L.insp ? 8 : 0;
+      let wd = L.mode === 'deck' ? (L.wdk || W - wi - si - 8 - 480) : L.ws;
+      wd = Math.max(280, Math.min(W - wi - si - 8 - 420, wd));
+      root.style.setProperty('--wi', wi + 'px'); root.style.setProperty('--si', si + 'px'); root.style.setProperty('--wd', wd + 'px');
+      root.querySelectorAll('#bxFlip button').forEach(b => b.classList.toggle('on', b.dataset.mode === L.mode));
+      $$('bxInsp').classList.toggle('on', !!L.insp);
+      if (!animate) requestAnimationFrame(() => root.classList.remove('drag-x'));
+    }
+    function flip(mode) { L.mode = mode || (L.mode === 'deck' ? 'search' : 'deck'); layout(true); save(); }
+
+    let sx = null;
+    root.addEventListener('pointerdown', e => {
+      const sp = e.target.closest('.b-split'); if (!sp) return;
+      e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('act'); root.classList.add('drag-x');
+      const main = $$('bxMain').getBoundingClientRect(), dSplit = root.querySelector('.b-split[data-split="d"]').getBoundingClientRect();
+      sx = { which: sp.dataset.split, sp, left: main.left, right: main.right, dLeft: dSplit.left };
+    });
+    root.addEventListener('pointermove', e => {
+      if (!sx) return;
+      if (sx.which === 'd') { const wd = Math.round(sx.right - e.clientX - 4); if (L.mode === 'deck') L.wdk = wd; else L.ws = wd; }
+      else { L.wi = Math.round(sx.dLeft - e.clientX - 4); }
+      layout(false); root.classList.add('drag-x');
+    });
+    const endDrag = () => { if (!sx) return; sx.sp.classList.remove('act'); sx = null; root.classList.remove('drag-x'); save(); };
+    root.addEventListener('pointerup', endDrag); root.addEventListener('pointercancel', endDrag);
+    root.addEventListener('dblclick', e => { const sp = e.target.closest('.b-split'); if (!sp) return; if (sp.dataset.split === 'd') { if (L.mode === 'deck') L.wdk = 0; else L.ws = 460; } else L.wi = 360; layout(true); save(); });
+
+    function setFocus(i) {
+      const items = list(); if (!items.length) return;
+      R.focus = Math.max(0, Math.min(items.length - 1, i));
+      root.querySelectorAll('#bxRes [data-i]').forEach(n => n.classList.toggle('f', +n.dataset.i === R.focus));
+      const n = root.querySelector(`#bxRes [data-i="${R.focus}"]`); if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); }
+      const c = items[R.focus]; inspect(c._entry ? fromEntry(c._entry) : norm(c));
+    }
+    const cols = () => { const g = root.querySelector('#bxRes .b-grid'); return g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 1; };
+    const itemOf = n => n.dataset.i != null ? list()[+n.dataset.i] : null;
+    const entryOf = n => n.dataset.e != null ? D.cards[+n.dataset.e] : null;
+    const viewOf = n => { const c = itemOf(n); if (c) return c._entry ? fromEntry(c._entry) : norm(c); const e = entryOf(n); return e && e.card ? fromEntry(e) : null; };
+
+    function similar(x) {
+      const t = ['Creature', 'Planeswalker', 'Battle', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Land'].find(k => new RegExp(k, 'i').test(front(x.type)));
+      const rs = x.entry ? rolesOfE(x.entry) : (typeof guessRoles === 'function' ? guessRoles({ oracle: x.oracle, type: x.type }) : []);
+      Object.assign(S, { text: '', types: t ? [t] : [], mv: /land/i.test(front(x.type)) ? [] : [Math.min(7, Math.floor(x.cmc || 0))], roles: rs.filter(k => ROLE.some(r => r.k === k)).slice(0, 1), tab: 'search' });
+      $$('bxQ').value = ''; paintFilters(); run(); toastMsg('Showing cards like ' + x.name);
+    }
+
+    const menu = $$('bxMenu');
+    function openMenu(ev, x) {
+      const e = x.entry, items = [];
+      if (e) {
+        if (e.section !== 'main' && e.section !== 'cmdr') items.push(['Move into the deck', 'mv:main']);
+        if (e.section !== 'maybe' && e.section !== 'cmdr') items.push(['Move to Considering', 'mv:maybe']);
+        if (e.section !== 'side' && e.section !== 'cmdr') items.push(['Move to Sideboard', 'mv:side']);
+        if (e.section !== 'cmdr' && isCmdr() && canLead({ type: e.card.type, oracle: e.card.oracle })) items.push(['Make commander', 'mv:cmdr']);
+        if (/basic/i.test(e.card.type)) items.push(['Add one more', 'one']);
+        items.push(['Find similar', 'sim'], ['hr'], ['Remove one', 'rm', 'bad']);
+      } else { items.push(['Add to deck', 'add:main'], ['Add to Considering', 'add:maybe'], ['Add to Sideboard', 'add:side'], ['Find similar', 'sim']); }
+      menu.innerHTML = `<h6>${esc(x.name)}</h6>` + items.map(([n, k, c]) => n === 'hr' ? '<hr>' : `<button data-mk="${k}" class="${c || ''}">${n}</button>`).join('');
+      menu._x = x; menu.classList.add('on');
+      const r = menu.getBoundingClientRect();
+      menu.style.left = Math.min(ev.clientX, innerWidth - r.width - 8) + 'px'; menu.style.top = Math.min(ev.clientY, innerHeight - r.height - 8) + 'px';
+    }
+    const closeMenu = () => menu.classList.remove('on');
+    menu.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-mk]'); if (!b) return; const x = menu._x, k = b.dataset.mk; closeMenu();
+      if (k === 'sim') return similar(x);
+      if (k === 'rm') return removeOne(x.entry);
+      if (k === 'one') { snap(); x.entry.qty++; commit(); return; }
+      if (k.startsWith('mv:')) return moveTo(x.entry, k.slice(3));
+      if (k.startsWith('add:')) return add(x.raw, k.slice(4));
+    });
+
+    function showPop(n) {
+      const p = $$('bxPop'); if (L.insp) { p.classList.remove('on'); return; }
+      const x = viewOf(n); if (!x) return;
+      p.innerHTML = `<img alt="" src="${esc(x.big || x.img)}">`;
+      const r = n.getBoundingClientRect(), w = 320, h = 446;
+      let left = r.right + 14; if (left + w > innerWidth - 8) left = r.left - w - 14; if (left < 8) left = Math.min(innerWidth - w - 8, Math.max(8, r.left));
+      const top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
+      p.style.left = left + 'px'; p.style.top = top + 'px'; p.classList.add('on');
+    }
+
+    function overlay(html) { const o = $$('bxOvl'); o.innerHTML = `<div class="b-dlg" role="dialog">${html}</div>`; o.classList.add('on'); }
+    const closeOverlay = () => { $$('bxOvl').classList.remove('on'); $$('bxOvl').innerHTML = ''; };
+    let hand = null;
+    function dealHand(mull) {
+      const lib = []; D.cards.filter(e => e.section === 'main' && e.card).forEach(e => { for (let i = 0; i < e.qty; i++) lib.push(e.card); });
+      if (lib.length < 7) { toastMsg('Add at least 7 cards to deal a hand'); return; }
+      for (let i = lib.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lib[i], lib[j]] = [lib[j], lib[i]]; }
+      hand = { lib, n: 7, mull: mull ? (hand ? hand.mull + 1 : 1) : 0 };
+      paintHand();
+    }
+    function paintHand() {
+      const cardsIn = hand.lib.slice(0, hand.n), lands = cardsIn.filter(c => isLand(c)).length;
+      const cmd = cmdrs().map(e => e.card);
+      overlay(`<div class="hd"><h3>Sample hand</h3><span class="b-pill t">${lands} land${lands === 1 ? '' : 's'} · ${cardsIn.length} cards${hand.mull ? ' · mulligan ' + hand.mull : ''}</span><span class="b-sp"></span><button class="b-ib" data-hd="draw">Draw a card <kbd>D</kbd></button><button class="b-ib" data-hd="mull">Mulligan <kbd>M</kbd></button><button class="b-ib" data-hd="new">New hand <kbd>N</kbd></button><button class="b-ib go" data-hd="x">Close</button></div>
+        ${cmd.length ? `<p style="margin:0 0 12px;color:var(--mu);font-size:13px">Command zone: ${cmd.map(c => esc(c.name)).join(', ')}</p>` : ''}
+        <div class="b-hand">${cardsIn.map((c, i) => `<img alt="${esc(c.name)}" src="${esc(c.big || c.img)}" style="animation-delay:${Math.min(i, 7) * 45}ms">`).join('')}</div>`);
+    }
+    function help() {
+      const k = [['/', 'Search'], ['Enter', 'Add the card you are on'], ['Shift+Enter', 'Put it in Considering'], ['Arrow keys', 'Move through results'], ['Esc', 'Back to the search box'], ['D', 'Swap: big search or big deck'], ['I', 'Big card panel on or off'], ['H', 'Deal a sample hand'], ['B', 'Back to the deck page'], ['Ctrl+Z', 'Undo'], ['Ctrl+Shift+Z', 'Redo'], ['Right-click', 'More options on any card'], ['Drag', 'Cards in or out of the deck'], ['Double-click a divider', 'Reset its size']];
+      overlay(`<div class="hd"><h3>Shortcuts</h3><span class="b-sp"></span><button class="b-ib go" data-hd="x">Close</button></div><div class="b-keys">${k.map(([a, b]) => `<div><span>${b}</span><kbd class="b-k">${a}</kbd></div>`).join('')}</div>`);
+    }
+
+    let st = 0, ask = 0;
+    const qi = $$('bxQ'), sg = $$('bxSugg');
+    qi.value = S.text;
+    function showSugg() { sg.innerHTML = R.sugg.map((c, k) => `<button role="option" class="${k === R.so ? 'on' : ''}" data-sg="${k}"><img alt="" src="${esc(img(c, 'small') || img(c))}"><b>${esc(c.name)}</b><span>${mana(c.mana_cost || (c.card_faces && c.card_faces[0].mana_cost) || '')}</span><small>${esc(front(c.type_line || ''))}</small></button>`).join(''); sg.classList.toggle('on', R.sugg.length > 0); }
+    qi.oninput = () => {
+      S.text = qi.value; clearTimeout(st); const v = qi.value.trim();
+      if (v.length < 2 || /[:<>=]/.test(v)) { R.sugg = []; showSugg(); return; }
+      st = setTimeout(async () => {
+        const me = ++ask;
+        try {
+          const r = await sf('/cards/autocomplete?q=' + encodeURIComponent(v)); if (me !== ask) return;
+          const names = (r.data || []).slice(0, 7);
+          const cr = names.length ? await sf('/cards/collection', { method: 'POST', body: JSON.stringify({ identifiers: names.map(n => ({ name: n })) }) }) : { data: [] };
+          if (me !== ask) return;
+          const by = new Map((cr.data || []).map(c => [nm(c.name), c])), ci = CI();
+          R.sugg = names.map(n => by.get(nm(n))).filter(Boolean).filter(c => !ci || (c.color_identity || []).every(x => ci.includes(x)) || canLead(c) && !cmdrs().length);
+          R.so = R.sugg.findIndex(c => nm(c.name).toLowerCase() === v.toLowerCase());
+          showSugg();
+        } catch (e) { }
+      }, 120);
+    };
+    qi.onkeydown = e => {
+      if (e.key === 'ArrowDown' && R.sugg.length && sg.classList.contains('on')) { e.preventDefault(); R.so = Math.min(R.sugg.length - 1, R.so + 1); showSugg(); return; }
+      if (e.key === 'ArrowUp' && R.sugg.length && sg.classList.contains('on')) { e.preventDefault(); R.so = Math.max(-1, R.so - 1); showSugg(); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setFocus(0); return; }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (R.so >= 0 && R.sugg[R.so]) { const pick = R.sugg[R.so]; qi.value = ''; S.text = ''; R.sugg = []; showSugg(); add(pick, e.shiftKey ? 'maybe' : 'main'); qi.focus(); return; }
+        clearTimeout(st); ask++; R.sugg = []; showSugg(); run(); return;
+      }
+      if (e.key === 'Escape') { if (sg.classList.contains('on')) { R.sugg = []; showSugg(); } else { qi.value = ''; S.text = ''; qi.blur(); } }
+    };
+    qi.onblur = () => setTimeout(() => sg.classList.remove('on'), 150);
+    sg.onmousedown = e => { const b = e.target.closest('[data-sg]'); if (!b) return; e.preventDefault(); const pick = R.sugg[+b.dataset.sg]; qi.value = ''; S.text = ''; R.sugg = []; showSugg(); add(pick); qi.focus(); };
+
+    const tg = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : arr.concat([v]);
+    let rt = 0; const rerun = () => { clearTimeout(rt); rt = setTimeout(() => { paintFilters(); run(); }, 60); };
+    root.addEventListener('click', e => {
+      if (!e.target.closest('#bxMenu')) closeMenu();
+      const o = e.target.closest('#bxOvl');
+      if (o) { const h = e.target.closest('[data-hd]'); if (e.target === o || (h && h.dataset.hd === 'x')) return closeOverlay(); if (h) { const k = h.dataset.hd; if (k === 'draw') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'new') dealHand(false); if (k === 'mull') dealHand(true); } return; }
+      const t = e.target.closest('button,[data-i],[data-e],summary,input'); if (!t) return;
+      const d = t.dataset;
+      if (t.id === 'bxX' || t.id === 'bxDone') return close();
+      if (t.id === 'bxUndo') return doUndo();
+      if (t.id === 'bxRedo') return doRedo();
+      if (t.id === 'bxInsp') { L.insp = !L.insp; layout(true); save(); if (!L.insp) $$('bxPop').classList.remove('on'); return; }
+      if (t.id === 'bxHand') return dealHand(false);
+      if (t.id === 'bxHelp') return help();
+      if (d.mode) return flip(d.mode);
+      if (t.tagName === 'SUMMARY') { setTimeout(() => { S.stats = $$('bxStat').open; save(); paintDeck(); }, 0); return; }
+      if (d.tab) { S.tab = d.tab; paintTabs(); if (d.tab === 'search' && !R.q && anyFilter()) run(); else paintResults(); save(); return; }
+      if ('fold' in d) { S.fold = !S.fold; paintFilters(); save(); return; }
+      if (d.type) { S.types = tg(S.types, d.type); return rerun(); }
+      if (d.mv != null) { S.mv = tg(S.mv, +d.mv); return rerun(); }
+      if (d.cmv != null) { const v = +d.cmv; S.mv = S.mv.length === 1 && S.mv[0] === v ? [] : [v]; rerun(); setTimeout(paintDeck, 70); return; }
+      if (d.col) { const ci = CI(), full = ci ? ci.concat(['C']) : 'WUBRGC'.split(''); const c = tg(S.cols || full, d.col); S.cols = full.every(x => c.includes(x)) ? null : c; return rerun(); }
+      if (d.role) { S.roles = tg(S.roles, d.role); return rerun(); }
+      if (d.frole) { Object.assign(S, { roles: [d.frole], types: [], mv: [], text: '' }); qi.value = ''; if (L.mode === 'deck') flip('search'); return rerun(); }
+      if (d.ftype) { Object.assign(S, { types: [d.ftype], roles: [], mv: [], text: '' }); qi.value = ''; if (L.mode === 'deck') flip('search'); return rerun(); }
+      if (d.rar) { S.rar = tg(S.rar, d.rar); return rerun(); }
+      if (d.gc != null && t.closest('#bxMore')) { S.gc = d.gc; return rerun(); }
+      if ('more' in d) { S.more = !S.more; paintFilters(); save(); return; }
+      if (d.view) { S.view = d.view; paintResults(); save(); return; }
+      if (d.dv) { S.dv = d.dv; paintDeck(); save(); return; }
+      if ('clear' in d) { Object.assign(S, { text: '', types: [], mv: [], cols: null, roles: [], gc: '', rar: [], pow: '', tou: '', price: '', kw: '' }); qi.value = ''; R.q = ''; R.cards = []; paintFilters(); paintResults(); paintDeck(); save(); return; }
+      if (d.loosen) { const k = d.loosen; if (k === 'types') S.types = []; if (k === 'mv') S.mv = []; if (k === 'roles') S.roles = []; if (k === 'cols') S.cols = null; if (k === 'more') Object.assign(S, { gc: '', rar: [], pow: '', tou: '', price: '', kw: '' }); return rerun(); }
+      if (d.recent != null) { const r = S.recent[+d.recent]; Object.assign(S, r.f); qi.value = S.text; S.tab = 'search'; return rerun(); }
+      if (d.add != null || d.cons != null) { e.stopPropagation(); const c = list()[+(d.add ?? d.cons)]; if (!c) return; if (c._entry) { if (d.cons == null) moveTo(c._entry, 'main'); return; } add(c, d.cons != null ? 'maybe' : 'main'); return; }
+      if (d.iadd) { if (current && current.raw) add(current.raw, d.iadd); return; }
+      if (d.imove) { if (current && current.entry) moveTo(current.entry, d.imove); return; }
+      if ('irm' in d) { if (current && current.entry) removeOne(current.entry); return; }
+      if ('isim' in d) { if (current) similar(current); return; }
+      if (d.rm != null) { e.stopPropagation(); return removeOne(D.cards[+d.rm]); }
+      if (d.i != null) { const i = +d.i, c = list()[i]; setFocus(i); if (e.target.closest('img') && S.view === 'cards') { if (c._entry) moveTo(c._entry, 'main'); else add(c); } return; }
+      if (d.e != null) { const x = viewOf(t); if (x) inspect(x); return; }
+    });
+    root.addEventListener('contextmenu', e => { const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]'); if (!n) return; e.preventDefault(); const x = viewOf(n); if (x) { inspect(x); openMenu(e, x); } });
+    root.addEventListener('change', e => {
+      const t = e.target;
+      if (t.id === 'bxHide') { S.hide = t.checked; paintResults(); save(); }
+      if (t.id === 'bxSort') { S.sort = t.value; run(); }
+      if (t.id === 'bxDg') { S.dg = t.value; paintDeck(); save(); }
+      if (t.id === 'bxDv') { S.dv = t.value; paintDeck(); save(); }
+      const m = { bxPow: 'pow', bxTou: 'tou', bxKw: 'kw', bxPr: 'price' }[t.id];
+      if (m) { let v = t.value.trim(); if ((m === 'pow' || m === 'tou') && /^\d+$/.test(v)) v = '=' + v; S[m] = v; rerun(); }
+    });
+    root.addEventListener('input', e => {
+      if (e.target.id === 'bxRSize') { S.rsize = +e.target.value; root.style.setProperty('--rw', RW[S.rsize] + 'px'); save(); }
+      if (e.target.id === 'bxDSize') { S.dsize = +e.target.value; root.style.setProperty('--dw', DW[S.dsize] + 'px'); save(); }
+    });
+    let ht = 0;
+    root.addEventListener('mouseover', e => {
+      const n = e.target.closest('#bxRes [data-i], #bxDk [data-e]');
+      if (!n) { if (!e.target.closest('#bxPop')) $$('bxPop').classList.remove('on'); return; }
+      clearTimeout(ht); ht = setTimeout(() => { const x = viewOf(n); if (!x) return; if (L.insp) inspect(x); else showPop(n); }, 45);
+    });
+    root.addEventListener('mouseleave', () => $$('bxPop').classList.remove('on'));
+
+    root.addEventListener('dragstart', e => {
+      const n = e.target.closest('[data-i], [data-e]'); if (!n) return;
+      drag = n.dataset.i != null ? { kind: 'r', c: itemOf(n) } : { kind: 'e', e: entryOf(n) };
+      if (drag.kind === 'r' && drag.c && drag.c._entry) drag = { kind: 'e', e: drag.c._entry };
+      e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'card'); } catch (x) { }
+      const im = n.querySelector('img'); if (im) e.dataTransfer.setDragImage(im, im.width / 2, Math.min(40, im.height / 3));
+      $$('bxPop').classList.remove('on');
+      setTimeout(() => root.classList.add(drag.kind === 'r' ? 'dr-r' : 'dr-e'), 0);
+    });
+    root.addEventListener('dragend', () => { drag = null; root.classList.remove('dr-r', 'dr-e'); root.querySelectorAll('.b-zone.hot').forEach(z => z.classList.remove('hot')); });
+    const zoneAt = e => { const z = e.target.closest('.b-zone'); if (z) return z.dataset.zone; if (e.target.closest('#bxDeckP')) return 'main'; if (e.target.closest('.b-left')) return 'out'; return null; };
+    root.addEventListener('dragover', e => {
+      if (!drag) return; const z = zoneAt(e); if (!z) return;
+      const ok = drag.kind === 'r' ? z !== 'out' : (z === 'out' || z !== drag.e.section);
+      if (ok) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+      root.querySelectorAll('.b-zone').forEach(x => x.classList.toggle('hot', x.dataset.zone === z));
+    });
+    root.addEventListener('drop', e => {
+      if (!drag) return; e.preventDefault(); const z = zoneAt(e), dg = drag;
+      root.classList.remove('dr-r', 'dr-e'); root.querySelectorAll('.b-zone.hot').forEach(x => x.classList.remove('hot')); drag = null;
+      if (dg.kind === 'r') { if (z && z !== 'out' && dg.c) add(dg.c, z); return; }
+      if (z === 'out') { snap(); const nmx = dg.e.card.name; D.cards.splice(D.cards.indexOf(dg.e), 1); if (dg.e.section === 'cmdr') { R.recs = null; paintFilters(); } toastMsg('Took ' + nmx + ' out', true); commit(); return; }
+      if (z) moveTo(dg.e, z);
+    });
+
+    const keys = e => {
+      if (!root.isConnected) return;
+      const ov = $$('bxOvl').classList.contains('on');
+      if (ov) {
+        if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); return; }
+        if (hand && $$('bxOvl').querySelector('.b-hand')) { const k = e.key.toLowerCase(); if (k === 'd') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'n') dealHand(false); if (k === 'm') dealHand(true); }
+        return;
+      }
+      const inField = e.target.matches && e.target.matches('input,select,textarea');
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inField) { e.preventDefault(); return e.shiftKey ? doRedo() : doUndo(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !inField) { e.preventDefault(); return doRedo(); }
+      if (inField || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && menu.classList.contains('on')) { closeMenu(); return; }
+      if (e.key === '/') { e.preventDefault(); qi.focus(); qi.select(); return; }
+      if (e.key === '?') { e.preventDefault(); return help(); }
+      const k = e.key.toLowerCase();
+      if (k === 'd') { e.preventDefault(); return flip(); }
+      if (k === 'i') { e.preventDefault(); L.insp = !L.insp; layout(true); save(); return; }
+      if (k === 'h') { e.preventDefault(); return dealHand(false); }
+      if (k === 'b') { e.preventDefault(); return close(); }
+      if (e.key === 'Enter' && e.target.closest && e.target.closest('button,a,label,summary') && !e.target.closest('#bxRes [data-i]')) return;
+      const items = list(); if (!items.length || R.focus < 0) { if (e.key === 'Escape') qi.focus(); return; }
+      const step = S.view === 'text' ? 1 : cols();
+      if (e.key === 'ArrowRight') { e.preventDefault(); setFocus(R.focus + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); setFocus(R.focus - 1); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); setFocus(R.focus + step); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (R.focus - step < 0) qi.focus(); else setFocus(R.focus - step); }
+      else if (e.key === 'Enter') { e.preventDefault(); const c = items[R.focus]; if (c && c._entry) moveTo(c._entry, 'main'); else if (c) add(c, e.shiftKey ? 'maybe' : 'main'); }
+      else if (e.key === 'Escape') { R.focus = -1; qi.focus(); }
+    };
+    document.addEventListener('keydown', keys, true);
+    const onResize = () => layout(false); addEventListener('resize', onResize);
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    function close() {
+      save(); document.removeEventListener('keydown', keys, true); removeEventListener('resize', onResize);
+      document.documentElement.style.overflow = prevOverflow; obs.disconnect();
+      root.style.animation = 'none'; root.style.transition = 'opacity .16s'; root.style.opacity = '0';
+      setTimeout(() => { root.remove(); if (dirty) { try { render(); } catch (e) { } } }, 160);
+    }
+
+    paintTop(); paintFilters(); paintDeck(); inspect(null); layout(false);
+    if (S.tab === 'search' && anyFilter()) run(); else paintResults();
+    setTimeout(() => qi.focus(), 60);
+  }
+  window.__nxOpenBuilder = openBuilder;
+})();
