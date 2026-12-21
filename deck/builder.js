@@ -24,7 +24,7 @@
     return '';
   }
 
-  try { const q = new URLSearchParams(location.search); if (q.has('m2')) { if (q.get('m2') === '0') localStorage.removeItem('tt.m2'); else localStorage.setItem('tt.m2', '1'); } if (localStorage.getItem('tt.m2') === '1') document.body.classList.add('m2'); } catch (x) { }
+  try { const q = new URLSearchParams(location.search); if (q.has('m2')) localStorage.setItem('tt.m2', q.get('m2') === '0' ? '0' : '1'); if (localStorage.getItem('tt.m2') !== '0') document.body.classList.add('m2'); } catch (x) { }
   if (!window.__nxPatched) {
     window.__nxPatched = true;
     const SGW = [120, 150, 190, 240], SGC = [4, 3, 2, 1];
@@ -563,7 +563,8 @@
     const touchy = () => { try { return matchMedia('(hover:none)').matches; } catch (x) { return false; } };
     function setMode() {
       const m2 = document.body.classList.contains('m2'), VW = innerWidth, VH = innerHeight;
-      const mode = !m2 ? 'wide' : VW < 600 ? 'phone' : (VH < 520 || VW < 860) ? 'land' : VW < 1180 ? 'mid' : 'wide';
+      const tch = touchy() && Math.min(VW, VH) < 820;
+      const mode = !m2 ? 'wide' : VW < 600 ? 'phone' : (VH < 520 || VW < 860 || (tch && VW > VH)) ? 'land' : VW < 1180 ? 'mid' : 'wide';
       const was = R.mode; R.mode = mode;
       MODES.forEach(k => root.classList.toggle('m-' + k, mode === k));
       if (mode !== 'phone') root.classList.remove('tray-open');
