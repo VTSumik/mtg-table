@@ -135,6 +135,15 @@ export class GameServer extends DurableObject {
     h.set('x-nt-key', k);
     return this.ctx.container.getTcpPort(PORT).fetch('http://container' + path, { ...init, headers: h, signal: AbortSignal.timeout(ms || 30000) });
   }
+  async ownSave(code) {
+    const rows = [...this.ctx.storage.sql.exec('SELECT part, updated, gz FROM saves WHERE code = ? ORDER BY part', code)];
+    if (!rows.length) return null;
+    const bytes = ub64(rows.map(r => r.gz).join(''));
+    const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    const row = JSON.parse(text), s = JSON.parse(row.session_state_json || 'null');
+    if (!s || !s.state || !s.game_started) return null;
+    return { state: JSON.stringify(s.state), tokens: Array.isArray(s.player_tokens) ? s.player_tokens : [], ai: Array.isArray(s.ai_seats) ? s.ai_seats.map(Number) : [], seats: +s.player_count || 2, names: Array.isArray(s.display_names) ? s.display_names : [], ranked: !!s.ranked, retired: !!row.retired, updated: rows[0].updated };
+  }
   savedRows() {
     const cut = Math.floor(Date.now() / 1000) - KEEP_S, out = new Map();
     for (const r of this.ctx.storage.sql.exec('SELECT code, part, updated, gz FROM saves ORDER BY code, part')) {
@@ -343,6 +352,34 @@ export default {
       return json({ code: (await place(env, ctx, '', undefined, CAP, +url.searchParams.get('seats') || 2, +url.searchParams.get('ai') || 0)).code });
     }
 
+    if (url.pathname === '/own' && req.method === 'POST') {
+      let b = null;
+      try { b = await req.json(); } catch (e) { }
+      const code = String(b && b.code || '').toUpperCase(), token = String(b && b.token || '');
+      if (!/^[A-Z0-9]{4,12}$/.test(code)) return json({ error: 'Unknown game' }, 400);
+      if (b && b.room) {
+        if (!(await roomSigned(env, code, b.exp, b.sig))) return json({ error: 'Not allowed' }, 403);
+      } else {
+        const t = await verifyTicket(env, b && b.ticket);
+        if (!t) return json({ error: 'Sign in again to play online' }, 401);
+        if (await overLimit(env, 'RL_PLACE', 'u' + t.uid)) return json({ error: 'Too many tries. Wait a minute and try again.' }, 429);
+      }
+      const i = poolIndex(code), name = poolNames('')[i > 0 ? i : 0];
+      let s = null;
+      try { s = await env.GAME_SERVER.get(env.GAME_SERVER.idFromName(name)).ownSave(code); } catch (e) { console.log('own save read failed: ' + (e && e.message || e)); }
+      if (!s) return json({ error: 'There’s no saved copy of this game yet' }, 404);
+      if (s.ranked) return json({ error: 'Ranked games wait for the server' }, 409);
+      if (s.retired) return json({ error: 'This game already ended' }, 409);
+      let seat = null;
+      if (!(b && b.room)) {
+        seat = token.length >= 16 ? s.tokens.indexOf(token) : -1;
+        if (seat < 0 || s.ai.includes(seat)) return json({ error: 'That isn’t your game' }, 403);
+        for (let k = 0; k < s.seats; k++) if (k !== seat && !s.ai.includes(k)) return json({ error: 'Other players are at this table, so everyone has to agree in the room' }, 409);
+      }
+      console.log('game ' + code + ' continued on players’ devices from the save at ' + s.updated);
+      return json({ state: s.state, seat, seats: s.seats, ai: s.ai, names: s.names, updated: s.updated });
+    }
+
     if (url.pathname === '/health') {
       const t = await verifyTicket(env, url.searchParams.get('ticket'));
       if (!t) return json({ error: 'Sign in first' }, 401);
@@ -356,6 +393,13 @@ export default {
 
 function sameKey(env, k) { const a = env.LOADTEST_KEY || '', b = k || ''; if (a.length < 32 || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 function ub64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
+async function roomSigned(env, code, exp, sig) {
+  if (!env.RANKED_SECRET || env.RANKED_SECRET.length < 32 || !(+exp > Date.now() / 1000) || +exp > Date.now() / 1000 + 120 || !/^[A-Za-z0-9_-]{20,100}$/.test(sig || '')) return false;
+  try {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.RANKED_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    return await crypto.subtle.verify('HMAC', key, ub64(sig), new TextEncoder().encode('own|' + code + '|' + exp));
+  } catch (e) { return false; }
+}
 async function verifyTicket(env, t) {
   const m = /^([A-Za-z0-9_-]{10,2000})\.([A-Za-z0-9_-]{20,100})$/.exec(t || '');
   if (!m || !env.RANKED_SECRET || env.RANKED_SECRET.length < 32) return null;
