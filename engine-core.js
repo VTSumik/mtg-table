@@ -746,7 +746,7 @@ export function handle(m) {
       case 'rollback': { const C = ckFns(); const ok = !!(C && C.restore()); return { rolledBack: ok, ...view() }; }
 
       case 'save': return { json: E.export_game_state_json() };
-      case 'load': { ME = 0; OP = 1; SOLO = false; E.restore_game_state(m.json); try { E.resume_restored_game_state(); } catch (e) {} const C = ckFns(); if (C) C.clear(); return view(); }
+      case 'load': { ME = Number.isInteger(m.mySeat) && m.mySeat >= 0 && m.mySeat < 6 ? m.mySeat : 0; OP = ME === 0 ? 1 : 0; SOLO = false; E.restore_game_state(m.json); try { E.resume_restored_game_state(); } catch (e) {} const C = ckFns(); if (C) C.clear(); return view(); }
       case 'view':
         return view();
 
