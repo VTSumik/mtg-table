@@ -89,7 +89,7 @@ const isCmdrF=f=>!!(DFMT[f]&&DFMT[f].cmdr);
 const GC_LIMIT={1:0,2:0,3:3,4:6,5:Infinity};
 const FM_LIMIT={1:0,2:0,3:0,4:3,5:Infinity};
 const NE_LIMIT={1:0,2:3,3:6,4:Infinity,5:Infinity},NF_LIMIT={1:0,2:0,3:3,4:Infinity,5:Infinity};
-const NBRK={1:'Battlecruiser',2:'Clash',3:'High-Power',4:'Unlimited',5:'cEDH'};
+const NBRK={1:'Battlecruiser',2:'Clash',3:'High-Power',4:'Limitless',5:'cEDH'};
 const isNx=d=>!!d&&fmtOf(d)==='noctem';
 const isAG=d=>!!d&&fmtOf(d)==='anything';
 const brkN=(b,d)=>(isNx(d===undefined?(typeof deck!=='undefined'?deck:null):d)?NBRK:BRK)[b];
