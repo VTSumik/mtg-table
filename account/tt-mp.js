@@ -62,6 +62,7 @@
             else if (handlers.onAction) (data.actions || []).forEach(handlers.onAction);
           }
           else if (data.type === 'denied') { closed = true; if (handlers.onDenied) handlers.onDenied(data.error); }
+          else if (handlers.onMessage) handlers.onMessage(data);
         } catch (e) {}
       };
       ws.onclose = function () {
