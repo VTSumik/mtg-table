@@ -28,7 +28,7 @@ const roomFormat=()=>(window.MP_STATE&&window.MP_STATE.match&&window.MP_STATE.ma
 const isCmdrFormat=f=>/Commander|Oathbreaker|TinyLeaders|NoctemAnything/.test(f);
 const engFmt=f=>/^Noctem/.test(f)?'FreeformCommander':f;
 const fmtLabel=f=>f==='FreeformCommander'?'Commander':f==='NoctemCommander'?'Noctem Commander':f==='NoctemAnything'?'Noctem Anything Goes':f;
-const BRKN={1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited',6:'cEDH'},NBRKN={1:'Battlecruiser',2:'Clash',3:'High-Power',4:'Unlimited',5:'cEDH'};
+const BRKN={1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited',6:'cEDH'},NBRKN={1:'Battlecruiser',2:'Clash',3:'High-Power',4:'Limitless',5:'cEDH'};
 const brkTop=f=>f==='NoctemCommander'?5:6,brkNum=n=>n===6?5:n,brkLbl=(n,f)=>`B${brkNum(n)} · ${brkNames(f)[n]}`;
 const brkNames=f=>f==='NoctemCommander'?NBRKN:BRKN;
 const rangeTxt=(L,f)=>{const N=brkNames(f);return L.lo===L.hi?`bracket ${brkNum(L.lo)} · ${N[L.lo]}`:brkNum(L.lo)===brkNum(L.hi)?`bracket ${brkNum(L.lo)} · ${N[L.lo]} or ${N[L.hi]}`:`brackets ${brkNum(L.lo)} to ${brkNum(L.hi)} · ${N[L.lo]} to ${N[L.hi]}`};
