@@ -292,11 +292,13 @@
     function resize() {
       var w = window.innerWidth, h = window.innerHeight;
       if (!w || !h) return;
+      if (!running && !AMB && !intro.classList.contains('show')) { W = 0; return; }
       DPR = Math.min(window.devicePixelRatio || 1, 1.5);
       W = w; H = h;
       DPR = Math.min(window.devicePixelRatio || 1, MOB ? 1.35 : 1.5);
       cv.width = ink.width = Math.round(w * DPR); cv.height = ink.height = Math.round(h * DPR);
       sizeGL();
+      if (IK) ink.width = ink.height = 1;
       var n = Math.max(50, Math.min(170, Math.round(w * h / 8500)));
       stars = [];
       for (var i = 0; i < n; i++) {
@@ -437,6 +439,7 @@
     var PASS = [[7.5, .045], [4.4, .08], [2.4, .16], [1, .92]];
     function drawInk(now) {
       var c = ictx;
+      if (!IK && ink.width < 2 && W) { ink.width = Math.round(W * DPR); ink.height = Math.round(H * DPR); }
       c.setTransform(DPR, 0, 0, DPR, 0, 0);
       c.clearRect(0, 0, W, H);
       if (IK || (!strokes.length && tipA < .01)) return;
@@ -862,7 +865,7 @@
       if (AMB) return;
       if (PEN) { if (intro.classList.contains('show')) PEN.set(null, 0); else PEN.close(); }
       if (intro.classList.contains('show')) { if (MUS.a && MUS.a.state === 'running') MUS.a.suspend().catch(function () {}); } else { musStore(); musKill(true); }
-      if (!intro.classList.contains('show')) { if (g) { glc.width = glc.height = 1; } clearInk(); ictx.setTransform(1, 0, 0, 1, 0, 0); ictx.clearRect(0, 0, ink.width, ink.height); }
+      if (!intro.classList.contains('show')) { if (g) { glc.width = glc.height = 1; } clearInk(); ictx.setTransform(1, 0, 0, 1, 0, 0); ictx.clearRect(0, 0, ink.width, ink.height); cv.width = cv.height = ink.width = ink.height = 1; W = 0; }
     }
     var AMB = false, AMBN = 0;
     function ambOff() { AMB = false; ARCOFF = false; ARCV = null; MO = null; GCAP = 1; intro.classList.remove('bfx-amb'); document.documentElement.classList.remove('sky'); }
