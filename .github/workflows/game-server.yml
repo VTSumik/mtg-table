@@ -45,7 +45,30 @@ jobs:
           echo "Site engine is phase $SHA"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
+      - name: Fingerprint this server
+        id: fp
+        run: echo "key=game-server-live-${{ steps.v.outputs.sha }}-${{ hashFiles('site/phase-patches/**', 'site/server/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Look for this exact server already live
+        id: seen
+        uses: actions/cache/restore@v4
+        with:
+          path: deployed-marker
+          key: ${{ steps.fp.outputs.key }}
+          lookup-only: true
+
+      - name: Decide whether to build
+        id: go
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ steps.seen.outputs.cache-hit }}" != "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "This exact server is already live, so nothing to build or deploy."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check out phase.rs at that commit
+        if: steps.go.outputs.run == 'true'
         uses: actions/checkout@v4
         with:
           repository: phase-rs/phase
@@ -53,6 +76,7 @@ jobs:
           path: phase
 
       - name: Apply the table's rule patches
+        if: steps.go.outputs.run == 'true'
         working-directory: phase
 
         run: |
@@ -61,10 +85,12 @@ jobs:
           for p in ../site/phase-patches/*.py; do echo "Applying $(basename "$p")"; python3 "$p"; done
 
       - name: Install the Rust toolchain phase pins
+        if: steps.go.outputs.run == 'true'
         working-directory: phase
         run: rustup show active-toolchain || rustup toolchain install
 
       - name: Cache Rust build output
+        if: steps.go.outputs.run == 'true'
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: phase -> target
@@ -72,6 +98,7 @@ jobs:
           cache-on-failure: true
 
       - name: Build phase-server
+        if: steps.go.outputs.run == 'true'
         working-directory: phase
 
         run: |
@@ -79,6 +106,7 @@ jobs:
           cargo build -p phase-server --bin phase-server --profile server-release -j 2
 
       - name: Stage the server and card database
+        if: steps.go.outputs.run == 'true'
         run: |
           set -euo pipefail
           mkdir -p site/server/build
@@ -87,6 +115,7 @@ jobs:
           ls -la site/server/build
 
       - name: Keep the built server for testing
+        if: steps.go.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: phase-server-build
@@ -96,6 +125,7 @@ jobs:
           retention-days: 14
 
       - name: Smoke test (server starts and answers /health)
+        if: steps.go.outputs.run == 'true'
         working-directory: site/server/build
         run: |
           set -euo pipefail
@@ -108,10 +138,12 @@ jobs:
           kill $PID; rm -rf data server.log
 
       - uses: actions/setup-node@v4
+        if: steps.go.outputs.run == 'true'
         with:
           node-version: 24
 
       - name: Deploy to Cloudflare
+        if: steps.go.outputs.run == 'true'
         working-directory: site/server
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -119,7 +151,18 @@ jobs:
         run: npx --yes wrangler@4 deploy
 
       - name: Show why Cloudflare refused (only when the deploy fails)
-        if: failure()
+        if: steps.go.outputs.run == 'true' && (failure())
         run: |
           grep -hiE "status|error|code|message|entitle|permission" ~/.config/.wrangler/logs/*.log 2>/dev/null \
             | grep -viE "authorization|bearer|token" | tail -40 || true
+
+      - name: Remember this server is live
+        if: steps.go.outputs.run == 'true'
+        run: mkdir -p deployed-marker && date -u > deployed-marker/at
+
+      - name: Save the marker
+        if: steps.go.outputs.run == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: deployed-marker
+          key: ${{ steps.fp.outputs.key }}

@@ -99,5 +99,6 @@ jobs:
           path: |
             tools/loadtest/loadtest-report.md
             tools/loadtest/loadtest-results.json
+            tools/loadtest/loadtest-slow.json
           if-no-files-found: ignore
           retention-days: 30
