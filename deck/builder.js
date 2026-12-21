@@ -167,12 +167,21 @@
     const TYPES = ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land', 'Battle'];
     const SORTS = [['edhrec', 'Most played'], ['cmc', 'Mana value'], ['name', 'Name'], ['usd', 'Price'], ['released', 'Newest']];
     const RW = [150, 190, 235, 285, 340], DW = [96, 120, 150, 185, 225];
-    const sdef = { tab: 'search', text: '', types: [], mv: [], cols: null, roles: [], hide: true, gc: '', rar: [], sort: 'edhrec', view: 'cards', rsize: innerWidth >= 2200 ? 2 : 1, more: false, fold: false, pow: '', tou: '', price: '', kw: '', recent: [], dv: ({ text: 'list', compact: 'compact', grid: 'grid', stacks: 'stacks' })[UI.view] || 'stacks', dg: 'type', dsize: 2, stats: true };
+    const sdef = { tab: 'search', text: '', types: [], mv: [], cols: null, roles: [], hide: true, gc: '', rar: [], sort: 'edhrec', set: '', setName: '', view: 'cards', rsize: innerWidth >= 2200 ? 2 : 1, more: false, fold: false, pow: '', tou: '', price: '', kw: '', recent: [], dv: ({ text: 'list', compact: 'compact', grid: 'grid', stacks: 'stacks' })[UI.view] || 'stacks', dg: 'type', dsize: 2, stats: true };
     let S = sdef; try { S = Object.assign({}, sdef, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
     let L = { mode: 'search', ws: 460, wdk: 0, wi: 360, insp: innerWidth >= 1600 }; try { L = Object.assign(L, JSON.parse(localStorage.getItem(LKEY) || '{}')); } catch (e) { }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { } };
     const R = { keep: new Set(), cards: [], total: 0, page: 1, more: false, busy: false, err: '', q: '', seq: 0, focus: -1, recs: null, sugg: [], so: -1, view: [] };
     let undo = [], redo = [], dirty = false, current = null, drag = null;
+    const FL = new Set();
+    const markC = c => { try { return sMark(c); } catch (x) { return ''; } };
+    const markE = c => { try { return c && isMark(c) ? `<span class="gcb">${markOf()}</span>` : ''; } catch (x) { return ''; } };
+    const markI = c => { try { return c && isMark(c) ? markOf() : ''; } catch (x) { return ''; } };
+    const issue = e => { try { return cardIssue(e); } catch (x) { return null; } };
+    const PAIR = /partner|friends forever|choose a background|doctor's companion/i;
+    const canSeat = c => canLead(c) && (!cmdrs().length || (cmdrs().length === 1 && PAIR.test(c.oracle || c.oracle_text || '') && PAIR.test(cmdrs()[0].card.oracle || '')));
+    const GEM = r => `<svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 9.5 12 22 3 9.5Z" fill="url(#rar-${r})"/><path d="M12 2 21 9.5 12 22 3 9.5Z" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.2"/></svg>`;
+    let SETL = []; Promise.resolve().then(() => loadSets()).then(l => { SETL = (l || []).slice().sort((a, b) => a.name.localeCompare(b.name)); }).catch(() => { });
 
     const cmdrs = () => D.cards.filter(e => e.section === 'cmdr' && e.card);
     const CI = () => { const c = cmdrs(); return c.length ? [...new Set(c.flatMap(e => e.card.ci || []))] : null; };
@@ -194,11 +203,11 @@
         type: c.type_line || (f[0] && f[0].type_line) || '', oracle: c.oracle_text || f.map(x => (x.name ? x.name + '\n' : '') + (x.oracle_text || '')).join('\n\n'),
         img: img(c, 'normal'), big: img(c, 'large') || img(c, 'normal'), back: !c.image_uris && f[1] && f[1].image_uris ? f[1].image_uris.large || f[1].image_uris.normal : '',
         ci: c.color_identity || [], cmc: c.cmc || 0, usd: +((c.prices || {}).usd || (c.prices || {}).usd_foil || 0), rank: c.edhrec_rank || 0,
-        gc: sGC(c), pt: c.power != null ? c.power + '/' + c.toughness : (f[0] && f[0].power != null ? f[0].power + '/' + f[0].toughness : ''),
-        loy: c.loyalty || (f[0] && f[0].loyalty) || '', syn: c._syn != null ? c._syn : null, inc: c._inc
+        gc: markC(c) ? markOf() : '', pt: c.power != null ? c.power + '/' + c.toughness : (f[0] && f[0].power != null ? f[0].power + '/' + f[0].toughness : ''),
+        loy: c.loyalty || (f[0] && f[0].loyalty) || '', gcb: markC(c), syn: c._syn != null ? c._syn : null, inc: c._inc
       };
     }
-    const fromEntry = e => ({ name: e.card.name, mc: e.card.mc, type: e.card.type, oracle: e.card.oracle, img: e.card.img, big: e.card.big || e.card.img, back: e.card.backBig || e.card.back, ci: e.card.ci || [], cmc: e.card.cmc, usd: e.card.usd, rank: 0, gc: !!e.card.gc, pt: e.card.pw ? e.card.pw : '', entry: e });
+    const fromEntry = e => ({ name: e.card.name, mc: e.card.mc, type: e.card.type, oracle: e.card.oracle, img: e.card.img, big: e.card.big || e.card.img, back: e.card.backBig || e.card.back, ci: e.card.ci || [], cmc: e.card.cmc, usd: e.card.usd, rank: 0, gc: markI(e.card), pt: e.card.pw ? e.card.pw : '', entry: e });
 
     function build() {
       const p = [], ci = CI();
@@ -214,6 +223,7 @@
       if (S.tou) p.push('tou' + S.tou);
       if (S.price) p.push('usd<=' + S.price);
       if (S.kw) p.push('kw:' + S.kw.trim().replace(/\s+/g, '-'));
+      if (S.set) p.push('e:' + S.set);
       const q = p.join(' ');
       return { q, full: q ? fullQuery(q) : '' };
     }
@@ -333,7 +343,7 @@
       $$('bxTabs').innerHTML = tabs.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${n}</button>`).join('');
       root.classList.toggle('not-search', S.tab !== 'search');
     }
-    const moreCount = () => [S.pow, S.tou, S.kw, S.price, S.gc].filter(Boolean).length + (S.rar.length ? 1 : 0);
+    const moreCount = () => [S.pow, S.tou, S.kw, S.price, S.gc, S.set].filter(Boolean).length + (S.rar.length ? 1 : 0);
     const anyFilter = () => !!(S.text.trim() || S.types.length || S.mv.length || S.roles.length || moreCount() || S.cols);
     function paintFilters() {
       const ci = CI(), cols = S.cols || (ci ? ci.concat(['C']) : 'WUBRGC'.split(''));
@@ -343,14 +353,25 @@
       $$('bxF3').innerHTML = `<span class="b-flab">Role</span>${ROLE.map(r => `<button class="b-ch ${S.roles.includes(r.k) ? 'on' : ''}" data-role="${r.k}">${r.n}</button>`).join('')}<span class="b-div"></span><button class="b-ch ${S.more ? 'on' : ''}" data-more>More filters${moreCount() ? ' · ' + moreCount() : ''}</button>`;
       const m = $$('bxMore'); m.hidden = !S.more;
       m.innerHTML = `<label>Power<input id="bxPow" placeholder="e.g. >=4" value="${esc(S.pow)}"></label><label>Toughness<input id="bxTou" placeholder="e.g. <=2" value="${esc(S.tou)}"></label><label>Keyword<input id="bxKw" placeholder="flying, ward" value="${esc(S.kw)}"></label><label>Max price (USD)<input id="bxPr" inputmode="decimal" placeholder="5" value="${esc(S.price)}"></label>
-      <label>Rarity<span class="b-frow">${['common', 'uncommon', 'rare', 'mythic'].map(r => `<button class="b-ch ${S.rar.includes(r) ? 'on' : ''}" data-rar="${r}" style="height:30px;padding:0 9px">${r[0].toUpperCase() + r.slice(1)}</button>`).join('')}</span></label>
+      <div class="b-fld b-wide"><span>Rarity</span><span class="b-frow">${[['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['mythic', 'Mythic']].map(([r, n]) => `<button class="b-ch b-rar ${S.rar.includes(r) ? 'on' : ''}" data-rar="${r}">${GEM(r)}${n}</button>`).join('')}</span></div>
+      <div class="b-fld b-wide"><span>Set</span><div class="b-set"><button type="button" class="b-ch b-setb ${S.set ? 'on' : ''}" id="bxSetB">${S.set ? `<img alt="" src="https://svgs.scryfall.io/sets/${esc(S.set)}.svg">${esc(S.setName || S.set.toUpperCase())}` : 'Any set'}<i>▾</i></button>${S.set ? '<button type="button" class="b-ch" data-setx title="Any set">Clear</button>' : ''}<div class="b-setp" id="bxSetP" hidden><input id="bxSetQ" placeholder="Search sets" autocomplete="off" spellcheck="false"><div id="bxSetL" role="listbox"></div></div></div></div>
       <label>${isNx(D) ? 'Eclipses' : 'Game Changers'}<span class="b-seg">${[['', 'Any'], ['is:gamechanger', 'Only'], ['-is:gamechanger', 'None']].map(([v, n]) => `<button data-gc="${v}" class="${S.gc === v ? 'on' : ''}">${n}</button>`).join('')}</span></label>`;
-      const act = [S.types.join(', '), S.mv.length && 'MV ' + S.mv.map(v => v === 7 ? '7+' : v).join(', '), S.roles.map(k => ROLE.find(r => r.k === k).n).join(', '), S.cols && 'Colors ' + S.cols.join(''), moreCount() && moreCount() + ' more'].filter(Boolean);
+      const act = [S.set && (S.setName || S.set.toUpperCase()), S.types.join(', '), S.mv.length && 'MV ' + S.mv.map(v => v === 7 ? '7+' : v).join(', '), S.roles.map(k => ROLE.find(r => r.k === k).n).join(', '), S.cols && 'Colors ' + S.cols.join(''), moreCount() && moreCount() + ' more'].filter(Boolean);
       $$('bxSum').innerHTML = `<button class="b-ch" data-fold>Show filters</button><span>${act.length ? esc(act.join(' · ')) : 'No filters on'}</span>`;
       root.style.setProperty('--rw', RW[S.rsize] + 'px'); root.style.setProperty('--dw', DW[S.dsize] + 'px');
       paintTabs();
     }
 
+    function paintSetList() {
+      const L = $$('bxSetL'); if (!L) return;
+      const v = ($$('bxSetQ').value || '').toLowerCase().trim();
+      const hit = SETL.filter(x => !v || x.name.toLowerCase().includes(v) || x.code === v).slice(0, 150);
+      L.innerHTML = (v ? '' : '<button type="button" data-set="">Any set</button>') + hit.map(x => `<button type="button" data-set="${esc(x.code)}" data-sn="${esc(x.name)}">${x.icon ? `<img alt="" loading="lazy" src="${esc(x.icon)}">` : '<i></i>'}<span>${esc(x.name)}</span><small>${esc(x.code.toUpperCase())}</small></button>`).join('') + (hit.length ? '' : `<p>${SETL.length ? 'No set matches.' : 'Loading sets'}</p>`);
+    }
+    function openSets(on) {
+      const P = $$('bxSetP'); if (!P) return; P.hidden = !on;
+      if (on) { if (!SETL.length) Promise.resolve(loadSets()).then(l => { SETL = (l || []).slice().sort((a, b) => a.name.localeCompare(b.name)); paintSetList(); }).catch(() => { }); $$('bxSetQ').value = ''; paintSetList(); $$('bxSetQ').focus(); }
+    }
     function tools() {
       return `<span class="b-vt">${S.tab === 'search' || S.tab === 'recs' ? `<label class="b-tog"><input type="checkbox" id="bxHide" ${S.hide ? 'checked' : ''}>Hide cards in the deck</label>` : ''}${S.tab === 'search' ? `<select id="bxSort" aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
       <span class="b-seg"><button data-view="cards" class="${S.view === 'cards' ? 'on' : ''}">Cards</button><button data-view="text" class="${S.view === 'text' ? 'on' : ''}">Text</button></span>
@@ -367,21 +388,23 @@
       current = x; const el = $$('bxIn');
       if (!x) { el.innerHTML = `<div class="ph"><div><b style="color:var(--ink);font-size:15px">Point at any card</b><br>It shows here, big enough to read.<br><br>Drag cards into your deck, or out of it.<br>Right-click for more.<br>Press <b>?</b> for shortcuts.</div></div>`; return; }
       const have = inDeck(x.name), mb = inSec(x.name, 'maybe'), e = x.entry;
-      const btns = e ? `${e.section === 'maybe' || e.section === 'side' ? `<button class="go" data-imove="main">Move into the deck</button>` : `<button class="go" data-irm>Remove one</button>`}${e.section !== 'maybe' ? '<button data-imove="maybe">' + ic.mark + ' Consider</button>' : '<button data-irm>Drop it</button>'}<button data-isim>Find similar</button>${canLead({ type: e.card.type, oracle: e.card.oracle }) && e.section !== 'cmdr' && isCmdr() ? '<button class="w" data-imove="cmdr">Make commander</button>' : ''}`
+      const btns = e ? `${e.section === 'maybe' || e.section === 'side' ? `<button class="go" data-imove="main">Move into the deck</button>` : `<button class="go" data-irm>Remove one</button>`}${e.section !== 'maybe' ? '<button data-imove="maybe">' + ic.mark + ' Consider</button>' : '<button data-irm>Drop it</button>'}<button data-isim>Find similar</button>${canSeat({ type: e.card.type, oracle: e.card.oracle }) && e.section !== 'cmdr' && isCmdr() ? `<button class="w" data-imove="cmdr">${cmdrs().length ? 'Add as partner' : 'Make commander'}</button>` : ''}`
         : `<button class="go" data-iadd="main">${have ? 'Add another' : 'Add to deck'} <kbd class="b-k">Enter</kbd></button><button data-iadd="maybe">${ic.mark} Consider</button><button data-isim>Find similar</button>`;
-      el.innerHTML = `<div class="big"><img id="bxBig" alt="${esc(x.name)}" src="${esc(x.big || x.img)}">${x.back ? '<button class="flip" id="bxFlipC">Flip</button>' : ''}</div>
+      el.innerHTML = `<div class="big"><img id="bxBig" alt="${esc(x.name)}" src="${esc(x.img || x.big)}">${x.back ? '<button class="flip" id="bxFlipC">Flip</button>' : ''}</div>
         <h2><span>${esc(x.name)}</span><span>${mana(x.mc)}</span></h2>
         <div class="ty">${esc(x.type)}${x.pt ? ' · ' + esc(x.pt) : ''}${x.loy ? ' · Loyalty ' + esc(x.loy) : ''}</div>
         <div class="ox">${esc(x.oracle || '')}</div>
-        <div class="meta">${x.rank ? `<span>Played rank <b>#${x.rank.toLocaleString()}</b></span>` : ''}${x.usd ? `<span><b>${money(x.usd)}</b></span>` : ''}${x.gc ? `<span style="color:#ffcf7a">${isNx(D) ? 'Eclipse' : 'Game Changer'}</span>` : ''}${x.syn != null ? `<span>Synergy <b>${x.syn > 0 ? '+' : ''}${x.syn}%</b></span><span>In <b>${x.inc}%</b> of decks</span>` : ''}${have ? `<span>In deck <b>×${have}</b></span>` : ''}${mb ? '<span><b>Considering</b></span>' : ''}</div>
+        <div class="meta">${x.rank ? `<span>Played rank <b>#${x.rank.toLocaleString()}</b></span>` : ''}${x.usd ? `<span><b>${money(x.usd)}</b></span>` : ''}${x.gc ? `<span class="b-gct">${x.gc}${isNx(D) ? 'Eclipse' : 'Game Changer'}</span>` : ''}${x.syn != null ? `<span>Synergy <b>${x.syn > 0 ? '+' : ''}${x.syn}%</b></span><span>In <b>${x.inc}%</b> of decks</span>` : ''}${have ? `<span>In deck <b>×${have}</b></span>` : ''}${mb ? '<span><b>Considering</b></span>' : ''}</div>
         <div class="ib">${btns}</div>`;
-      const f = $$('bxFlipC'); if (f) f.onclick = () => { const i = $$('bxBig'); i.src = i.src === x.back ? (x.big || x.img) : x.back; };
+      const bi = $$('bxBig'), want = x.big && x.big !== x.img ? x.big : '';
+      if (want) { const pre = new Image(); pre.onload = () => { if (current === x && bi.isConnected && !bi.dataset.back) bi.src = want; }; pre.src = want; }
+      const f = $$('bxFlipC'); if (f) f.onclick = () => { if (bi.dataset.back) { delete bi.dataset.back; bi.src = want || x.img; } else { bi.dataset.back = '1'; bi.src = x.back; } };
     }
 
     function cardHTML(c, i) {
       const n = norm(c), k = inDeck(n.name);
-      if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}" draggable="true"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span style="color:#ffcf7a;font-size:11px;font-weight:800">${isNx(D) ? 'ECLIPSE' : 'GC'}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button><small>${money(n.usd)}</small></div></div>`;
-      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}" draggable="true"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${k ? `<span class="b-qty">×${k}</span>` : ''}${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : n.gc ? `<span class="b-gc">${isNx(D) ? 'ECLIPSE' : 'GC'}</span>` : ''}<div class="b-acts"><button data-add="${i}">${k ? 'Another' : 'Add'}</button><button class="c" data-cons="${i}" title="Consider">${ic.mark}</button></div></div>`;
+      if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}" draggable="true"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span class="b-im">${n.gc}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button><small>${money(n.usd)}</small></div></div>`;
+      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}" draggable="true"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${k ? `<span class="b-qty">x${k}</span>` : ''}${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : ''}${n.gcb}<div class="b-acts"><button data-add="${i}">${k ? 'Another' : 'Add'}</button><button class="c" data-cons="${i}" title="Consider">${ic.mark}</button></div></div>`;
     }
     function list() { return S.tab === 'search' ? R.view || [] : S.tab === 'recs' ? (R.recFlat || []) : S.tab === 'maybe' ? (R.mbList || []) : []; }
 
@@ -433,7 +456,7 @@
         const r = await sf(`/cards/search?unique=cards&order=${S.sort}&page=${R.page}&q=` + encodeURIComponent(b.full));
         if (seq !== R.seq) return;
         if (r.object === 'error') { R.more = false; R.err = r.details || 'No cards match.'; if (!more) await explain(); }
-        else { let d = r.data || []; if (window.TTPrints) { try { await TTPrints.swap(d, sfIds); } catch (e) { } } R.cards = R.cards.concat(d); R.total = r.total_cards || R.cards.length; R.more = !!r.has_more; }
+        else { let d = r.data || []; if (window.TTPrints && !S.set) { try { await TTPrints.swap(d, sfIds); } catch (e) { } } R.cards = R.cards.concat(d); R.total = r.total_cards || R.cards.length; R.more = !!r.has_more; }
       } catch (e) { if (seq !== R.seq) return; R.err = /400/.test(e.message) ? 'Scryfall could not read that search.' : e.message; R.more = false; if (!more) await explain(); }
       R.busy = false;
       if (!more) remember(b);
@@ -442,7 +465,7 @@
     }
     function remember(b) {
       const label = [S.text.trim() && '“' + S.text.trim() + '”', S.types.join(', '), S.roles.map(k => ROLE.find(r => r.k === k).n).join(', '), S.mv.length && 'MV ' + S.mv.map(v => v === 7 ? '7+' : v).join(', ')].filter(Boolean).join(' · ') || 'Search';
-      const f = { text: S.text, types: S.types, mv: S.mv, cols: S.cols, roles: S.roles, gc: S.gc, rar: S.rar, pow: S.pow, tou: S.tou, price: S.price, kw: S.kw };
+      const f = { text: S.text, types: S.types, mv: S.mv, cols: S.cols, roles: S.roles, gc: S.gc, rar: S.rar, pow: S.pow, tou: S.tou, price: S.price, kw: S.kw, set: S.set, setName: S.setName };
       S.recent = [{ label, q: b.q, f }, ...S.recent.filter(x => x.q !== b.q)].slice(0, 14);
     }
     async function explain() {
@@ -481,13 +504,18 @@
     }
     function cardsHTML(es, small) {
       const now = Date.now(), idx = e => D.cards.indexOf(e), nw = e => e._new && now - e._new < 1500 ? 'new' : '';
-      const q = e => e.qty > 1 ? `<span class="b-qty">×${e.qty}</span>` : '';
+      const q = e => `<span class="b-qb">${e.foil ? FOILIC : ''}x${e.qty}</span>`;
+      const cls = e => { const is = issue(e); return `${e.foil ? ' foil' : ''}${is ? ' iss-' + is.k : ''}`; };
+      const ttl = e => { const is = issue(e); return is ? ` title="${esc(is.m)}"` : ''; };
+      const src = e => esc(FL.has(idx(e)) && e.card.back ? e.card.back : e.card.img);
+      const flip = e => e.card.back ? `<span class="b-fl" data-bflip="${idx(e)}" role="button" title="Flip card" aria-label="Flip ${esc(e.card.name)}">${FLIPSVG}</span>` : '';
+      const fd = e => e.foil ? ` style="--fd:${foilD()}"` : '';
       const sorted = groupsOf(es).map(([h, a]) => [h, a.sort((x, y) => (x.card.cmc - y.card.cmc) || x.card.name.localeCompare(y.card.name))]);
       const tot = a => a.reduce((s, e) => s + e.qty, 0);
       const v = small ? (S.dv === 'list' ? 'list' : 'compact') : S.dv;
-      if (v === 'list') return sorted.map(([h, a]) => `<div class="b-gh">${h} · ${tot(a)}</div>${a.map(e => `<div class="b-ln ${nw(e)}" data-e="${idx(e)}" draggable="true"><span class="q">${e.qty}</span><span class="n">${esc(e.card.name)}</span><span class="m">${mana(e.card.mc)}</span><button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}`).join('');
-      if (v === 'stacks') return `<div class="b-stks">${sorted.map(([h, a]) => { const piles = []; for (let i = 0; i < a.length; i += 9) piles.push(a.slice(i, i + 9)); return `<div class="b-grp"><div class="b-gh">${h} · ${tot(a)}</div><div class="b-piles">${piles.map(p => `<div class="b-pile">${p.map((e, k) => `<div class="b-pc ${k === p.length - 1 ? 'last' : ''} ${nw(e)}" data-e="${idx(e)}" draggable="true"><img loading="lazy" alt="${esc(e.card.name)}" src="${esc(e.card.img)}" draggable="false">${q(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('')}</div></div>`; }).join('')}</div>`;
-      return sorted.map(([h, a]) => `<div class="b-gh">${h} · ${tot(a)}</div><div class="b-dgrid ${v === 'compact' ? 'cmp' : ''}">${a.map(e => `<div class="b-dc ${nw(e)}" data-e="${idx(e)}" draggable="true"><img loading="lazy" alt="${esc(e.card.name)}" src="${esc(e.card.img)}" draggable="false">${q(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('');
+      if (v === 'list') return sorted.map(([h, a]) => `<div class="b-gh">${h} · ${tot(a)}</div>${a.map(e => `<div class="b-ln ${nw(e)}${cls(e)}" data-e="${idx(e)}" draggable="true"${ttl(e)}><span class="q">${e.foil ? FOILIC : ''}${e.qty}</span><span class="n">${esc(e.card.name)}${markI(e.card)}</span><span class="m">${mana(e.card.mc)}</span><button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}`).join('');
+      if (v === 'stacks') return `<div class="b-stks">${sorted.map(([h, a]) => { const piles = []; for (let i = 0; i < a.length; i += 9) piles.push(a.slice(i, i + 9)); return `<div class="b-grp"><div class="b-gh">${h} · ${tot(a)}</div><div class="b-piles">${piles.map(p => `<div class="b-pile">${p.map((e, k) => `<div class="b-pc ${k === p.length - 1 ? 'last' : ''} ${nw(e)}${cls(e)}" data-e="${idx(e)}" draggable="true"${ttl(e)}${fd(e)}><img loading="lazy" alt="${esc(e.card.name)}" src="${src(e)}" draggable="false">${q(e)}${markE(e.card)}${flip(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('')}</div></div>`; }).join('')}</div>`;
+      return sorted.map(([h, a]) => `<div class="b-gh">${h} · ${tot(a)}</div><div class="b-dgrid ${v === 'compact' ? 'cmp' : ''}">${a.map(e => `<div class="b-dc ${nw(e)}${cls(e)}" data-e="${idx(e)}" draggable="true"${ttl(e)}${fd(e)}><img loading="lazy" alt="${esc(e.card.name)}" src="${src(e)}" draggable="false">${q(e)}${markE(e.card)}${flip(e)}<button class="rm" data-rm="${idx(e)}" title="Remove one" aria-label="Remove one ${esc(e.card.name)}">−</button></div>`).join('')}</div>`).join('');
     }
     function paintDeck() {
       const el = $$('bxDk'), cm = cmdrs(), main = D.cards.filter(e => e.section === 'main' && e.card), all = D.cards.filter(e => (e.section === 'main' || e.section === 'cmdr') && e.card);
@@ -565,7 +593,7 @@
         if (e.section !== 'main' && e.section !== 'cmdr') items.push(['Move into the deck', 'mv:main']);
         if (e.section !== 'maybe' && e.section !== 'cmdr') items.push(['Move to Considering', 'mv:maybe']);
         if (e.section !== 'side' && e.section !== 'cmdr') items.push(['Move to Sideboard', 'mv:side']);
-        if (e.section !== 'cmdr' && isCmdr() && canLead({ type: e.card.type, oracle: e.card.oracle })) items.push(['Make commander', 'mv:cmdr']);
+        if (e.section !== 'cmdr' && isCmdr() && canSeat({ type: e.card.type, oracle: e.card.oracle })) items.push([cmdrs().length ? 'Add as partner' : 'Make commander', 'mv:cmdr']);
         if (/basic/i.test(e.card.type)) items.push(['Add one more', 'one']);
         items.push(['Find similar', 'sim'], ['hr'], ['Remove one', 'rm', 'bad']);
       } else { items.push(['Add to deck', 'add:main'], ['Add to Considering', 'add:maybe'], ['Add to Sideboard', 'add:side'], ['Find similar', 'sim']); }
@@ -607,9 +635,15 @@
     function paintHand() {
       const cardsIn = hand.lib.slice(0, hand.n), lands = cardsIn.filter(c => isLand(c)).length;
       const cmd = cmdrs().map(e => e.card);
-      overlay(`<div class="hd"><h3>Sample hand</h3><span class="b-pill t">${lands} land${lands === 1 ? '' : 's'} · ${cardsIn.length} cards${hand.mull ? ' · mulligan ' + hand.mull : ''}</span><span class="b-sp"></span><button class="b-ib" data-hd="draw">Draw a card <kbd>D</kbd></button><button class="b-ib" data-hd="mull">Mulligan <kbd>M</kbd></button><button class="b-ib" data-hd="new">New hand <kbd>N</kbd></button><button class="b-ib go" data-hd="x">Close</button></div>
-        ${cmd.length ? `<p style="margin:0 0 12px;color:var(--mu);font-size:13px">Command zone: ${cmd.map(c => esc(c.name)).join(', ')}</p>` : ''}
-        <div class="b-hand">${cardsIn.map((c, i) => `<img alt="${esc(c.name)}" src="${esc(c.big || c.img)}" style="animation-delay:${Math.min(i, 7) * 45}ms">`).join('')}</div>`);
+      overlay(`<div class="hd"><h3>Sample hand</h3><span class="b-pill t">${lands} land${lands === 1 ? '' : 's'} · ${cardsIn.length} cards${hand.mull ? ' · mulligan ' + hand.mull : ''}</span><span class="b-sp"></span><button class="b-ib" data-hd="draw">Draw a card <kbd>D</kbd></button><button class="b-ib" data-hd="mull">Mulligan <kbd>M</kbd></button><button class="b-ib" data-hd="new">New hand <kbd>N</kbd></button><button class="b-ib" data-hd="x">Close</button><button class="b-ib go" data-hd="play" title="Open Playtest with this exact hand (P)">Play this hand <kbd>P</kbd></button></div>
+        <div class="b-hrow">${cmd.length ? `<div class="b-cz"><small>Command zone</small>${cmd.map(c => `<img alt="${esc(c.name)}" src="${esc(c.img)}">`).join('')}</div>` : ''}<div class="b-hand" style="--hn:${Math.max(7, cardsIn.length)}">${cardsIn.map((c, i) => `<img alt="${esc(c.name)}" src="${esc(c.img)}" style="animation-delay:${Math.min(i, 9) * 45}ms">`).join('')}</div></div>`);
+    }
+    function playHand() {
+      if (!hand) return;
+      save();
+      try { UI.hand = hand.lib.slice(0, hand.n).map(c => c.name); } catch (x) { }
+      try { saveSoon(); } catch (x) { }
+      goPlaytest();
     }
     function help() {
       const k = [['/', 'Search'], ['Enter', 'Add the card you are on'], ['Shift+Enter', 'Put it in Considering'], ['Arrow keys', 'Move through results'], ['Esc', 'Back to the search box'], ['D', 'Swap: big search or big deck'], ['I', 'Big card panel on or off'], ['H', 'Deal a sample hand'], ['B', 'Back to the deck page'], ['Ctrl+Z', 'Undo'], ['Ctrl+Shift+Z', 'Redo'], ['Right-click', 'More options on any card'], ['Drag', 'Cards in or out of the deck'], ['Double-click a divider', 'Reset its size']];
@@ -655,8 +689,15 @@
     let rt = 0; const rerun = () => { clearTimeout(rt); rt = setTimeout(() => { paintFilters(); run(); }, 60); };
     root.addEventListener('click', e => {
       if (!e.target.closest('#bxMenu')) closeMenu();
+      if (!e.target.closest('.b-set')) { const P = $$('bxSetP'); if (P && !P.hidden) P.hidden = true; }
+      const sb = e.target.closest('[data-set]');
+      if (sb && sb.closest('#bxSetL')) { S.set = sb.dataset.set; S.setName = sb.dataset.sn || ''; openSets(false); return rerun(); }
+      if (e.target.closest('#bxSetB')) { const P = $$('bxSetP'); openSets(P.hidden); return; }
+      if (e.target.closest('[data-setx]')) { S.set = ''; S.setName = ''; return rerun(); }
+      const fb = e.target.closest('[data-bflip]');
+      if (fb) { e.stopPropagation(); const k = +fb.dataset.bflip; FL.has(k) ? FL.delete(k) : FL.add(k); paintDeck(); return; }
       const o = e.target.closest('#bxOvl');
-      if (o) { const h = e.target.closest('[data-hd]'); if (e.target === o || (h && h.dataset.hd === 'x')) return closeOverlay(); if (h) { const k = h.dataset.hd; if (k === 'draw') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'new') dealHand(false); if (k === 'mull') dealHand(true); } return; }
+      if (o) { const h = e.target.closest('[data-hd]'); if (e.target === o || (h && h.dataset.hd === 'x')) return closeOverlay(); if (h) { const k = h.dataset.hd; if (k === 'draw') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'new') dealHand(false); if (k === 'mull') dealHand(true); if (k === 'play') playHand(); } return; }
       const t = e.target.closest('button,[data-i],[data-e],summary,input'); if (!t) return;
       const d = t.dataset;
       if (t.id === 'bxX' || t.id === 'bxDone') return close();
@@ -681,8 +722,8 @@
       if ('more' in d) { S.more = !S.more; paintFilters(); save(); return; }
       if (d.view) { S.view = d.view; paintResults(); save(); return; }
       if (d.dv) { S.dv = d.dv; paintDeck(); save(); return; }
-      if ('clear' in d) { Object.assign(S, { text: '', types: [], mv: [], cols: null, roles: [], gc: '', rar: [], pow: '', tou: '', price: '', kw: '' }); qi.value = ''; R.q = ''; R.cards = []; paintFilters(); paintResults(); paintDeck(); save(); return; }
-      if (d.loosen) { const k = d.loosen; if (k === 'types') S.types = []; if (k === 'mv') S.mv = []; if (k === 'roles') S.roles = []; if (k === 'cols') S.cols = null; if (k === 'more') Object.assign(S, { gc: '', rar: [], pow: '', tou: '', price: '', kw: '' }); return rerun(); }
+      if ('clear' in d) { Object.assign(S, { text: '', types: [], mv: [], cols: null, roles: [], gc: '', rar: [], pow: '', tou: '', price: '', kw: '', set: '', setName: '' }); qi.value = ''; R.q = ''; R.cards = []; paintFilters(); paintResults(); paintDeck(); save(); return; }
+      if (d.loosen) { const k = d.loosen; if (k === 'types') S.types = []; if (k === 'mv') S.mv = []; if (k === 'roles') S.roles = []; if (k === 'cols') S.cols = null; if (k === 'more') Object.assign(S, { gc: '', rar: [], pow: '', tou: '', price: '', kw: '', set: '', setName: '' }); return rerun(); }
       if (d.recent != null) { const r = S.recent[+d.recent]; Object.assign(S, r.f); qi.value = S.text; S.tab = 'search'; return rerun(); }
       if (d.add != null || d.cons != null) { e.stopPropagation(); const c = list()[+(d.add ?? d.cons)]; if (!c) return; if (c._entry) { if (d.cons == null) moveTo(c._entry, 'main'); return; } add(c, d.cons != null ? 'maybe' : 'main'); return; }
       if (d.iadd) { if (current && current.raw) add(current.raw, d.iadd); return; }
@@ -704,6 +745,7 @@
       if (m) { let v = t.value.trim(); if ((m === 'pow' || m === 'tou') && /^\d+$/.test(v)) v = '=' + v; S[m] = v; rerun(); }
     });
     root.addEventListener('input', e => {
+      if (e.target.id === 'bxSetQ') { paintSetList(); return; }
       if (e.target.id === 'bxRSize') { S.rsize = +e.target.value; root.style.setProperty('--rw', RW[S.rsize] + 'px'); save(); }
       if (e.target.id === 'bxDSize') { S.dsize = +e.target.value; root.style.setProperty('--dw', DW[S.dsize] + 'px'); save(); }
     });
@@ -745,7 +787,7 @@
       const ov = $$('bxOvl').classList.contains('on');
       if (ov) {
         if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); return; }
-        if (hand && $$('bxOvl').querySelector('.b-hand')) { const k = e.key.toLowerCase(); if (k === 'd') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'n') dealHand(false); if (k === 'm') dealHand(true); }
+        if (hand && $$('bxOvl').querySelector('.b-hand')) { const k = e.key.toLowerCase(); if (k === 'd') { hand.n = Math.min(hand.lib.length, hand.n + 1); paintHand(); } if (k === 'n') dealHand(false); if (k === 'm') dealHand(true); if (k === 'p') playHand(); }
         return;
       }
       const inField = e.target.matches && e.target.matches('input,select,textarea');
