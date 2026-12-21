@@ -65,7 +65,7 @@ export class GameServer extends DurableObject {
       }
       return json({ ok: true });
     }
-    if (path === '/__stats') { const c = this.ctx.container; return json({ open: this.open, ai: this.aiLoad, load: this.load(), holds: this.held(), seen: this.seen, up: Math.round((Date.now() - this.born) / 1000), messages: this.msgs, kb: Math.round(this.bytes / 1024), running: !!c.running, size: await this.ctx.storage.get('size') || null }); }
+    if (path === '/__stats') { const c = this.ctx.container; let inside = null; if (c.running && !this.starting) { try { const r = await this.call('/__nt_usage', undefined, 5000); if (r.ok) inside = await r.json(); else await r.body?.cancel(); } catch (e) { } } return json({ inside, open: this.open, ai: this.aiLoad, load: this.load(), holds: this.held(), seen: this.seen, up: Math.round((Date.now() - this.born) / 1000), messages: this.msgs, kb: Math.round(this.bytes / 1024), running: !!c.running, size: await this.ctx.storage.get('size') || null }); }
     if (path === '/__stop') { if (this.size === null) return json({ error: 'not a test server' }, 403); if (this.ctx.container.running) await this.stop('test ended'); return json({ ok: true }); }
     this.starting ??= this.ready().finally(() => { this.starting = undefined; });
     await this.starting;
