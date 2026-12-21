@@ -75,9 +75,10 @@ window.NOCTEM = (function () {
       (cmdrs || []).forEach(function (c) { var z = CZ[key(c.name)]; if (self.isEclipse(c, isGC) || (z && z.ecl)) add(c, 1); });
       (main || []).forEach(function (c) { if (self.isEclipse(c, isGC)) add(c); });
       var en = ecl.map(function (c) { return c.name; }), fn = fast.map(function (c) { return c.name; });
-      if (fast.length > 3) up(4, { k: 'Fast mana Eclipses', n: fast.length, cards: fn, line: 'Bracket 3 (High-Power) allows up to three fast mana Eclipses. Bracket 4 has no limit.' });
+      if (fast.length > 3) up(4, { k: 'Fast mana Eclipses', n: fast.length, cards: fn, line: 'Bracket 3 (High-Power) allows up to three fast mana Eclipses. Bracket 4 (Unlimited) has no limit.' });
       else if (fast.length) up(3, { k: 'Fast mana Eclipses', n: fast.length, cards: fn, line: 'Brackets 1 and 2 allow no fast mana Eclipses. Bracket 3 (High-Power) allows up to three.' });
-      if (ecl.length > 3) up(3, { k: 'Eclipses', n: ecl.length, cards: en, line: 'Bracket 2 (Clash) allows up to three Eclipses. Bracket 3 (High-Power) and up have no limit.' });
+      if (ecl.length > 10) up(4, { k: 'Eclipses', n: ecl.length, cards: en, line: 'Bracket 3 (High-Power) allows up to ten Eclipses. Bracket 4 (Unlimited) has no limit.' });
+      else if (ecl.length > 3) up(3, { k: 'Eclipses', n: ecl.length, cards: en, line: 'Bracket 2 (Clash) allows up to three Eclipses. Bracket 3 (High-Power) allows up to ten.' });
       else if (ecl.length > 1) up(2, { k: 'Eclipses', n: ecl.length, cards: en, line: 'Bracket 1 (Battlecruiser) allows one Eclipse. Bracket 2 (Clash) allows up to three.' });
       else if (ecl.length) why.push({ t: 1, r: { k: 'Eclipses', n: 1, cards: en, line: 'Bracket 1 (Battlecruiser) allows one Eclipse, as long as it is not fast mana.' } });
       var fl = {};
