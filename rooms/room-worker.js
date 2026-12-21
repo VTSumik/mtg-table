@@ -787,7 +787,7 @@ export class GameRoom {
             b = fmt !== 'NoctemCommander' && r.bracket === 5 && r.cedh ? 6 : Math.round(+r.bracket) || null;
             p = Number.isFinite(+r.power) && r.power != null ? Math.round(r.power * 10) / 10 : null;
             if (!(b >= L.lo && b <= L.hi)) {
-              const names = fmt === 'NoctemCommander' ? { 1: 'Battlecruiser', 2: 'Clash', 3: 'High-Power', 4: 'Unlimited', 5: 'cEDH' } : { 1: 'Exhibition', 2: 'Battlecruiser', 3: 'Clash', 4: 'High-Power', 5: 'Unlimited', 6: 'cEDH' };
+              const names = fmt === 'NoctemCommander' ? { 1: 'Battlecruiser', 2: 'Clash', 3: 'High-Power', 4: 'Limitless', 5: 'cEDH' } : { 1: 'Exhibition', 2: 'Battlecruiser', 3: 'Clash', 4: 'High-Power', 5: 'Unlimited', 6: 'cEDH' };
               const num = n => n === 6 ? 5 : n, rng = L.lo === L.hi ? `bracket ${num(L.lo)} · ${names[L.lo]}` : `brackets ${num(L.lo)} to ${num(L.hi)} · ${names[L.lo]} to ${names[L.hi]}`;
               probs.push(`it's bracket ${num(b)} · ${names[b] || '?'}, and this room is ${rng}`);
             }
