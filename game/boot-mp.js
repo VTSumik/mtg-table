@@ -21,7 +21,7 @@ function deckFrom(key){
  if(!d)throw new Error('Pick one of your decks first. Build one in Your Decks');
  for(const e of d.cards){if(!e.card||e.section==='side'||e.section==='maybe')continue;const n=e.card.name;if(e.card.img){OWNART.add(n);IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
   for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
- return{name:d.name,commander:cm,main:mn,printings:deckPrintings(d)}}
+ return{name:d.name,commander:cm,main:mn,printings:deckPrintings(d),foil:deckFoil(d)}}
 async function canonAll(lists){const m=await eng('canon',{lists});if(m.error)throw new Error(m.error);return m.res}
 
 const roomFormat=()=>(window.MP_STATE&&window.MP_STATE.match&&window.MP_STATE.match.format)||'FreeformCommander';
@@ -42,7 +42,7 @@ async function sendMyMpDeck(type){
  if(!window.MP_CONN||!ENG.ready||MP_SENT_DECK)return;
  MP_SENT_DECK=true;lobbyButtons();lobbyMsg('');
  try{
-  const me=deckFrom($('myDeck').value),fmt=type==='mpSolo'?'FreeformCommander':roomFormat(),cmdr=isCmdrFormat(fmt);MP_SENT_AT=Date.now();
+  const me=deckFrom($('myDeck').value);FOILS.me=new Set(me.foil);const fmt=type==='mpSolo'?'FreeformCommander':roomFormat(),cmdr=isCmdrFormat(fmt);MP_SENT_AT=Date.now();
   const [a,ac]=await canonAll([me.main,cmdr?me.commander:[]]);
   if(a.miss.length+ac.miss.length)lobbyMsg(`Skipped ${a.miss.length+ac.miss.length} card(s) the engine doesn't know yet`);
   if(cmdr&&!ac.out.length){lobbyMsg('Your deck has no commander set. Pick one on the deck page first');MP_SENT_DECK=false;lobbyButtons();return}

@@ -75,7 +75,7 @@ async function roomReady(){
  if(!window.MP_CONN||!ENG.ready||MP_SENT_DECK)return;
  MP_SENT_DECK=true;lobbyButtons();lobbyMsg('');const back=msg=>{lobbyMsg(msg);MP_SENT_DECK=false;lobbyButtons()};
  try{
-  const me=deckFrom($('myDeck').value),fmt=roomFormat(),cmdr=isCmdrFormat(fmt);
+  const me=deckFrom($('myDeck').value);FOILS.me=new Set(me.foil);const fmt=roomFormat(),cmdr=isCmdrFormat(fmt);
   const [a,ac]=await canonAll([me.main,cmdr?me.commander:[]]),miss=a.miss.length+ac.miss.length;
   if(miss)lobbyMsg(`Skipped ${miss} card(s) the engine doesn't know yet`);
   if(cmdr&&!ac.out.length)return back('Your deck has no commander set. Pick one on the deck page first');

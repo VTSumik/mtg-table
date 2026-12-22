@@ -26,7 +26,7 @@ function deckFrom(key){
  if(!d)throw new Error('Pick one of your decks first. Build one in Your Decks');
  for(const e of d.cards){if(!e.card||e.section==='side'||e.section==='maybe')continue;const n=e.card.name;if(e.card.img){OWNART.add(n);IMG[n]=e.card.img;BIG[n]=e.card.big||e.card.img;if(n.includes(' // ')){const f=n.split(' // ')[0];IMG[f]=IMG[f]||e.card.img;BIG[f]=BIG[f]||BIG[n]}}
   for(let k=0;k<(e.qty||1);k++)(e.section==='cmdr'?cm:mn).push(n)}
- return{name:d.name,commander:cm,main:mn,printings:deckPrintings(d)}}
+ return{name:d.name,commander:cm,main:mn,printings:deckPrintings(d),foil:deckFoil(d)}}
 async function canonAll(lists){const m=await eng('canon',{lists});if(m.error)throw new Error(m.error);return m.res}
 async function boot(){
  const bar=$('barI');let s=step('Engine build');bar.style.width='5%';let sw=null,sc=null;
@@ -91,7 +91,7 @@ async function startLab(){
  toast('Test board ready. It is your main phase')}
 async function startSolo(){
  if(myFormat()!=='commander'){step('Solo practice works with Commander decks for now. Pick a Tournament deck or one of your decks as the opponent','bad');return}
- const me=deckFrom($('myDeck').value);
+ const me=deckFrom($('myDeck').value);FOILS.me=new Set(me.foil);
  const [a,ac]=await canonAll([me.main,me.commander]),miss=[...a.miss,...ac.miss];
  if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');
  if(!ac.out.length){step('Your deck has no commander set. Pick one on the deck page first','bad');return}
@@ -126,7 +126,7 @@ async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.di
   if($('oppDeck').value==='solo'){await startSolo();return}
   if(AUTO){let sv=null,M0=null;try{sv=JSON.parse(localStorage.getItem('tt.resume')||'null');M0=JSON.parse(sessionStorage.getItem('tt.match')||'null')}catch{}
    if(sv&&sv.json&&M0&&sv.match===M0.at&&Date.now()-sv.at<864e5){const m=await eng('load',{json:sv.json});
-    if(m&&!m.error){resetTable();const d=sv.decks||[[],[],[],[]];dcSet(ME,d[0],d[1]);dcSet(OP,d[2],d[3]);for(const k of[$('myDeck').value,$('oppDeck').value])if(k&&k!=='auto'&&k!=='solo')try{deckFrom(k)}catch{}const sx=Array.isArray(sv.xs)?sv.xs:[];sx.forEach((x,i)=>{DC[i+2]=deckCombos(x.m||[],x.c||[]);seatP('o'+(i+2)).name=x.n||'Opponent '+(i+2)});window.DECKNAMES=[...new Set([...d.flat(),...sx.flatMap(x=>[...(x.m||[]),...(x.c||[])])])];try{artResolve(window.DECKNAMES)}catch{}P.o1.name=sv.opp||'Opponent';P.me.name='You';AI=sv.ai||AI;window.RESUME_META={match:sv.match,m:sv.m||M0,decks:d,xs:sx,opp:sv.opp,ai:AI};
+    if(m&&!m.error){resetTable();const d=sv.decks||[[],[],[],[]];dcSet(ME,d[0],d[1]);dcSet(OP,d[2],d[3]);[$('myDeck').value,$('oppDeck').value].forEach((k,j)=>{if(k&&k!=='auto'&&k!=='solo')try{FOILS[j?'o1':'me']=new Set(deckFrom(k).foil)}catch{}});const sx=Array.isArray(sv.xs)?sv.xs:[];sx.forEach((x,i)=>{DC[i+2]=deckCombos(x.m||[],x.c||[]);seatP('o'+(i+2)).name=x.n||'Opponent '+(i+2)});window.DECKNAMES=[...new Set([...d.flat(),...sx.flatMap(x=>[...(x.m||[]),...(x.c||[])])])];try{artResolve(window.DECKNAMES)}catch{}P.o1.name=sv.opp||'Opponent';P.me.name='You';AI=sv.ai||AI;window.RESUME_META={match:sv.match,m:sv.m||M0,decks:d,xs:sx,opp:sv.opp,ai:AI};
      try{const g=JSON.parse(GL0||'null');if(g&&g.id&&!g.done&&Date.now()-g.at<864e5){window.GLOG=g;localStorage.setItem('tt.glog',GL0)}}catch{}
      introOut();$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh();toast('Picked up your game where you left it');return}}}
   if(!$('myDeck').value){step('Build a deck in Your Decks first, then come back to play','bad');return}
@@ -136,8 +136,9 @@ async function start(){if(STARTING)return;STARTING=true;const b=$('startB');b.di
   let op;
   if(ok==='auto'){op=await tournamentDeck(fmt);if(!op)return}
   else{if(fmtOfKey(ok)!==fmt){step(`Both decks need the same format: yours is ${TTF.name(fmt)}, the opponent's is ${TTF.name(fmtOfKey(ok))}`,'bad');return}op=deckFrom(ok)}
+  FOILS.me=new Set(me.foil);FOILS.o1=new Set(op.foil||[]);
   const nOpp=cmdr?Math.min(3,Math.max(1,+window.__OPPN||1)):1,more=[];
-  for(let i=1;i<nOpp;i++){const k=(window.__OPPK||[])[i-1];let x=null;if(k&&k!=='auto'&&k!=='solo'){if(fmtOfKey(k)!==fmt){step(`Opponent ${i+1}'s deck needs to be ${TTF.name(fmt)} too`,'bad');return}x=deckFrom(k)}else{x=await tournamentDeck(fmt);if(!x)return}more.push(x)}
+  for(let i=1;i<nOpp;i++){const k=(window.__OPPK||[])[i-1];let x=null;if(k&&k!=='auto'&&k!=='solo'){if(fmtOfKey(k)!==fmt){step(`Opponent ${i+1}'s deck needs to be ${TTF.name(fmt)} too`,'bad');return}x=deckFrom(k)}else{x=await tournamentDeck(fmt);if(!x)return}FOILS['o'+(i+1)]=new Set(x.foil||[]);more.push(x)}
   const [a,ac,o,oc]=await canonAll([me.main,cmdr?me.commander:[],op.main,cmdr?op.commander:[]]),miss=[...a.miss,...ac.miss];
   const xs=[];for(const x of more){const [xm,xc]=await canonAll([x.main,x.commander||[]]);xs.push({name:x.name,m:xm.out,c:xc.out})}
   if(miss.length)step(`Skipped ${miss.length} card(s) the engine doesn't know yet: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}`,'bad');
