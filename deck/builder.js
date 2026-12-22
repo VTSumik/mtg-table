@@ -813,7 +813,7 @@
     let rq = 0;
     const refresh = () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (!root.isConnected) return; paintTop(); paintTabs(); paintFilters(); paintDeck(); repaintMarks(); $$('bxUndo').disabled = !undo.length; $$('bxRedo').disabled = !redo.length; }); };
     if (typeof ch0 === 'function') window.change = function () { const r = ch0.apply(this, arguments); dirty = true; refresh(); return r; };
-    if (typeof ca0 === 'function') window.ctxAct = async function () { const before = JSON.stringify(D.cards); const r = await ca0.apply(this, arguments); if (JSON.stringify(D.cards) !== before) { undo.push(before); if (undo.length > 80) undo.shift(); redo = []; dirty = true; } refresh(); return r; };
+    if (typeof ca0 === 'function') window.ctxAct = async function (k) { if (k === 'pr' && typeof CTX !== 'undefined' && CTX && CTX.kind === 's' && CTX.card && typeof openPrints === 'function') { const old = CTX.card; try { ctxHide(); } catch (x) { } openPrints({ card: old, foil: !!old._foil }, (nc, foil) => { const nw = { ...nc, _foil: !!foil }; const i = R.cards.indexOf(old); if (i >= 0) R.cards[i] = nw; if (UI.sres && UI.sres.cards) { const j = UI.sres.cards.indexOf(old); if (j >= 0) UI.sres.cards[j] = nw; } paintResults(); }); return; } const before = JSON.stringify(D.cards); const r = await ca0.apply(this, arguments); if (JSON.stringify(D.cards) !== before) { undo.push(before); if (undo.length > 80) undo.shift(); redo = []; dirty = true; } refresh(); return r; };
     root.addEventListener('change', e => {
       const t = e.target;
       if (t.id === 'bxSort') { S.sort = t.value; run(); }
