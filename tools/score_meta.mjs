@@ -75,6 +75,7 @@ async function loadCards() {
 // ---- the deck page's calculator, unchanged ----
 function loadPower() {
   const ctx = vm.createContext({ console, setTimeout });
+  try { ctx.TTROLES = JSON.parse(fs.readFileSync(process.env.ROLES_IN || 'data/roles.json', 'utf8')).r; console.log('card roles from Scryfall tags'); } catch (e) { console.log('no card role table, using rules text'); }
   vm.runInContext('var deck=null,CB=null;\n' + fs.readFileSync(new URL('./power.js', import.meta.url), 'utf8'), ctx);
   return ctx;
 }
