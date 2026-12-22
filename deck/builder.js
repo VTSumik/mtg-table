@@ -158,13 +158,14 @@
       { k: 'wipe', n: 'Wipes', t: 'otag:sweeper' }, { k: 'tutor', n: 'Tutors', t: 'otag:tutor' }, { k: 'counter', n: 'Counters', t: 'otag:counterspell' },
       { k: 'protect', n: 'Protection', t: 'otag:protection' }, { k: 'recur', n: 'Recursion', t: 'otag:recursion' }
     ];
-    const GOAL = {
-      1: { ramp: [8, 12], draw: [8, 12], removal: [6, 10], wipe: [2, 4], land: [36, 39] },
-      2: { ramp: [8, 12], draw: [8, 12], removal: [6, 10], wipe: [2, 4], land: [36, 39] },
-      3: { ramp: [10, 14], draw: [10, 14], removal: [8, 12], wipe: [2, 4], land: [35, 38] },
-      4: { ramp: [12, 18], draw: [10, 16], removal: [8, 13], wipe: [1, 3], land: [32, 36] },
-      5: { ramp: [15, 30], draw: [10, 20], removal: [6, 14], wipe: [0, 2], land: [25, 31] }
+    const BRK = {
+      1: { land: [35, 38], ramp: [6, 15], draw: [5, 12], removal: [3, 7], wipe: [1, 3], counter: [0, 2], tutor: [1, 5] },
+      2: { land: [35, 37], ramp: [9, 17], draw: [7, 13], removal: [3, 7], wipe: [1, 3], counter: [0, 2], tutor: [2, 6] },
+      3: { land: [34, 37], ramp: [10, 18], draw: [7, 13], removal: [3, 7], wipe: [1, 4], counter: [0, 3], tutor: [2, 7] },
+      4: { land: [33, 37], ramp: [10, 19], draw: [7, 12], removal: [3, 7], wipe: [1, 3], counter: [0, 5], tutor: [3, 8] }
     };
+    let RR = window.__ttRR || null;
+    if (!RR) fetch('/data/cedh/roles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { if (!d) return; window.__ttRR = RR = d; if ($id('nbx')) paintDeck(); }).catch(() => { });
     const TYPES = ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land', 'Battle'];
     const SORTS = [['edhrec', 'Most played'], ['cmc', 'Mana value'], ['name', 'Name'], ['usd', 'Price'], ['released', 'Newest']];
     const RW = [150, 190, 235, 285, 340], DW = [96, 120, 150, 185, 225];
@@ -540,7 +541,13 @@
     function paintDeck() {
       const el = $$('bxDk'), cm = cmdrs(), main = D.cards.filter(e => e.section === 'main' && e.card), all = D.cards.filter(e => (e.section === 'main' || e.section === 'cmdr') && e.card);
       const cur = [0, 0, 0, 0, 0, 0, 0, 0]; main.filter(e => !isLand(e.card)).forEach(e => cur[Math.min(7, Math.floor(e.card.cmc || 0))] += e.qty);
-      const mx = Math.max(4, ...cur), br = bracket(), goal = GOAL[br] || GOAL[3];
+      const mx = Math.max(4, ...cur), br = bracket();
+      let ce = false; try { ce = br === 5 && !!stats().cedh; } catch (x) { }
+      const cKey = cm.map(e => e.card.name.toLowerCase()).sort().join(' / '), rc = ce && RR ? RR.cmdrs[cKey] || null : null, rr = ce && RR ? (rc ? rc.r : RR.all) : null;
+      const cb = ce ? null : BRK[Math.min(br, 4)];
+      const goal = rr ? Object.fromEntries(Object.entries(rr).map(([k, v]) => [k, [v[0], v[2]]])) : cb || {};
+      const shapeT = rr ? (rc ? `Deck shape · ${esc(rc.name.split(' / ').map(s => s.split(',')[0]).join(' / '))} in ${rc.n} tournament lists` : `Deck shape · ${RR.n.toLocaleString()} cEDH tournament lists`) : cb ? `Deck shape · real Bracket ${br} decks` : 'Deck shape';
+      const shapeN = rr ? `Ranges are the middle half of real ${rc ? 'lists for this commander' : 'cEDH lists'} from TopDeck.gg, counted with the same role rules as your deck.` : cb ? `Ranges are the middle half of about 1,300 real ${br >= 4 ? 'high-power' : 'Bracket ' + br} decks on Archidekt (ScrollVault study, Sept 2026). Their role counting differs a little from ours, so read the edges loosely.` : 'Loading tournament data.';
       const roleN = k => all.reduce((a, e) => a + (rolesOfE(e).includes(k) ? e.qty : 0), 0);
       const lands = main.filter(e => isLand(e.card)).reduce((a, e) => a + e.qty, 0);
       const bar = (label, v, rg, attr) => { const top = Math.max(rg ? rg[1] * 1.25 : 10, v, 1), cls = rg ? (v < rg[0] ? 'lo' : v > rg[1] ? 'hi' : '') : ''; return `<button class="b-role" ${attr}><span>${label}</span><span class="bar">${rg ? `<u style="left:${rg[0] / top * 100}%;width:${(rg[1] - rg[0]) / top * 100}%"></u>` : ''}<i class="${cls}" style="width:${Math.min(100, v / top * 100)}%"></i></span><em><b>${v}</b>${rg ? ` · ${rg[0]}–${rg[1]}` : ''}</em></button>`; };
@@ -549,10 +556,10 @@
       $$('bxDBar').innerHTML = `<b>Your deck</b><select class="sel" id="bxDv" aria-label="View">${[['list', 'Text'], ['compact', 'Image grid compact'], ['grid', 'Image grid'], ['stacks', 'Image stacks']].map(([k, n]) => `<option value="${k}" ${(mob() ? (S.dvM || 'list') : S.dv) === k ? 'selected' : ''}>${n}</option>`).join('')}</select><select class="sel" id="bxDg" aria-label="Group by">${[['type', 'Type'], ['mv', 'Mana value'], ['color', 'Color'], ['rarity', 'Rarity'], ['tag', 'Tag'], ['none', 'No grouping']].map(([k, n]) => `<option value="${k}"${S.dg === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input type="range" min="0" max="4" step="1" id="bxDSize" value="${S.dsize}" title="Card size" aria-label="Deck card size" ${S.dv === 'list' ? 'hidden' : ''}>`;
       try { upgradeSelects($$('bxDBar')); } catch (x) { }
       el.innerHTML = `<div class="b-cms">${cm.length ? cm.map(e => `<div class="b-cm" style="background-image:url('${esc(e.card.art || e.card.img)}')" data-e="${D.cards.indexOf(e)}"><div><small>Commander</small><b>${esc(e.card.name)}</b>${mana(e.card.mc)}</div></div>`).join('') : '<div class="b-cm none">No commander yet. Add a legendary creature and it takes the seat.</div>'}</div>
-        <details class="b-stat" ${S.stats ? 'open' : ''} id="bxStat"><summary><span>Deck shape · typical for Bracket ${br}</span><span>${S.stats ? 'Hide' : 'Show'}</span></summary><div class="b-statg">
+        <details class="b-stat" ${S.stats ? 'open' : ''} id="bxStat"><summary><span>${shapeT}</span><span>${S.stats ? 'Hide' : 'Show'}</span></summary><div class="b-statg">
           <div><div class="b-gh" style="margin:0 0 6px">Mana curve <span style="margin-left:auto;font-weight:500">click a bar to search it</span></div><div class="b-curve">${cur.map((v, i) => `<button data-cmv="${i}" class="${S.mv.length === 1 && S.mv[0] === i ? 'on' : ''}" title="${v} at ${i === 7 ? '7+' : i}"><span>${v || ''}</span><i style="height:${Math.round(v / mx * 58)}px"></i><span>${i === 7 ? '7+' : i}</span></button>`).join('')}</div></div>
           <div><div class="b-gh" style="margin:0 0 6px">Roles <span style="margin-left:auto;font-weight:500">click one to find more</span></div>${ROLE.filter(r => r.k !== 'recur').map(r => bar(r.n, roleN(r.k), goal[r.k], `data-frole="${r.k}"`)).join('')}${bar('Lands', lands, goal.land, 'data-ftype="Land"')}</div>
-        </div></details>
+        </div><p class="b-src">${shapeN}</p></details>
         <div style="margin-top:14px">${main.length ? cardsHTML(main) : '<p style="color:var(--mu);font-size:13px">Cards you add land here. Drag them in from the left, click Add, or press Enter.</p>'}</div>
         <div class="b-zone" data-zone="maybe"><div class="b-gh">Considering · ${mb.reduce((a, e) => a + e.qty, 0)}</div>${mb.length ? cardsHTML(mb, true) : '<p>Drag cards here to think about them.</p>'}</div>
         <div class="b-zone" data-zone="side"><div class="b-gh">Sideboard · ${sb.reduce((a, e) => a + e.qty, 0)}</div>${sb.length ? cardsHTML(sb, true) : '<p>Drag cards here for the sideboard.</p>'}</div>`;
@@ -626,7 +633,7 @@
 
     function similar(x) {
       const t = ['Creature', 'Planeswalker', 'Battle', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Land'].find(k => new RegExp(k, 'i').test(front(x.type)));
-      const rs = x.entry ? rolesOfE(x.entry) : (typeof guessRoles === 'function' ? guessRoles({ oracle: x.oracle, type: x.type }) : []);
+      const rs = x.entry ? rolesOfE(x.entry) : (typeof guessRoles === 'function' ? guessRoles({ name: x.name, oracle: x.oracle, type: x.type }) : []);
       Object.assign(S, { text: '', types: t ? [t] : [], mv: /land/i.test(front(x.type)) ? [] : [Math.min(7, Math.floor(x.cmc || 0))], roles: rs.filter(k => ROLE.some(r => r.k === k)).slice(0, 1), tab: 'search' });
       $$('bxQ').value = ''; paintFilters(); run(); toastMsg('Showing cards like ' + x.name);
     }

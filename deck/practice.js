@@ -66,7 +66,7 @@ function recordLift(M,power,floor){if(!M||!M.cmdrs||power<7.4)return null;const 
  const match=share!=null&&share>=0.8&&floor>=5&&to<8.6;if(match)to=8.6;to=+to.toFixed(2);
  return to>power?{power:to,ratio,n:c.n,name:c.name,share,match}:null}
 let PWIO=null;function whenSeen(el,fn){if(PWIO)PWIO.disconnect();if(!('IntersectionObserver' in window)){fn();return}PWIO=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){PWIO.disconnect();PWIO=null;fn()}},{rootMargin:'200px 0px'});PWIO.observe(el)}
-async function powerCalc(){const key=deck.id+':'+deck.at;if(PWR.key===key&&PWR.res)return;if(PWR.run){PWR.again=true;return}PWR.run=true;PWR.res=null;
+async function powerCalc(){try{await globalThis.TTROLESP}catch(e){}const key=deck.id+':'+deck.at;if(PWR.key===key&&PWR.res)return;if(PWR.run){PWR.again=true;return}PWR.run=true;PWR.res=null;
  try{await loadCombosDeck()}catch(e){}
  const M=await loadMeta(),r=await scoreDeck({tick:()=>sleep(0),cal:M&&M.bands});
  {const L=recordLift(M,r.power,r.floor);if(L){r.measured=r.power;r.power=L.power;r.lift=L;r.rec=bandOf(r.power,r.floor)}}{const shown=Math.round(r.power*10)/10;if(shown!==r.power){r.power=shown;r.rec=bandOf(shown,r.floor)}}let rec=r.rec;const NX=isNx(deck)&&window.NOCTEM;if(NX)r.nrec=NOCTEM.band(r.power,r.nfloor);
