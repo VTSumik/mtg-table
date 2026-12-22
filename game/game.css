@@ -1573,10 +1573,9 @@ html.ph .card.foil .f.real::after{animation:none;background-position:40% 50%}
 .pgb:focus-visible{outline:2px solid #c9b6ff;outline-offset:2px}
 .row.rbig.r2>.card,.row.rbig.r2>.stack{transition:none}
 .row.rbig[id$=Back]>.card{width:calc(var(--w)*1.32)}
-.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped{width:var(--w)}
-.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped+.card,.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card+.card.tapped{margin-left:calc(var(--w)*-.74)}
-.row.rbig.sq[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped+.card,.row.rbig.sq[id$=Back]>.stack:not(.tok):not(.att)>.card+.card.tapped{margin-left:calc(var(--w)*-.88)}
-.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped>.face{transform:translate(-50%,-43%) rotate(9deg) scale(.94)}
 html.bigb #pool{left:auto!important;right:22px!important;bottom:78px!important;transform:none!important}
 html.nt:not(.ph) #peek.near{left:var(--px)!important;top:var(--py)!important;bottom:auto!important;right:auto!important;transform:none!important;--w:var(--pw)!important;z-index:60}
 html.nt:not(.ph).pkbig #peek:not(.near){--w:min(320px,calc(var(--pk) - 20px))}
+.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card:not(.tapped)+.card.tapped,.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped+.card:not(.tapped){margin-left:calc(var(--w)*.14)}
+.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped+.card.tapped{margin-left:calc(var(--w)*-1.12)}
+.board .row.rbig>.stack:not(.tok):not(.att)>.cnt{bottom:auto;top:50%;transform:translate(-50%,-50%);font:800 clamp(10px,calc(var(--w)*.17),15px)/1 Inter,sans-serif;padding:3px 8px;border-radius:999px;background:rgba(13,14,16,.9)!important;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none}
