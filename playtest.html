@@ -577,6 +577,11 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .land .handm::before,.land .handm b{font-size:12px}
 .port .handm{padding:0 11px}
 .ms.ms-cost{box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.pcard.foil{isolation:isolate}
+.pcard.foil::after,#peek.foil::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;mix-blend-mode:color-dodge;opacity:.42;background:linear-gradient(115deg,transparent 20%,rgba(255,120,200,.55) 35%,rgba(120,220,255,.55) 48%,rgba(255,240,140,.55) 60%,transparent 75%);background-size:250% 250%;animation:ptfoil 11s ease-in-out infinite}
+#peek.foil{isolation:isolate}#peek.foil::after{animation-duration:14s;opacity:.36}
+@keyframes ptfoil{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@media (prefers-reduced-motion:reduce){.pcard.foil::after,#peek.foil::after{animation:none;background-position:40% 50%}}
 </style>
 </head>
 <body>
@@ -734,7 +739,7 @@ function placePeek(el){
 }
 function showPeek(el,src,forceMid){
   const pk=$('peek');pk.style.width=(PK.W[forceMid&&PK.mode==='off'?'m':PK.mode]||190)+'px';
-  $('peekImg').src=src;placePeek(el);pk.classList.add('show');
+  $('peekImg').src=src;pk.classList.toggle('foil',!!(el&&el.classList&&el.classList.contains('foil')));placePeek(el);pk.classList.add('show');
 }
 function bindPeek(div,srcFn){
   div.addEventListener('mouseenter',e=>{
@@ -959,7 +964,8 @@ function buildInitialPool(){
       oracle:e.card.oracle||e.card.text||'',
       isToken:false,
       from:'',
-      flag:null
+      flag:null,
+      foil:!!e.foil
     };
     const q=Math.max(1,+e.qty||1);
     for(let k=0;k<q;k++){
@@ -1173,7 +1179,7 @@ function moveCardToZone(cid,dest,laneHint){
 
 function renderCardEl(card,opts={}){
   const div=document.createElement('div');
-  div.className='pcard'+(card.tapped?' tapped':'');
+  div.className='pcard'+(card.tapped?' tapped':'')+(card.foil?' foil':'');
   div.dataset.cid=card.cid;
   div.draggable=false;div.dataset.drag='1';
   const activeImg=card.flipped?(card.back||card.img):(card.img||card.back);
