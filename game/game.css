@@ -1547,3 +1547,29 @@ html.tt-out #phases .pe[data-end]{display:none}
 @keyframes ttfoil{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 html.ph .card.foil .f.real::after{animation:none;background-position:40% 50%}
 @media (prefers-reduced-motion:reduce){.card.foil .f.real::after,#inspCard.foil .f.real::after{animation:none;background-position:40% 50%}}
+
+.row.rbig{gap:0;min-height:0}
+.board[data-gtr]{transition:grid-template-rows .28s}
+.row.rbig>*{position:relative}
+.row.rbig>*+*{margin-left:calc(var(--w)*var(--og,.12))}
+.row.rbig>.tgap{margin-left:calc(var(--w)*(var(--og,.12) + .3))!important}
+.row.rbig>.lh{margin-left:0!important}
+.row.rbig>.stack{transition:margin .28s}
+.row.rbig.r2{flex-wrap:wrap;align-content:center;row-gap:calc(var(--w)*.056)}
+.row.rbig.r2::before{content:"";flex:0 0 100%;height:0;order:0}
+.row.rbig.tight>:hover{z-index:20}
+.board .row.rbig.tight .ov .ptb,.board .row.rbig.tight .ov .ptb.hurt,.board .row.rbig.tight .ov .ptb.up{right:auto;left:2.5%}
+.board .row.rbig.tight .ov .kw{right:auto;left:2%}
+.board .row.rbig.tight .stack.tok>.cnt{right:auto;left:calc(var(--w)*-.06)}
+.row.rbig.sq>.stack:not(.tok):not(.att)>.card+.card{margin-left:calc(var(--w)*-.88)}
+.row.rbig.sq>.stack:not(.tok):not(.att)>.card.tapped+.card,.row.rbig.sq>.stack:not(.tok):not(.att)>.card+.card.tapped{margin-left:calc(var(--w)*-1.09)}
+.row.rbig>.pgx{display:none!important}
+.pgb{position:relative;z-index:8;align-self:center;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:999px;border:1px solid rgba(168,133,255,.45);background:rgba(18,14,34,.92);color:#ecebe6;font:800 13px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:border-color .15s,background .15s}
+.pgb[hidden]{display:none}
+.pgb i{font-style:normal;font-size:20px;line-height:1;color:#c9b6ff;margin-top:-2px}
+.pgb b{font-weight:800;font-variant-numeric:tabular-nums}
+.pgb.l{justify-self:start;transform:translateX(-45%)}
+.pgb.r{justify-self:end;transform:translateX(45%)}
+.pgb:hover{border-color:#c9b6ff;background:rgba(40,30,74,.96)}
+.pgb:focus-visible{outline:2px solid #c9b6ff;outline-offset:2px}
+.row.rbig.r2>.card,.row.rbig.r2>.stack{transition:none}
