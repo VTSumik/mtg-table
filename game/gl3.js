@@ -85,11 +85,11 @@ function shuffle(o,dbl){if(!on)return false;const key=(o==='me'?'mL':'oR')+'lib'
  else anims.push({t0:performance.now(),dur:1150,fn:t=>{const k=Math.min(1,t/.82),sp=Math.sin(Math.PI*k),f=ez(Math.max(0,(t-.55)/.3));
    A.position.set(base.x+W*.95*sp,base.y+W*.18*sp,(p.t-h1)*(1-f)+W*.32*sp);A.rotation.set(.12*sp,.2*sp,rz+2*Math.PI*ez(k));B.position.set(base.x-W*.12*sp,base.y,h1*f);B.rotation.set(0,0,rz-.05*sp)},done});
  kick();return true}
-function tuck(o){if(!on)return false;const key=(o==='me'?'mL':'oR')+'lib',p=P[key];if(!p||(p.anim&&!p.tk))return false;const now=performance.now(),s=p.s,sg=s.opp?-1:1,up=Math.max(8,s.w*.2),dy=s.h*.9;
- if(!p.tk){const st=p.tk={base:p.m.position.clone(),t0:now,end:now+820};p.anim=1;st.a={t0:now,dur:820,fn:()=>{const n=performance.now(),a=Math.min(1,(n-st.t0)/200),b=Math.min(1,Math.max(0,(n-(st.end-240))/240));p.m.position.set(st.base.x,st.base.y,up*ez(a)*(1-ez(b)))},done:()=>{p.m.position.copy(st.base);p.anim=0;p.tk=null}};anims.push(st.a)}
- else{const st=p.tk;st.end=Math.max(st.end,now+700);st.a.dur=st.end-st.a.t0}
+function tuck(o){if(!on)return false;const key=(o==='me'?'mL':'oR')+'lib',p=P[key];if(!p||(p.anim&&!p.tk))return false;const now=performance.now(),s=p.s,sg=s.opp?-1:1,up=Math.max(8,s.w*.2),dy=s.h*.9,k=+window.NT_PACE||1;
+ if(!p.tk){const st=p.tk={base:p.m.position.clone(),t0:now,end:now+1180*k};p.anim=1;st.a={t0:now,dur:1180*k,fn:()=>{const n=performance.now(),a=Math.min(1,(n-st.t0)/(320*k)),b=Math.min(1,Math.max(0,(n-(st.end-360*k))/(360*k)));p.m.position.set(st.base.x,st.base.y,up*ez(a)*(1-ez(b)))},done:()=>{p.m.position.copy(st.base);p.anim=0;p.tk=null}};anims.push(st.a)}
+ else{const st=p.tk;st.end=Math.max(st.end,now+1050*k);st.a.dur=st.end-st.a.t0}
  const b=p.tk.base,c=block(s.w,s.h,1.4,getBack(),edgeFor(typeof SLEEVE!=='undefined'?SLEEVE:'noctem'),1);if(s.opp)c.rotation.z=Math.PI;c.position.set(b.x,b.y-sg*dy,.3);c.renderOrder=2.5;grp.add(c);
- anims.push({t0:now,dur:560,fn:t=>{const u=ez(Math.min(1,Math.max(0,(t-.2)/.8)));c.position.set(b.x,b.y-sg*dy*(1-u),.3)},done:()=>{grp.remove(c);c.geometry.dispose()}});kick();return true}
+ anims.push({t0:now,dur:820*k,fn:t=>{const u=ez(Math.min(1,Math.max(0,(t-.3)/.7)));c.position.set(b.x,b.y-sg*dy*(1-u),.3)},done:()=>{grp.remove(c);c.geometry.dispose()}});kick();return true}
 function set(v){want=v;try{localStorage.setItem(KEY,v?'1':'0')}catch{}v?start():stop()}
 addEventListener('resize',kick);
 return{start,stop,kick,shuffle,tuck,set,_a:()=>anims,get on(){return on},get want(){return want}}})();
