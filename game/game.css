@@ -1562,7 +1562,6 @@ html.ph .card.foil .f.real::after{animation:none;background-position:40% 50%}
 .board .row.rbig.tight .ov .kw{right:auto;left:2%}
 .board .row.rbig.tight .stack.tok>.cnt{right:auto;left:calc(var(--w)*-.06)}
 .row.rbig.sq>.stack:not(.tok):not(.att)>.card+.card{margin-left:calc(var(--w)*-.88)}
-.row.rbig.sq>.stack:not(.tok):not(.att)>.card.tapped+.card,.row.rbig.sq>.stack:not(.tok):not(.att)>.card+.card.tapped{margin-left:calc(var(--w)*-1.09)}
 .row.rbig>.pgx{display:none!important}
 .pgb{position:relative;z-index:8;align-self:center;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:999px;border:1px solid rgba(168,133,255,.45);background:rgba(18,14,34,.92);color:#ecebe6;font:800 13px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:border-color .15s,background .15s}
 .pgb[hidden]{display:none}
@@ -1573,3 +1572,11 @@ html.ph .card.foil .f.real::after{animation:none;background-position:40% 50%}
 .pgb:hover{border-color:#c9b6ff;background:rgba(40,30,74,.96)}
 .pgb:focus-visible{outline:2px solid #c9b6ff;outline-offset:2px}
 .row.rbig.r2>.card,.row.rbig.r2>.stack{transition:none}
+.row.rbig[id$=Back]>.card{width:calc(var(--w)*1.32)}
+.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped{width:var(--w)}
+.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped+.card,.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card+.card.tapped{margin-left:calc(var(--w)*-.74)}
+.row.rbig.sq[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped+.card,.row.rbig.sq[id$=Back]>.stack:not(.tok):not(.att)>.card+.card.tapped{margin-left:calc(var(--w)*-.88)}
+.row.rbig[id$=Back]>.stack:not(.tok):not(.att)>.card.tapped>.face{transform:translate(-50%,-43%) rotate(9deg) scale(.94)}
+html.bigb #pool{left:auto!important;right:22px!important;bottom:78px!important;transform:none!important}
+html.nt:not(.ph) #peek.near{left:var(--px)!important;top:var(--py)!important;bottom:auto!important;right:auto!important;transform:none!important;--w:var(--pw)!important;z-index:60}
+html.nt:not(.ph).pkbig #peek:not(.near){--w:min(320px,calc(var(--pk) - 20px))}
