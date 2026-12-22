@@ -209,6 +209,8 @@
         loy: c.loyalty || (f[0] && f[0].loyalty) || '', gcb: markC(c), syn: c._syn != null ? c._syn : null, inc: c._inc
       };
     }
+    const foilName = n => D.cards.some(e => e.foil && e.card && (e.section === 'main' || e.section === 'cmdr') && nm(e.card.name) === nm(n));
+    const isFoil = x => !!(x && (x.entry ? x.entry.foil : (x.raw && (x.raw._foil || foilName(x.name)))));
     const fromEntry = e => ({ name: e.card.name, mc: e.card.mc, type: e.card.type, oracle: e.card.oracle, img: e.card.img, big: e.card.big || e.card.img, back: e.card.backBig || e.card.back, ci: e.card.ci || [], cmc: e.card.cmc, usd: e.card.usd, rank: 0, gc: markI(e.card), pt: e.card.pw ? e.card.pw : '', entry: e });
 
     function build() {
@@ -410,7 +412,7 @@
       const have = inDeck(x.name), mb = inSec(x.name, 'maybe'), e = x.entry;
       const btns = e ? `${e.section === 'maybe' || e.section === 'side' ? `<button class="go" data-imove="main">Move into the deck</button>` : `<button class="go" data-irm>Remove one</button>`}${e.section !== 'maybe' ? '<button data-imove="maybe">' + ic.mark + ' Consider</button>' : '<button data-irm>Drop it</button>'}<button data-isim>Find similar</button>${canSeat({ type: e.card.type, oracle: e.card.oracle }) && e.section !== 'cmdr' && isCmdr() ? `<button class="w" data-imove="cmdr">${cmdrs().length ? 'Add as partner' : 'Make commander'}</button>` : ''}`
         : `<button class="go" data-iadd="main">${have ? 'Add another' : 'Add to deck'} <kbd class="b-k">Enter</kbd></button><button data-iadd="maybe">${ic.mark} Consider</button><button data-isim>Find similar</button>`;
-      el.innerHTML = `<div class="big"><img id="bxBig" alt="${esc(x.name)}" src="${esc(x.img || x.big)}">${x.back ? '<button class="flip" id="bxFlipC">Flip</button>' : ''}</div>
+      el.innerHTML = `<div class="big${isFoil(x) ? ' foil' : ''}"><img id="bxBig" alt="${esc(x.name)}" src="${esc(x.img || x.big)}">${x.back ? '<button class="flip" id="bxFlipC">Flip</button>' : ''}</div>
         <h2><span>${esc(x.name)}</span><span>${mana(x.mc)}</span></h2>
         <div class="ty">${esc(x.type)}${x.pt ? ' · ' + esc(x.pt) : ''}${x.loy ? ' · Loyalty ' + esc(x.loy) : ''}</div>
         <div class="ox">${esc(x.oracle || '')}</div>
@@ -424,7 +426,7 @@
     function cardHTML(c, i) {
       const n = norm(c), k = inDeck(n.name);
       if (S.view === 'text') return `<div class="b-rw ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="" src="${esc(n.img)}" draggable="false"><div><div class="nm"><b>${esc(n.name)}</b>${mana(n.mc)}${n.gc ? `<span class="b-im">${n.gc}</span>` : ''}</div><div class="ty">${esc(n.type)}${n.pt ? ' · ' + esc(n.pt) : ''}</div><div class="tx">${esc(n.oracle)}</div></div><div class="sd"><button data-add="${i}">${k ? 'In deck ×' + k : 'Add'}</button></div></div>`;
-      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : ''}${n.gcb}${k ? `<span class="stp"><button type="button" data-bxdec="${i}" aria-label="Remove one ${esc(n.name)}">${ic.minus}</button><output>${k}</output><button type="button" data-bxinc="${i}" aria-label="Add one ${esc(n.name)}">${ic.plus}</button></span>` : ''}</div>`;
+      return `<div class="b-cd ${k ? 'has' : ''} ${R.focus === i ? 'f' : ''}${c._foil || foilName(c.name) ? ' foil' : ''}" tabindex="-1" data-i="${i}"><img loading="lazy" alt="${esc(n.name)}" src="${esc(n.img)}" draggable="false">${c._syn != null ? `<span class="b-syn">${c._syn > 0 ? '+' : ''}${c._syn}%</span>` : ''}${n.gcb}${k ? `<span class="stp"><button type="button" data-bxdec="${i}" aria-label="Remove one ${esc(n.name)}">${ic.minus}</button><output>${k}</output><button type="button" data-bxinc="${i}" aria-label="Add one ${esc(n.name)}">${ic.plus}</button></span>` : ''}</div>`;
     }
     function list() { return S.tab === 'search' ? R.view || [] : S.tab === 'recs' ? (R.recFlat || []) : S.tab === 'maybe' ? (R.mbList || []) : []; }
 
@@ -667,7 +669,7 @@
     function showPop(n) {
       const p = $$('bxPop'); if (L.insp) { p.classList.remove('on'); return; }
       const x = viewOf(n); if (!x) return;
-      p.innerHTML = `<img alt="" src="${esc(x.big || x.img)}">`;
+      p.innerHTML = `<div class="b-fw${isFoil(x) ? ' foil' : ''}"><img alt="" src="${esc(x.big || x.img)}"></div>`; p._r = n.getBoundingClientRect(); p.style.setProperty('--rx', '0deg'); p.style.setProperty('--ry', '0deg');
       const r = n.getBoundingClientRect(), w = 320, h = 446;
       let left = r.right + 14; if (left + w > innerWidth - 8) left = r.left - w - 14; if (left < 8) left = Math.min(innerWidth - w - 8, Math.max(8, r.left));
       const top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
@@ -843,6 +845,7 @@
       clearTimeout(ht); ht = setTimeout(() => { const x = viewOf(n); if (!x) return; if (L.insp && R.mode === 'wide') inspect(x); else showPop(n); }, 45);
     });
     root.addEventListener('mouseleave', () => $$('bxPop').classList.remove('on'));
+    root.addEventListener('mousemove', ev => { const p = $$('bxPop'); if (!p.classList.contains('on') || !p._r || !p.querySelector('.foil')) return; const r = p._r, dx = Math.max(-1, Math.min(1, (ev.clientX - r.left) / r.width * 2 - 1)), dy = Math.max(-1, Math.min(1, (ev.clientY - r.top) / r.height * 2 - 1)); p.style.setProperty('--ry', (dx * 7).toFixed(2) + 'deg'); p.style.setProperty('--rx', (-dy * 7).toFixed(2) + 'deg'); });
 
     const trayDrag = { y: 0, on: false, moved: false };
     $$('bxTray').addEventListener('pointerdown', e => { trayDrag.on = true; trayDrag.moved = false; trayDrag.y = e.clientY; });
