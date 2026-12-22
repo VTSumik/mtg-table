@@ -23,6 +23,9 @@ jobs:
           TOPDECK_KEY: ${{ secrets.TOPDECK_KEY }}
           META_RAW: ${{ runner.temp }}/meta.json
         run: python -u tools/fetch_meta.py
+      - name: Card roles from Scryfall tags
+        continue-on-error: true
+        run: node tools/build_roles.mjs
       - name: Score every decklist
         env:
           META_IN: ${{ runner.temp }}/meta.json
@@ -31,6 +34,9 @@ jobs:
         env:
           META_IN: ${{ runner.temp }}/meta.json
         run: node tools/build_cedh_lists.mjs
+      - name: Measure role counts in the cEDH lists
+        continue-on-error: true
+        run: node tools/build_role_ranges.mjs
       - name: Pull Standard, Pioneer, Modern, Legacy, Vintage and Pauper from TopDeck.gg
         continue-on-error: true
         env:
@@ -52,6 +58,7 @@ jobs:
           git config user.email "211187524+VTSumik@users.noreply.github.com"
           git rm -q --ignore-unmatch data/meta.json
           git add data/meta-summary.json data/cedh
+          [ -f data/roles.json ] && git add data/roles.json
           [ -d data/fmt ] && git add data/fmt
           git diff --cached --quiet && exit 0
           git commit -m "Update tournament decklists from TopDeck.gg"
