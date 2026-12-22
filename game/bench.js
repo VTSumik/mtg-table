@@ -83,6 +83,7 @@ async function run(name,fn,b){if(running)return;running=true;body.querySelectorA
  try{FC=false;await fn();msg('Done: '+name+'. Tap it again to replay.')}catch(e){msg(name+': '+(e.message||e),true)}
  running=false;body.querySelectorAll('button').forEach(x=>x.disabled=false)}
 for(const [g,list] of S){const h=document.createElement('h3');h.textContent=g;body.append(h);for(const [n,fn] of list){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>run(n,fn,b);body.append(b)}}
+try{SRV.on=false}catch(e){}
 window.PVX={S,run,idle,until,act,target,auto,board,cast,land,resolve,BIGB};
 if(ENG.failed)msg('The engine did not load here.',true);
 })();

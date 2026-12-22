@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
  try{localStorage.getItem('x')}catch(e){const m={};try{Object.defineProperty(window,'localStorage',{value:{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear(){for(const k in m)delete m[k]},key:i=>Object.keys(m)[i]||null,get length(){return Object.keys(m).length}}})}catch(x){}}
+ try{const gi=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='tt.server'?'0':gi.call(this,k)}}catch(e){}
  const RT={st:window.setTimeout.bind(window),si:window.setInterval.bind(window),raf:window.requestAnimationFrame.bind(window),now:performance.now.bind(performance)};
  let F=1,vBase=RT.now(),rBase=vBase;
  const vnow=()=>vBase+(RT.now()-rBase)*F;
