@@ -33,12 +33,15 @@ async function opening(){
  const L=(n,c)=>Array(n).fill(c),me=[...L(38,'Plains'),...L(12,'Savannah Lions'),...L(12,'Soul Warden'),...L(10,'Serra Angel'),...L(9,'Raise the Alarm'),...L(9,'Swords to Plowshares'),...L(9,'Wall of Omens')],op=[...L(40,'Mountain'),...L(15,'Goblin Guide'),...L(15,'Hill Giant'),...L(15,'Lightning Bolt'),...L(14,'Shock')];
  const m=await eng('start',{decks:{player:{main_deck:me,commander:['Isamaru, Hound of Konda'],sideboard:[]},opponent:{main_deck:op,commander:['Zurgo Bellstriker'],sideboard:[]},ai_decks:[],ai_difficulties:['Medium']},seed:Math.floor(Math.random()*1e9),first:0,players:2,format:TTF.ENGINE.commander});
  if(m.error)throw new Error(m.error);resetTable();window.DECKNAMES=[...new Set([...me,...op,'Isamaru, Hound of Konda','Zurgo Bellstriker'])];try{artResolve(window.DECKNAMES)}catch{}dcSet(ME,me,['Isamaru, Hound of Konda']);dcSet(1,op,['Zurgo Bellstriker']);P.o1.name='Zurgo';P.me.name='You';introOut();$('seats').innerHTML='';VER=0;SNAP=null;takeView(m);refresh()}
-const mull=async take=>{await until(()=>isMine()&&W()==='MulliganDecision',60);if(take){const c=cho().find(c=>!surf(c,'value').some(v=>/keep/i.test(v.value)));if(c)await pick(c);await until(()=>isMine()&&W()==='MulliganDecision',60)}await until(()=>isMine()&&W()==='Priority',80)};
+const vbtn=rx=>[...document.querySelectorAll('#viewBtns button')].find(b=>rx.test(b.textContent)&&b.offsetParent);
+const waitFor=async(p,ms=60000)=>{const t=Date.now();while(!p()&&Date.now()-t<ms)await nap(120)};
+const mull=async take=>{const rdy=()=>!(window.MULL&&MULL.busy)&&W()==='MulliganDecision'&&isMine()&&BUSY===0&&!!vbtn(/keep/i);await waitFor(rdy);await nap(900);for(let i=0;i<(+take||0);i++){const b=vbtn(/mulligan/i);if(b){b.click();await nap(500);await waitFor(rdy);await nap(900)}}const k=vbtn(/keep/i);if(k)k.click();await nap(600);await waitFor(()=>!/(^| )(ent|stg)( |$)/.test(document.documentElement.className)&&BUSY===0&&FLYN===0);await nap(1200);await until(()=>isMine()&&W()==='Priority',80)};
 const BIGB='battlefield: 7x Forest, 6x Plains, 3x Grizzly Bears, 2x Llanowar Elves, 2x Savannah Lions, Serra Angel, Soul Warden, Wall of Omens, Elvish Visionary, Hill Giant, Sol Ring\n';
 const S=[
  ['Opening',[
   ['Opening hand',async()=>{await opening();await mull(false)}],
-  ['Mulligan, then keep',async()=>{await opening();await mull(true)}]]],
+  ['Mulligan, then keep',async()=>{await opening();await mull(1)}],
+  ['Mulligan twice, bottom a card',async()=>{await opening();await mull(2)}]]],
  ['Cards moving',[
   ['Draw 3',async()=>{await board('battlefield: 2x Island\nhand: Ancestral Recall, Island\nlibrary: Grizzly Bears, Counterspell, Island');await cast('Ancestral Recall');await target('me');await resolve()}],
   ['Mass draw (Wheel of Fortune)',async()=>{await board('battlefield: 3x Mountain\nhand: Wheel of Fortune, Shock, Mountain, Hill Giant\nopponent battlefield: 2x Forest');await cast('Wheel of Fortune');await resolve()}],
@@ -77,6 +80,7 @@ const st=document.createElement('style');st.textContent=`#pvp{position:fixed;rig
 const p=document.createElement('div');p.id='pvp';p.innerHTML='<header><span>Animation bench</span><button type="button" id="pvh">Hide</button></header><div class="pvs" role="group" aria-label="Speed"></div><div class="pvm" id="pvm">Pick an animation to play it on its own.</div><div class="pvb"></div>';document.body.append(p);
 $('pvh').onclick=()=>{p.classList.toggle('min');$('pvh').textContent=p.classList.contains('min')?'Bench':'Hide'};
 const sb=p.querySelector('.pvs');for(const f of [1,.5,.25,.1]){const b=document.createElement('button');b.type='button';b.textContent=f===1?'Full speed':f*100+'%';b.setAttribute('aria-pressed',f===1);b.onclick=()=>{PV.setSpeed(f);sb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};sb.append(b)}
+window.NT_MULL=true;{const b=document.createElement('button');b.type='button';b.textContent='New bottom: on';b.setAttribute('aria-pressed','true');b.onclick=()=>{window.NT_MULL=!window.NT_MULL;b.textContent='New bottom: '+(window.NT_MULL?'on':'off');b.setAttribute('aria-pressed',window.NT_MULL)};sb.append(b)}
 window.NT_HOLD=450;{const b=document.createElement('button');b.type='button';b.textContent='Stack hold: on';b.setAttribute('aria-pressed','true');b.onclick=()=>{window.NT_HOLD=window.NT_HOLD?0:450;b.textContent='Stack hold: '+(window.NT_HOLD?'on':'off');b.setAttribute('aria-pressed',!!window.NT_HOLD)};sb.append(b)}
 window.NT_REST=true;{const b=document.createElement('button');b.type='button';b.textContent='Landing fix: on';b.setAttribute('aria-pressed','true');b.onclick=()=>{window.NT_REST=!window.NT_REST;b.textContent='Landing fix: '+(window.NT_REST?'on':'off');b.setAttribute('aria-pressed',window.NT_REST)};sb.append(b)}
 const body=p.querySelector('.pvb'),msg=(t,bad)=>{$('pvm').textContent=t;$('pvm').classList.toggle('bad',!!bad)};let running=false;
